@@ -69,7 +69,11 @@ nav {align-self:stretch;display:flex;gap:clamp(18px,2.4vw,36px)}
 nav a {display:flex;align-items:center;gap:8px;font-size:0.90625rem;font-weight:615;position:relative;color:var(--sub);white-space:nowrap}
 nav a[aria-current],nav a:hover {color:var(--green)}
 nav a[aria-current]:after {content:"";position:absolute;height:3px;border-radius:3px;background:var(--leaf);inset:auto 0 0}
+.nav-area {display:flex;align-items:center;gap:5px}
+.nav-area a {align-self:stretch}
 nav .count {font-size:0.75rem;padding-inline:7px}
+button.count {min-width:24px;min-height:24px;justify-content:center;outline-offset:1px}
+button.count:hover {box-shadow:inset 0 0 0 1px currentColor}
 .utilities {margin-left:auto;gap:5px;white-space:nowrap}
 #saved {display:flex;align-items:center;margin-right:10px;gap:6px;color:var(--sub);font-size:0.8125rem}
 #saved .icon {width:16px;color:var(--leaf)}
@@ -99,10 +103,16 @@ nav .count {font-size:0.75rem;padding-inline:7px}
 .search input::placeholder {color:#68766e}
 .entries {overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cdd9ce transparent;flex:1;min-height:0;height:0}
 .entry {display:flex;align-items:center;gap:13px;text-align:left;width:100%;padding:14px 18px;min-height:79px;position:relative;border-bottom:1px solid #e7ece6}
-.entry:hover,.entry:focus-visible {background:#f6f9f5}
-.entry:focus-visible {outline-offset:-4px}
-.entry[aria-current] {background:#e7f3e9;box-shadow:inset 4px 0 var(--leaf)}
-.entry[aria-current] strong,.entry[aria-current]>.icon {color:var(--green)}
+.entry:hover,.entry:focus-within {background:#f6f9f5}
+.entry:has([aria-current]) {background:#e7f3e9;box-shadow:inset 4px 0 var(--leaf)}
+.entry:has([aria-current]) strong,.entry:has([aria-current])>.icon {color:var(--green)}
+.entry [data-action=pick] {display:block;text-align:left}
+.entry [data-action=pick]:after,.card-link:after {content:"";position:absolute;inset:0}
+.entry .metric,.clickable .btn,.clickable .link,.clickable .metric:not(.card-link) {position:relative;z-index:1}
+.clickable,.entry {isolation:isolate}
+.clickable {position:relative}
+.clickable:has(.card-link:hover) {background:var(--pale)}
+.card-link {text-align:inherit}
 .entry .icon {width:17px;color:#839188}
 .entry strong {font-size:0.9375rem;display:block;font-weight:650;letter-spacing:-.012em}
 .entry small {margin-top:3px;display:block;font-size:0.84375rem}
@@ -155,6 +165,12 @@ footer .link {font-size:0.8125rem}
 .pad {padding:22px 24px}
 .list-panel {overflow:hidden}
 .group-head {padding:19px 22px}
+.fold-head {padding-right:22px}
+.fold-head button:first-child {flex:1;display:flex;align-items:center;gap:8px;padding:17px;text-align:left;font-weight:620;font-size:1rem}
+.fold-head .icon {color:var(--green)}
+.fold-head [aria-expanded=true] .icon {transform:rotate(90deg)}
+.fold-head:has([aria-expanded=true]) {background:var(--pale)}
+.fold-head+div>.sub {padding:14px 22px}
 .group-head p,.pad h2+p,.pad h3+p {margin-top:5px}
 .line {padding:15px 22px;border-top:1px solid #e4e9e3;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .line .line-name {flex:1 1 160px}
@@ -168,11 +184,16 @@ footer .link {font-size:0.8125rem}
 .line h3 {font-size:0.96875rem}
 .notes {padding:14px 16px;background:var(--pale);border-radius:10px;font-size:0.875rem;overflow-wrap:anywhere}
 .notes.warn {background:#fff5e6;color:#78420f}
-.stats {display:grid;grid-template-columns:repeat(4,1fr);gap:15px;padding:20px 0}
-.stats>div {padding-inline:22px;border-left:1px solid var(--line)}
-.stats>div:first-child {border-left:none}
+.stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:hidden}
+.stat {position:relative;text-align:left;padding:18px 44px 18px 22px;overflow-wrap:anywhere}
+.stat+.stat:before {content:"";position:absolute;inset:19px auto 19px 0;border-left:1px solid var(--line)}
+.stat .icon {position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--green)}
+.stat:focus-visible,.breakdown-row:focus-visible {outline-offset:-4px}
+.stat:is(:hover,:focus-visible),.breakdown-row:is(:hover,:focus-visible) {background:var(--pale);color:var(--green)}
 .stats b {font-size:1.625rem;display:block;letter-spacing:-.035em}
 .stats span {font-size:0.875rem;color:var(--sub)}
+.metric {color:var(--green);font-weight:600;letter-spacing:inherit;text-align:inherit;text-decoration:underline dotted;text-underline-offset:.22em;text-decoration-thickness:1px}
+.metric:hover,.metric:focus-visible {text-decoration-style:solid}
 summary {font-size:1rem;font-weight:620;padding:17px 22px}
 summary::marker {color:var(--leaf)}
 details[open]>summary {background:var(--pale)}
@@ -195,9 +216,24 @@ body:has(dialog[open]) {overflow:hidden}
 .dialog-body .draft-items {border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .draft-items summary {padding:12px;font-size:0.875rem}
 .draft-items .line {padding:12px}
-.dialog-body .stats {grid-template-columns:repeat(2,1fr);padding:0;box-shadow:none;border:none}
-.dialog-body .stats>div {padding-inline:12px;border-left:3px solid #cbdccc}
+.dialog-body .stats {grid-template-columns:repeat(2,minmax(0,1fr));border-radius:12px;box-shadow:none}
+.dialog-body .stat .icon {right:10px}
+.dialog-body .stat {padding:12px 32px 12px 14px}
+.dialog-body .stat:nth-child(odd):before {display:none}
+.dialog-body .stat:nth-child(n+3) {border-top:1px solid var(--line)}
 .dialog-body .stats b {font-size:1.3125rem}
+.dialog-head h2 {flex:1;overflow-wrap:anywhere}
+.breakdown-total {color:var(--green);font-size:1.125rem;line-height:1.35;display:block;margin-bottom:5px}
+.breakdown-search {margin-top:0}
+.breakdown-row {display:flex;align-items:center;gap:12px;text-align:left;width:100%;border-top:1px solid var(--line);padding:14px 4px}
+.breakdown-row .thumb {width:39px;height:39px}
+.breakdown-row .record {flex:1;min-width:0}
+.breakdown-row .value {color:var(--green);text-align:right;max-width:35%}
+.breakdown-row small {display:block;margin-top:2px;line-height:1.4}
+.breakdown-row .icon {color:var(--green);width:16px}
+.breakdown-results {display:block;font-size:.8125rem;color:var(--sub);margin-top:6px}
+.breakdown-results:empty {display:none}
+dialog {scroll-padding-top:76px}
 .links button,.links a {display:flex;align-items:center;gap:12px;font-weight:600;width:100%;padding:13px;text-align:left;border-radius:9px;color:var(--ink)}
 .links :is(button,a):hover {background:var(--pale)}
 .links .reset {color:#983021}
@@ -291,17 +327,21 @@ body:has(dialog[open]) {overflow:hidden}
   .panel.queue {overflow:visible}
   .entries {overflow:visible;height:auto}
   .entry {min-height:70px}
-  .entry[aria-current] {background:white;box-shadow:none}
+  .entry:has([aria-current]) {background:white;box-shadow:none}
   .entry:last-child {border-bottom-left-radius:16px;border-bottom-right-radius:16px}
   .item-top .thumb {display:grid}
   .recommend h3 span {display:inline}
   .section-head,.group-head,.sheet-preview>.between {align-items:flex-start;flex-wrap:wrap}
   .section-head {padding:6px 0 16px}
   .section-head h1 {font-size:1.6875rem}
-  .stats {grid-template-columns:1fr 1fr;gap:12px}
-  .stats>div {padding-inline:16px}
-  .stats>div:nth-child(odd) {border:none}
+  .stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat {padding:14px 32px 14px 16px}
+  .stat:nth-child(odd):before {display:none}
+  .stat:nth-child(n+3) {border-top:1px solid var(--line)}
+  .stat .icon {right:9px}
   .line,.group-head,.pad,.sheet-preview {padding:16px}
+  .fold-head {padding-right:16px}
+  .fold-head button:first-child {padding-left:12px}
   .line {gap:10px}
   .checks .line {grid-template-columns:42px 1fr auto}
   .checks .explain {grid-area:2/2/3/4;font-size:0.875rem}
@@ -334,6 +374,11 @@ body:has(dialog[open]) {overflow:hidden}
   .decision .btn .icon {width:16px;height:16px}
   .decision .btn.some .icon {display:none}
   .stats b {font-size:1.375rem}
+  .breakdown-row {gap:6px;padding-inline:0}
+  .dialog-body .stat {padding:10px 24px 10px 12px}
+  .dialog-body .stat .icon {right:5px}
+  .breakdown-row .thumb {display:none}
+  .dialog-head {gap:8px}
   .line .line-name {flex-basis:108px}
   .dialog-body .why {margin-top:10px}
   .meta {font-size:0.8125rem}
@@ -376,7 +421,7 @@ body:has(dialog[open]) {overflow:hidden}
   .contrast :is(.btn,.icon-btn,.entry,.recommend,.line,.search,.tag,select,textarea,input) {border-color:var(--line)}
   .contrast .tag {border:1px solid currentColor}
   .contrast :is(.link,summary,nav a[aria-current]) {text-decoration:underline;text-underline-offset:3px}
-  .contrast .entry[aria-current] {background:#caeed6;box-shadow:inset 5px 0 var(--green)}
+  .contrast .entry:has([aria-current]) {background:#caeed6;box-shadow:inset 5px 0 var(--green)}
   .contrast :is(.entry .icon,.why li,#date,#briefing,.recommend .overline) {color:var(--ink)}
   .contrast .search input::placeholder {color:var(--sub)}
   .contrast .search:focus-within {outline:3px solid #0049ba;outline-offset:2px}
@@ -401,6 +446,7 @@ body:has(dialog[open]) {overflow:hidden}
   }
   @media (max-width:550px) {
     :is([data-size],.spaced) nav {display:grid;grid-template-columns:1fr 1fr;overflow:visible}
+    :is([data-size],.spaced) .nav-area {justify-content:center}
     :is([data-size],.spaced) nav a {justify-content:center;min-height:44px;white-space:normal;text-align:center}
     :is([data-size],.spaced) .hero-copy {max-width:none}
     :is([data-size],.spaced) .hero-copy #briefing {max-width:none}
@@ -409,7 +455,12 @@ body:has(dialog[open]) {overflow:hidden}
     :is([data-size],.spaced) .checks .explain {grid-column:1/-1}
     :is([data-size],.spaced) .checks .thumb {display:none}
     :is([data-size],.spaced) .stats {grid-template-columns:1fr}
-    :is([data-size],.spaced) .stats>div {border:none}
+    :is([data-size],.spaced) .stat:before {display:none}
+    :is([data-size],.spaced) .stat+.stat {border-top:1px solid var(--line)}
+    :is([data-size],.spaced) .breakdown-row {display:grid;grid-template-columns:minmax(0,1fr) auto}
+    :is([data-size],.spaced) .dialog-body .between {flex-wrap:wrap}
+    :is([data-size],.spaced) .breakdown-row .value {grid-column:1;text-align:left;max-width:none}
+    :is([data-size],.spaced) .breakdown-row .icon {grid-column:2;grid-row:1/3}
     :is([data-size],.spaced) .dialog-body dl {grid-template-columns:1fr;gap:4px}
     :is([data-size],.spaced) .dialog-body dd {margin-bottom:10px}
   }
@@ -433,6 +484,7 @@ body:has(dialog[open]) {overflow:hidden}
 }
 @media print {
   body {color:black;background:white;overflow:visible!important}
+  #sheet .metric {color:inherit;text-decoration:none;font:inherit}
   body>*:not(#print-area),#print-area>.no-print,dialog,dialog::backdrop {display:none!important}
   #print-area,#sheet {display:block!important;overflow:visible;border:none;box-shadow:none;max-width:none;width:100%;padding:0;margin:0}
 }
@@ -589,7 +641,7 @@ body:has(dialog[open]) {overflow:hidden}
     <aside class="panel queue" aria-label="Offer queue">
       <div class="queue-head">
         <div class="between">
-          <h2>Offer queue <span class="count" id="total"></span></h2>
+          <h2>Offer queue <button class="count" id="total" data-action="metric" data-metric="queue" aria-haspopup="dialog"></button></h2>
           <label class="filter">
             <select id="filter" aria-label="Filter offers">
               <option value="all">All offers</option><option value="pending">Needs reply</option>
@@ -746,6 +798,9 @@ const count = (n,noun="case") => `${number(n)} ${noun}${n===1?"":"s"}`;
 const time = s => esc(s).replace(/\b(\d\d):(\d\d)\b/g,(_,h,m)=>`${+h%12||12}:${m} ${+h<12?"AM":"PM"}`);
 const btn = (act,text,ic="",cls="btn",args="") => `<button class="${cls}" data-action="${act}" ${args}>${ic?icon(ic):""}${text}</button>`;
 const buttonIcon = (act,ic,text,args="") => btn(act,"",ic,"icon-btn",`aria-label="${text}" title="${text}" ${args}`);
+const metric = (key,text,p=null,cls="metric",extra="") => btn("metric",text,"",cls,
+  `aria-haspopup="dialog" data-metric="${key}" ${p?`data-pid="${esc(p.id)}"`:""} ${extra}`);
+const offerMetric = (i,text,cls="metric",extra="") => metric("offer",text,null,cls,`data-i="${i}" ${extra}`);
 const goTo = (href,txt) => `<a class="link" href="#${href}">${txt} ${icon("arrow")}</a>`;
 const empty = (message,action="") => `<div class="empty">${icon("tray")}<p>${message}</p>${action}</div>`;
 const labels = {pending:"Needs reply", accepted:"Needs approval", approved:"Approved", passed:"Passed"};
@@ -863,16 +918,20 @@ function renderNav() {
     ["offers","tray","Offers"], ["home","box","Unplaced"],
     ["check","inspect","Loading checks",urgent.length], ["confirm","print","Pull sheet",groups.accepted.length]
   ];
-  $("nav").innerHTML=areas.map(([href,ic,name,num])=>
-    `<a href="#${href}" ${page===href?'aria-current="page"':""}>${icon(ic)}${name}${num?`<span class="count ${href==="check"?"amber":"accepted"}">${num}</span>`:""}</a>`).join("");
+$("nav").innerHTML=areas.map(([href,ic,name,num])=>{
+    const check=href==="check";
+    const badge=num?metric(check?"urgent":"accepted",num,null,`count ${check?"amber":"accepted"}`,
+      `aria-label="${check?count(num,"pallet")+" to check on open orders":count(num,"offer")+" awaiting approval"}"`):"";
+    return `<div class="nav-area"><a href="#${href}" ${page===href?'aria-current="page"':""}>${icon(ic)}${name}</a>${badge}</div>`;
+  }).join("");
   document.title="Morning Move · "+areas.find(a=>a[0]===page)[2];
   $("date").innerHTML=icon("calendar")+esc(DATA.todayLong);
   $("briefing").innerHTML=urgent.length
-    ? `<span>${count(urgent.length,"pallet")} on open orders need${urgent.length===1?"s":""} a check before loading.</span>${goTo("check","Review checks")}`
-    : `<span>${count(totals.approved)} approved for the warehouse.</span>${goTo("confirm","View pull sheet")}`;
+    ? `<span>${metric("urgent",count(urgent.length,"pallet"))} on open orders need${urgent.length===1?"s":""} a check before loading.</span>${goTo("check","Review checks")}`
+    : `<span>${metric("approved",count(totals.approved))} approved for the warehouse.</span>${goTo("confirm","View pull sheet")}`;
 }
 function revealCurrent(){
-  const list=$("entries"), el=list.querySelector("[aria-current]");
+  const list=$("entries"), el=list.querySelector("[aria-current]")?.closest(".entry");
   if(!el) return;
   const r=el.getBoundingClientRect(), b=list.getBoundingClientRect();
   if(r.top<b.top) list.scrollTop+=r.top-b.top;
@@ -882,12 +941,17 @@ function renderList(keepDetail=false) {
   const ids=filtered(), list=$("entries"), top=list.scrollTop;
   if(!keepDetail && !ids.includes(current)) current=ids[0]??-1;
   $("total").textContent=ids.length;
+  $("total").setAttribute("aria-label",`Breakdown of ${count(ids.length,"offer")} in this queue`);
   const firstTab=ids.includes(current)?current:ids[0];
   list.innerHTML=ids.map(i=>{
     const {o,p}=offers[i],{s,n}=state(offers[i]);
-    return `<button class="entry" data-action="pick" data-i="${i}" tabindex="${i===firstTab?0:-1}" ${i===current?'aria-current="true"':""}>
-      ${thumb(p.item)}<span><strong>${title(p)}</strong><small>${esc(o.partner)} &nbsp;·&nbsp; ${n&&n<o.cases?n+" of "+count(o.cases):count(o.cases)} &nbsp;·&nbsp; ${esc(p.loc)}</small></span>
-      <span class="spacer"></span>${s==="pending"?icon("right"):`<span class="tag ${s}">${s==="accepted"?"Review":labels[s]}</span>`}</button>`;
+    const qty=n&&n<o.cases?n+" of "+count(o.cases):count(o.cases);
+    const tab=`tabindex="${i===firstTab?0:-1}"`;
+    return `<div class="entry">${thumb(p.item)}
+      <div><button data-action="pick" data-i="${i}" ${tab} ${i===current?'aria-current="true"':""}
+        aria-label="${title(p)} · ${esc(o.partner)} · ${qty} · ${esc(p.loc)} · ${labels[s]}"><strong>${title(p)}</strong></button>
+        <small>${esc(o.partner)} &nbsp;·&nbsp; ${offerMetric(i,qty,"metric",tab)} &nbsp;·&nbsp; ${esc(p.loc)}</small></div>
+      <span class="spacer"></span>${s==="pending"?icon("right"):`<span class="tag ${s}">${s==="accepted"?"Review":labels[s]}</span>`}</div>`;
   }).join("") || empty(offers.length?"No offers match this search or filter.":"No offers in this plan.",offers.length?btn("clear-search","Clear filters"):"");
   list.scrollTop=top;
   $("offers").classList.toggle("reading",reading);
@@ -925,11 +989,11 @@ function detail(ids) {
       </div>
       ${btn("pallet",`Pallet details ${icon("right")}`,"","link",`data-pid="${esc(p.id)}"`)}
     </div>
-    <div class="recommend">
+    <div class="recommend clickable">
       <div class="between">
         <div>
           <div class="overline">Suggested offer${draft?.offerIds.length>1?` · Draft item ${line} of ${draft.offerIds.length}`:""}</div>
-          <h3><b>${count(o.cases)}</b> for <strong class="partner">${esc(o.partner)}</strong> <span>· About ${number(o.lbs)} lb</span></h3>
+          <h3><b>${offerMetric(current,count(o.cases),"metric card-link")}</b> for <strong class="partner">${esc(o.partner)}</strong> <span>· ${offerMetric(current,`About ${number(o.lbs)} lb`)}</span></h3>
         </div>
         ${draft?btn("draft","Review draft","mail",s==="pending"?"btn primary":"btn",`data-partner="${esc(o.partner)}"`):""}
       </div>
@@ -967,81 +1031,87 @@ function decision(entry) {
        ${btn("pass","Pass","close")}</div>${p.canSplit?"":'<div class="hint">Whole pallet only. This offer can’t be split.</div>'}`}`;
   }
   const released=o.cases-n;
-  const freeText=released?` ${count(released)} ${released===1?"is":"are"} free for another partner.`:"";
+  const freeText=released?` ${offerMetric(current,count(released))} ${released===1?"is":"are"} free for another partner.`:"";
   if(s==="passed"){
     return `<h3>${esc(o.partner)} passed</h3><p>${freeText}</p><div class="group">${btn("backups","Review alternatives","fork","btn primary",`data-pid="${esc(p.id)}"`)}${clear}<span class="spacer"></span>${next}</div>`;
   }
   if(s==="accepted"){
-    return `<h3>${esc(o.partner)} accepted ${count(n)}</h3><p>${approvalReminder(p)}${freeText}</p>
+    return `<h3>${esc(o.partner)} accepted ${offerMetric(current,count(n))}</h3><p>${approvalReminder(p)}${freeText}</p>
       <div class="group">${btn("approve",`Approve ${count(n)} for pull sheet`,"check","btn primary")}${clear}<span class="spacer"></span>${next}</div>`;
   }
-  return `<h3>${count(n)} approved for ${esc(o.partner)}</h3><p>Added to the warehouse pull sheet.${freeText}</p>
+  return `<h3>${offerMetric(current,count(n))} approved for ${esc(o.partner)}</h3><p>Added to the warehouse pull sheet.${freeText}</p>
     <div class="group">${btn("next-open",`${nextLabel} ${icon("arrow")}`,"","btn primary")}${nextLabel==="Pull sheet"?"":goTo("confirm","View pull sheet")}<span class="spacer"></span>${btn("undo","Undo approval","","link")}</div>`;
 }
 
 const sectionHead=(heading,sub,action="")=>`<div class="between section-head"><div><h1>${heading}</h1><p>${sub}</p></div>${action}</div>`;
 const groupHead=(heading,sub)=>`<div class="group-head"><h2>${heading}</h2>${sub?`<p class="sub">${sub}</p>`:""}</div>`;
 const panel=(header,body)=>`<section class="panel list-panel">${header}${body}</section>`;
-const folded=(heading,body)=>`<details class="panel list-panel"><summary>${heading}</summary>${body}</details>`;
-const lineName=p=>`${thumb(p.item)}<div class="line-name"><h3>${title(p)}</h3><small>${esc(p.id)} · Rack ${esc(p.loc)}</small></div>`;
+const folded=(heading,qty,body,id)=>`<section class="panel list-panel">
+  <div class="between fold-head"><button data-action="fold" aria-expanded="false" aria-controls="${id}">${icon("right")}${heading}</button>${qty}</div>
+  <div id="${id}" hidden>${body}</div></section>`;
+const lineName=(p,clickable=false)=>`${thumb(p.item)}<div class="line-name"><h3>${clickable?metric("pallet",title(p),p,"card-link"):title(p)}</h3><small>${esc(p.id)} · Rack ${esc(p.loc)}</small></div>`;
 const fields=rows=>`<dl>${rows.map(([field,value])=>`<dt>${field}</dt><dd>${esc(value)}</dd>`).join("")}</dl>`;
 const reasonsHeader=p=>`${title(p)} · ${esc(p.loc)}`;
 const dataBtn=(action,label,p,cls="btn compact")=>btn(action,label,"",cls,`data-pid="${esc(p.id)}"`);
+const checkReason=p=>p.daysPast?`${count(p.daysPast,"day")} past the date on record`:p.deadline?`Guide window ends ${esc(p.deadline)}`:"Confirm the frozen food label";
+const checkCases=p=>p.cases??(p.balance+p.promised);
 function checkRow(p){
-  const past=!!p.daysPast, inGrace=!!p.deadline;
-  const reason=past?`${count(p.daysPast,"day")} past the date on record`:inGrace?`Guide window ends ${esc(p.deadline)}`:"Confirm the frozen food label";
-  return `<div class="line">${lineName(p)}
-    <div class="explain">${reason}${p.calc?dataBtn("date-info",esc(p.conf)+" · View details",p,"link"):`<small>No date entered · ${esc(p.source)}</small>`}</div>
-    <div class="amount">${p.promised?`<strong>${count(p.promised)}</strong> on orders`:`${count(p.cases??p.balance)} on hand`}</div></div>`;
+  const reason=p.daysPast?metric("check",checkReason(p),p):checkReason(p);
+  return `<div class="line clickable">${lineName(p)}
+    <div class="explain">${reason}${p.calc?metric("check",esc(p.conf)+" · View details",p,"link"):`<small>No date entered · ${esc(p.source)}</small>`}</div>
+    <div class="amount">${metric("check",p.promised?`${count(p.promised)} on orders`:`${count(checkCases(p))} on hand`,p,"metric card-link")}</div></div>`;
 }
+const sumBy=(rows,key)=>rows.reduce((sum,r)=>sum+r[key],0);
+const otherChecks=checks.filter(p=>!p.promised);
 function renderChecks(){
-  const others=checks.filter(p=>!p.promised);
-  const n=urgent.reduce((a,p)=>a+p.promised,0);
   return sectionHead("Loading checks","Check open orders first. The warehouse lead can initial each row on the printed sheet.",
     btn("print","Print pull sheet","print","btn primary"))+
     `<div class="stack checks">
-      ${panel(groupHead(`On open orders · ${count(n)}`,"Keep these cases out of new offers. Check the date or confirm a label is present before loading."),
+      ${panel(groupHead(`On open orders · ${metric("urgent",count(sumBy(urgent,"promised")))}`,"Keep these cases out of new offers. Check the date or confirm a label is present before loading."),
         urgent.map(checkRow).join("")||empty("No checks on open orders."))}
-      ${folded(`Other checks · ${count(others.length,"pallet")}`,`<p class="sub">These pallets have no cases on open orders. They stay out of offers.</p>`+others.map(checkRow).join(""))}
-      ${folded(`Within a guide window · ${count(DATA.grace.length,"pallet")}`,`<p class="sub">The printed date has passed. Review the rule and the product with staff. These are separate from the loading checks above.</p>`+DATA.grace.map(checkRow).join(""))}
+      ${folded("Other checks",metric("other-checks",count(otherChecks.length,"pallet")),`<p class="sub">These pallets have no cases on open orders. They stay out of offers.</p>`+otherChecks.map(checkRow).join(""),"other-checks")}
+      ${folded("Within a guide window",metric("grace",count(DATA.grace.length,"pallet")),`<p class="sub">The printed date has passed. Review the rule and the product with staff. These are separate from the loading checks above.</p>`+DATA.grace.map(checkRow).join(""),"grace-checks")}
     </div>`;
 }
+const caseLabels={free:"Unplaced",pending:"Reserved in offers",accepted:"Awaiting approval",approved:"Approved to pull"};
 function totalsRow(){
-  const t=snapshot.totals;
-  return `<div class="panel stats">${[["Unplaced",t.free],["Reserved in offers",t.pending],["Awaiting approval",t.accepted],["Approved to pull",t.approved]].map(([label,n])=>`<div><b>${number(n)}</b><span>${label}</span></div>`).join("")}</div>`;
+  return `<div class="panel stats">${Object.entries(caseLabels).map(([key,label])=>{
+    const n=snapshot.totals[key];
+    return metric(key,`<b>${number(n)}</b><span>${label}</span>${icon("right")}`,null,"stat",`aria-label="${label}, ${count(n)}"`);
+  }).join("")}</div>`;
 }
+const freeReason=({p,why})=>[...why,p.unmatched?"No further match in the first round":""].filter(Boolean).join(". ");
 function renderHome(){
   const {totals,homes}=snapshot;
-  const rows=homes.map(({p,free,why,pending})=>{
-    const reasons=[...why];
-    if(p.unmatched) reasons.push("No further match in the first round");
-    return `<div class="line">${lineName(p)}<div class="explain"><b>${count(free)} free</b>${pending?" · "+pending+" reserved":""}
-      <small>${esc(reasons.join(". "))}</small></div>${dataBtn("backups","Review options",p)}</div>`;
+  const rows=homes.map(x=>{
+    const {p,free,pending}=x;
+    return `<div class="line clickable">${lineName(p,true)}<div class="explain">${metric("free",count(free)+" free",p)}${pending?" · "+metric("pending",number(pending)+" reserved",p):""}
+      <small>${esc(freeReason(x))}</small></div>${dataBtn("backups","Review options",p)}</div>`;
   }).join("");
   return sectionHead("Unplaced cases","Only cases without a reservation or acceptance can be offered again.",btn("requests","Order comments","chat"))+
     `<div class="stack">${totalsRow()}
-      ${panel(groupHead(`${count(totals.free)} still need${totals.free===1?"s":""} a home`,""),rows||empty("All cases have been proposed or accepted.",goTo("offers","Back to offers")))}
+      ${panel(groupHead(`${metric("free",count(totals.free))} still need${totals.free===1?"s":""} a home`,""),rows||empty("All cases have been proposed or accepted.",goTo("offers","Back to offers")))}
       ${panel(groupHead("Mobile markets","Ask Programs about time and space on the truck. These markets are never matched automatically."),
-        DATA.markets.map(m=>`<div class="line"><div class="line-name"><b>${esc(m.partner)}</b> · ${esc(m.date)}</div><div class="explain">Drop ${time(m.drop)} · Opens ${time(m.start)}</div><span>${m.households} households · ${esc(m.planned)} pallets planned</span></div>`).join("")||empty("No mobile markets listed."))}
+        DATA.markets.map((m,i)=>`<div class="line clickable"><div class="line-name"><b>${esc(m.partner)}</b> · ${esc(m.date)}</div><div class="explain">Drop ${time(m.drop)} · Opens ${time(m.start)}</div>${metric("market",`${number(m.households)} households · ${esc(m.planned||"—")} pallets planned`,null,"metric card-link",`data-i="${i}"`)}</div>`).join("")||empty("No mobile markets listed."))}
     </div>`;
 }
 function renderConfirm(){
   const {groups,totals}=snapshot;
   const waiting=groups.accepted.map(i=>{
     const x=offers[i];
-    return `<div class="line">${lineName(x.p)}
-      <div class="explain"><b>${count(state(x).n)} for ${esc(x.o.partner)}</b><small>${time(x.o.handoff)}</small><small>${approvalReminder(x.p)}</small></div>
+    return `<div class="line clickable">${lineName(x.p)}
+      <div class="explain">${offerMetric(i,`${count(state(x).n)} for ${esc(x.o.partner)}`,"metric card-link")}<small>${time(x.o.handoff)}</small><small>${approvalReminder(x.p)}</small></div>
       ${btn("pick","Review","","link",`data-i="${i}"`)}
       ${btn("approve","Approve","check","btn primary",`data-i="${i}"`)}</div>`;
   }).join("");
   const printAction=btn("print","Print pull sheet","print","btn primary");
-  return sectionHead("Pull sheet",`${count(totals.approved)} approved. The printed sheet includes checks on open orders.`,
+  return sectionHead("Pull sheet",`${metric("approved",count(totals.approved))} approved. The printed sheet includes checks on open orders.`,
     `<div class="cluster">${btn("export","Save decisions","download")}${printAction}</div>`)+
-    (waiting?panel(groupHead(`Awaiting approval · ${groups.accepted.length}`,""),waiting):"")+
-    (groups.approved.length?`<div class="space">${folded(`Review approved offers · ${groups.approved.length}`,groups.approved.map(i=>{
+    (waiting?panel(groupHead(`Awaiting approval · ${metric("accepted",count(groups.accepted.length,"offer"))}`,""),waiting):"")+
+    (groups.approved.length?`<div class="space">${folded("Review approved offers",metric("approved",count(groups.approved.length,"offer")),groups.approved.map(i=>{
       const x=offers[i];
-      return `<div class="line">${lineName(x.p)}<b>${count(state(x).n)} for ${esc(x.o.partner)}</b>${btn("undo","Undo approval","","btn compact",`data-i="${i}"`)}</div>`;
-    }).join(""))}</div>`:"");
+      return `<div class="line clickable">${lineName(x.p)}${offerMetric(i,`${count(state(x).n)} for ${esc(x.o.partner)}`,"metric card-link")}${btn("undo","Undo approval","","btn compact",`data-i="${i}"`)}</div>`;
+    }).join(""),"approved-offers")}</div>`:"");
 }
 const zones={0:"Dock",1:"Cooler",2:"Dry racks",3:"Freezer",9:"Other"};
 const zoneOf=loc=>loc.toUpperCase().startsWith("DOCK")?0:({C:1,D:2,F:3}[loc[0]?.toUpperCase()]??9);
@@ -1049,7 +1119,8 @@ function updateSheet() {
   const pulls=snapshot.groups.approved.map(i=>offers[i]).sort((a,b)=>
     zoneOf(a.p.loc)-zoneOf(b.p.loc)||a.p.loc.localeCompare(b.p.loc)||a.o.partner.localeCompare(b.o.partner));
   const now=new Date().toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
-  document.querySelector("#sheet .sub").innerHTML=`<b>${number(pulls.length)} approved ${pulls.length===1?"line":"lines"}, ${count(snapshot.totals.approved)}.</b> Printed ${esc(now)}. Pull only the quantities accepted by partners and approved by staff.`;
+  const pullTotal=`${number(pulls.length)} approved ${pulls.length===1?"line":"lines"}, ${count(snapshot.totals.approved)}`;
+  document.querySelector("#sheet .sub").innerHTML=`<b>${metric("approved",pullTotal)}.</b> Printed ${esc(now)}. Pull only the quantities accepted by partners and approved by staff.`;
   const emptyRow=document.querySelector("#sheet .empty-pulls");
   $("pulls")?.remove();
   emptyRow.hidden=pulls.length>0;
@@ -1059,18 +1130,211 @@ function updateSheet() {
     const {p,o}=x, z=zoneOf(p.loc);
     const heading=z===zone?"":`<tr class="zone"><td colspan="9">${zones[z]}</td></tr>`;
     zone=z;
-    return `${heading}<tr><td><span class="tick"></span></td><td class="loc">${esc(p.loc)}</td><td class="qty">${state(x).n}</td><td>${esc(p.item)}</td><td>${esc(p.id)}</td><td><b>${esc(o.partner)}</b></td><td class="out">${esc(o.short)}</td><td class="ini"></td><td class="note"></td></tr>`;
+    return `${heading}<tr><td><span class="tick"></span></td><td class="loc">${esc(p.loc)}</td><td class="qty">${offerMetric(byId.get(o.id),state(x).n)}</td><td>${esc(p.item)}</td><td>${esc(p.id)}</td><td><b>${esc(o.partner)}</b></td><td class="out">${esc(o.short)}</td><td class="ini"></td><td class="note"></td></tr>`;
   }).join("");
   emptyRow.insertAdjacentHTML("beforebegin",`<table id="pulls"><thead><tr><th>Done</th><th>Location</th><th>Cases</th><th>Item</th><th>Pallet</th><th>Partner</th><th>Goes out with</th><th>Initials</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table>`);
 }
+// Only the interactive preview gets drill-downs. The standalone paper sheet stays unchanged.
+document.querySelectorAll("#sheet .hold td.qty").forEach(cell=>{
+  const pid=cell.parentElement.cells[4].textContent;
+  const row=urgent.find(p=>p.id===pid);
+  if(row) cell.innerHTML=metric("check",number(row.promised),row);
+});
 window.addEventListener("beforeprint",updateSheet);
 
+// Preserve the previous view, including keyboard focus, search and scroll, within one dialog.
+const dialogHistory=[];
+modal.addEventListener("close",()=>{if(!modal.open) dialogHistory.length=0;});
 function openDialog(heading,content) {
-  modal.innerHTML=`<div class="dialog-head between"><h2 id="dialog-title">${heading}</h2>${buttonIcon("dismiss","close","Close")}</div><div class="dialog-body">${content}</div>`;
+  if(modal.open) dialogHistory.push({nodes:[...modal.childNodes],focus:document.activeElement,top:modal.scrollTop});
+  else dialogHistory.length=0;
+  const back=modal.open?buttonIcon("back-dialog","back","Back"):"";
+  modal.innerHTML=`<div class="dialog-head between">${back}<h2 id="dialog-title">${heading}</h2>${buttonIcon("dismiss","close","Close")}</div><div class="dialog-body">${content}</div>`;
   if(!modal.open) modal.showModal();
   modal.scrollTop=0;
-  modal.querySelector("[data-action=dismiss]").focus({preventScroll:true});
+  modal.querySelector(".dialog-head button").focus({preventScroll:true});
 }
+function backDialog() {
+  const previous=dialogHistory.pop();
+  if(!previous) return;
+  modal.replaceChildren(...previous.nodes);
+  modal.scrollTop=previous.top;
+  previous.focus.focus({preventScroll:true});
+}
+// A row always represents one source record. Only add cases from the same scope.
+function recordRow(key,p,cases,detail,amount=count(cases),extra="",subtitle="") {
+  return metric(key,`${thumb(p.item)}<span class="record"><strong>${title(p)}</strong>
+    <small>${esc(p.id)} · Rack ${esc(p.loc)}</small><small>${detail}</small></span>
+    <span class="value"><b>${amount}</b>${subtitle?`<small>${subtitle}</small>`:""}</span>${icon("right")}`,
+    p,"breakdown-row",cases==null?extra:`data-cases="${cases}" ${extra}`);
+}
+function breakdown(heading,total,note,rows,none="No records in this group.",after="") {
+  const search=rows.length>5?`<div><label class="search breakdown-search">${icon("search")}
+    <input type="search" aria-label="Search this breakdown" placeholder="Search this breakdown" autocomplete="off"></label>
+    <output class="breakdown-results"></output></div>`:"";
+  openDialog(heading,`<div><strong class="breakdown-total">${total}</strong>${rows.length?`<p class="sub">${note}</p>`:""}</div>`+
+    search+(rows.length?`<div>${rows.join("")}</div>`:empty(none))+after);
+}
+modal.addEventListener("input",event=>{
+  if(!event.target.matches(".breakdown-search input")) return;
+  const q=event.target.value.trim().toLowerCase();
+  const rows=modal.querySelectorAll(".breakdown-row");
+  let visible=0,cases=0;
+  rows.forEach(row=>{
+    row.hidden=!row.textContent.toLowerCase().includes(q);
+    if(!row.hidden) {
+      visible++;
+      cases+=Number(row.dataset.cases??0);
+    }
+  });
+  const subtotal=rows[0]?.hasAttribute("data-cases")?` · ${count(cases)}`:"";
+  modal.querySelector(".breakdown-results").textContent=!q?"":visible?`${visible} of ${rows.length} shown${subtotal}`:"No matches. Try another search.";
+});
+
+function freeBreakdown(p) {
+  const homes=p?snapshot.homes.filter(x=>x.p===p):snapshot.homes;
+  const rows=homes.map(x=>{
+    const assigned=[["pending","reserved"],["accepted","awaiting approval"],["approved","approved"]]
+      .filter(([key])=>x[key]).map(([key,label])=>`${number(x[key])} ${label}`);
+    const detail=[`${number(x.p.balance)} initially available`,...assigned].join(" · ");
+    return recordRow("pallet",x.p,x.free,`${detail}<br>${esc(freeReason(x))}`,count(x.free),"","Free");
+  });
+  const only=homes.length===1?homes[0].p:null;
+  const more=only?(only.offers.length?related(only):"")+dataBtn("backups","Review options",only,"btn"):"";
+  breakdown("Unplaced",`${count(sumBy(homes,"free"))} · ${count(homes.length,"pallet")}`,
+    "These cases are available for a new offer. A pass or partial reply can free more.",
+    rows,p?`No cases are free on ${esc(p.id)}.`:"Every available case is reserved or accepted.",more);
+}
+
+function offerBreakdown(key,p,partner) {
+  const {groups}=snapshot;
+  const status=Object.hasOwn(caseLabels,key);
+  const ids=status?groups[key].filter(i=>!p||offers[i].p===p):key==="queue"?filtered():
+    offers.map((_,i)=>i).filter(i=>!partner||offers[i].o.partner===partner);
+  const notes={
+    pending:["These cases are held for a partner while you wait for a reply.","No offers are waiting for a reply."],
+    accepted:["Partners accepted these quantities. Staff still need to approve them.","No replies need approval. A full or partial yes will appear here."],
+    approved:["These are the quantities on the warehouse pull sheet.","No cases approved yet. Approve an accepted reply to add it to the pull sheet."]
+  };
+  const [note,none]=notes[key]||["Original suggested quantities with the latest reply for each offer.","No offers match this selection."];
+  const partners=new Set(ids.map(i=>offers[i].o.partner));
+  let cases=0;
+  const rows=ids.map(i=>{
+    const entry=offers[i], {o}=entry, {s,n}=state(entry);
+    const qty=status&&s!=="pending"?n:o.cases;
+    cases+=qty;
+    const detail=`<b>${esc(o.partner)}</b> · ${time(o.handoff)}`;
+    const sub=status?(qty<o.cases?`of ${o.cases} offered`:""):(n?`${n} ${s==="approved"?"approved":"accepted"}`:labels[s]);
+    return recordRow("offer",entry.p,qty,detail,count(qty),`data-i="${i}"`,sub);
+  });
+  const headline=`${count(cases)}${status?"":" suggested"} · ${count(ids.length,"offer")} · ${count(partners.size,"partner")}`;
+  const heading=caseLabels[key]||(key==="queue"?"Offer queue":partner?`Offers for ${esc(partner)}`:"Morning offers");
+  const source=p?`${title(p)} · ${esc(p.id)}<br>`:"";
+  breakdown(heading,headline,source+note,rows,source+none);
+}
+
+function partnerBreakdown() {
+  const rows=DATA.drafts.map(d=>{
+    const list=d.offerIds.map(id=>offers[byId.get(id)]);
+    const n=sumBy(list.map(x=>x.o),"cases");
+    return metric("partner",`<span class="record"><b>${esc(d.partner)}</b><small>${count(list.length,"offer")}</small></span>
+      <span class="value"><b>${count(n)}</b></span>${icon("right")}`,null,"breakdown-row",`data-partner="${esc(d.partner)}" data-cases="${n}"`);
+  });
+  breakdown("Partners in the plan",`${count(rows.length,"partner")} · ${count(offers.length,"offer")}`,
+    "Each partner appears once with the total cases originally suggested. Select a partner to see individual replies.",rows);
+}
+
+function offerInfo(i) {
+  const entry=offers[i], {p,o}=entry, {s,n}=state(entry);
+  const details=[["Suggested",count(o.cases)],["Weight of offer",`About ${number(o.lbs)} lb`]];
+  if(s!=="pending") details.push(["Accepted",count(n)],["Released",count(o.cases-n)],["Approved to pull",count(s==="approved"?n:0)]);
+  openDialog(`Offer for ${esc(o.partner)}`,`<div class="between"><div><h3>${title(p)}</h3>
+    <p class="sub">${esc(p.id)} · Rack ${esc(p.loc)}</p></div>${tag(s)}</div>`+
+    fields(details)+`<p class="notes">The estimate uses ${count(o.cases)} at about ${number(p.lbsPerCase)} lb per case. ${p.canSplit?"This pallet can be split.":"Whole pallet only."}</p>`+
+    `<div><h3>Handoff</h3><p>${time(o.handoff)}</p><p class="sub">Distribution · ${time(o.dist)}</p></div>`+
+    `<div class="between">${dataBtn("pallet","Pallet details",p,"link")}${btn("pick","Review offer","","btn primary",`data-i="${i}"`)}</div>`);
+}
+
+function planBreakdown(key) {
+  const weight=key==="weight", gap=key==="gap";
+  const pallets=DATA.pallets.filter(p=>!gap||p.gap);
+  const rows=pallets.map(p=>{
+    const detail=gap?`Last distribution ${esc(p.lastDist)} · Date on record ${esc(p.deadline)}`:
+      `${number(p.onHand)} on hand · ${number(p.promised)} on open orders`;
+    const lbs=(p.balance*p.lbsPerCase).toLocaleString("en-US",{maximumFractionDigits:2});
+    return recordRow("pallet",p,p.balance,detail,weight?`≈ ${lbs} lb`:count(p.balance),"",weight?count(p.balance):"");
+  });
+  const total=`${count(pallets.length,"pallet")} · ${count(sumBy(pallets,"balance"))}`;
+  if(weight) breakdown("Estimated weight",`About ${number(summary.to_place_lbs)} lb · ${total}`,
+    "Each pallet’s available cases × its average weight per case. The total is rounded after adding the unrounded weights.",rows);
+  else breakdown(gap?"Earlier distribution deadlines":"Morning plan",total,
+    gap?"The last listed distribution falls before the date on record. Counts reflect the original morning plan.":
+      "Cases on hand minus cases already on open orders, before this morning’s offers and replies.",rows);
+}
+
+function checkInfo(p) {
+  const details=[["On hand",count(checkCases(p))]];
+  if(p.promised!=null) details.push(["On open orders",count(p.promised)]);
+  if(!p.calc) details.push(["Source",p.source]);
+  openDialog(reasonsHeader(p),`<p class="sub">${esc(p.id)} · ${checkReason(p)}</p>`+fields(details)+
+    (p.calc?dateBlock(p):`<p class="notes warn">No label date was recorded. Ask the warehouse lead to confirm the product label before loading.</p>`));
+}
+
+function checkBreakdown(key) {
+  const groups={
+    urgent:["Check before loading",urgent,"Only the cases already on open orders are counted here. Staff check each pallet before loading."],
+    "other-checks":["Other checks",otherChecks,"These pallets have no cases on open orders. They stay out of offers."],
+    past:["Past the date on record",DATA.checkFirst,"Staff review these pallets before placement. Quantities show all cases on hand."],
+    frozen:["Frozen label checks",DATA.labelNeeded,"No label date was recorded. Confirm the label with the warehouse lead."],
+    grace:["Within a guide window",DATA.grace,"The printed date has passed. These pallets can also appear in the morning plan."]
+  };
+  const [heading,records,note]=groups[key];
+  const ordered=key==="urgent";
+  const rows=records.map(p=>recordRow("check",p,ordered?p.promised:checkCases(p),checkReason(p),
+    count(ordered?p.promised:checkCases(p)),"",ordered?"On orders":p.promised?`${number(p.promised)} on orders`:"On hand"));
+  const total=count(records.length,"pallet")+(ordered?` · ${count(sumBy(records,"promised"))} on orders`:"");
+  breakdown(heading,total,note,rows);
+}
+
+const mappings={confirmed:"Staff-confirmed mapping",proposed:"Proposed mapping",estimate:"Export estimate"};
+function mappingBreakdown(key) {
+  const records=[...DATA.pallets,...DATA.checkFirst].filter(p=>p.conf===mappings[key]);
+  const rows=records.map(p=>recordRow(p.daysPast?"check":"pallet",p,null,esc(p.calc.rule),
+    esc(p.deadline||p.calc.result),"",p.daysPast?"Staff check":"In plan"));
+  breakdown(mappings[key],count(records.length,"pallet"),
+    "Includes pallets in the morning plan and those past the date on record. Select a pallet to review its dates and rule.",rows);
+}
+
+function showMetric(d) {
+  const key=d.metric, p=snapshot.pallets.get(d.pid)?.p;
+  if(Object.hasOwn(mappings,key)) return mappingBreakdown(key);
+  switch(key) {
+    case "free": return freeBreakdown(p);
+    case "offer": return offerInfo(Number(d.i));
+    case "partners": return partnerBreakdown();
+    case "pending": case "accepted": case "approved": case "queue": case "offers": case "partner":
+      return offerBreakdown(key,p,d.partner);
+    case "plan": case "weight": case "gap": return planBreakdown(key);
+    case "pallet": return palletInfo(p);
+    case "inventory": return openDialog("Inventory for "+esc(p.id),
+      `<div><h3>${reasonsHeader(p)}</h3><p class="sub">${esc(p.storage)} · Morning inventory export</p></div>`+
+      fields([["On hand",count(p.onHand)],["On open orders",count(p.promised)],["Available to place",count(p.balance)],["Average case weight",number(p.lbsPerCase)+" lb"]])+
+      `<p class="notes">Available weight · ${count(p.balance)} × about ${number(p.lbsPerCase)} lb per case ≈ ${number(p.balance*p.lbsPerCase)} lb. The inventory export gives a combined case count for all open orders on this pallet.</p>`+
+      related(p));
+    case "check": return checkInfo([...checks,...DATA.grace].find(r=>r.id===d.pid));
+    case "market": {
+      const m=DATA.markets[d.i];
+      return openDialog(`Mobile market · ${esc(m.partner)}`,`<h3>${esc(m.date)}</h3>`+
+        fields([["Expected households",number(m.households)],["Planned pallets",m.planned||"Not listed"]])+
+        `<p>Food drop · ${time(m.drop)||"Not listed"}<br>Opens · ${time(m.start)||"Not listed"}</p>
+        <p class="notes">The distribution calendar lists estimates for this stop. Ask Programs about space and timing before arranging a delivery.</p>`);
+    }
+    case "sizing": return openDialog("Suggested offer sizes",`<p>For each partner, the plan counts the households expected at distributions from the scheduled trip date through the pallet deadline. If a trip still needs arranging, it starts counting today. It multiplies that count by <b>${number(DATA.ask)} lb</b>, subtracts the weight of earlier offers to that partner and rounds down to whole cases.</p>
+      <p class="notes">This setting helps spread offers. Whole pallets can exceed the suggestion. Staff confirm how much the partner can take.</p>${metric("partners","See suggestions by partner")}`);
+    default: return checkBreakdown(key);
+  }
+}
+
 function dateBlock(p) {
   const c=p.calc;
   return `<div class="between"><h3>How the date was calculated</h3>${conf(p.conf)}</div>`+
@@ -1079,22 +1343,25 @@ function dateBlock(p) {
 }
 function offerLink(i,label) {
   const x=offers[i], {s,n}=state(x);
-  return `<div class="line"><div class="line-name"><b>${label}</b><small>${count(x.o.cases)} suggested${n?` · ${n} accepted`:""}</small></div>
+  return `<div class="line"><div class="line-name"><b>${label}</b><small>${offerMetric(i,`${count(x.o.cases)} suggested${n?` · ${n} accepted`:""}`)}</small></div>
     ${tag(s)}${btn("pick","Open","","link",`data-i="${i}"`)}</div>`;
 }
-function related(p) {
-  return `<div><h3>Offers for this pallet</h3>${p.offers.map(o=>offerLink(byId.get(o.id),esc(o.partner))).join("")}</div>`;
+function related(p,skip) {
+  const list=p.offers.filter(o=>o!==skip);
+  return `<div><h3>${skip?"Other offers":"Offers"} for this pallet</h3>${list.map(o=>offerLink(byId.get(o.id),esc(o.partner))).join("")}</div>`;
 }
 function palletInfo(p) {
   const x=snapshot.pallets.get(p.id);
   openDialog(reasonsHeader(p),`<p class="sub">${esc(p.id)} · ${esc(p.storage)} · ${p.canSplit?"Can be split":"Whole pallet only"}</p>`+
-    fields([["On hand",count(p.onHand)],["On open orders",count(p.promised)],["Reserved in offers",count(x.pending)],["Awaiting approval",count(x.accepted)],["Approved",count(x.approved)],["Free to offer",count(x.free)],["Last distribution",p.lastDist||"None in time"]])+
+    `<dl>${[["On hand",p.onHand],["On open orders",p.promised],["Available this morning",p.balance]].map(([label,n])=>
+      `<dt>${label}</dt><dd>${metric("inventory",count(n),p)}</dd>`).join("")}<dt>Last distribution</dt><dd>${esc(p.lastDist||"None in time")}</dd></dl>`+
+    `<dl>${Object.entries(caseLabels).map(([key,label])=>`<dt>${label}</dt><dd>${metric(key,count(x[key]),p)}</dd>`).join("")}</dl>`+
     (p.gap?`<p class="notes warn">The calendar has no distribution on ${esc(p.deadline)}. The last distribution is ${esc(p.lastDist)}.</p>`:"")+
     (p.flags.length?`<div class="notes">${p.flags.map(esc).join("<br>")}</div>`:"")+dateBlock(p)+related(p)+dataBtn("backups","Backup partners",p));
 }
 function backups(p) {
   const x=snapshot.pallets.get(p.id);
-  openDialog("Other options",`<div><h3>${reasonsHeader(p)}</h3><p class="sub">${esc(p.id)} · ${count(x.free)} free to offer</p></div>`+
+  openDialog("Other options",`<div><h3>${reasonsHeader(p)}</h3><p class="sub">${esc(p.id)} · ${metric("free",count(x.free)+" free to offer",p)}</p></div>`+
     `<div class="notes ${x.free?"":"warn"}">${x.free?"Backups are suggestions only. Check availability with staff before making a separate offer.":"No cases are free right now. Wait for a reply before contacting a backup."}</div>`+
     p.backups.map(b=>`<div><h3>${esc(b.partner)} ${b.extra?'<span class="tag amber">Extra trip</span>':""}</h3>${reasons(b)}</div>`).join("")+
     `<p>${p.freeze?"Ask staff about freezing this item. ":""}${p.backups.length?"":"No further match. "}Check with Programs about a mobile market or other surplus options.</p>`+
@@ -1112,7 +1379,7 @@ function showDraft(partner) {
 }
 function showDrafts(){
   openDialog("Partner drafts",`<p class="sub">One original message per partner. Open a draft to review all its items.</p><div>${DATA.drafts.map(d=>
-    `<div class="line"><b class="line-name">${esc(d.partner)}</b><span>${count(d.offerIds.length,"item")}</span>${btn("draft","Review","mail","btn compact",`data-partner="${esc(d.partner)}"`)}</div>`).join("")||empty("No drafts in this plan.")}</div>`);
+    `<div class="line"><b class="line-name">${esc(d.partner)}</b>${metric("partner",count(d.offerIds.length,"item"),null,"metric",`data-partner="${esc(d.partner)}"`)}${btn("draft","Review","mail","btn compact",`data-partner="${esc(d.partner)}"`)}</div>`).join("")||empty("No drafts in this plan.")}</div>`);
 }
 function showRequests(){
   openDialog("Order comments",`<p class="notes">A comment may already have been handled. Check the order and the partner’s same-day preference before acting. These comments never create an offer.</p>`+
@@ -1123,12 +1390,12 @@ function showRequests(){
 }
 function showSummary() {
   const s=summary;
-  openDialog("Morning summary",`<div><h3>${esc(DATA.todayLong)}</h3><p class="sub">${count(s.to_place,"pallet")} · ${number(s.to_place_cases)} cases · About ${number(s.to_place_lbs)} lb</p></div>
-    ${totalsRow()}<div>${count(s.offers,"offer")} for ${count(s.partners_offered,"partner")}. ${count(snapshot.groups.pending.length,"offer")} without a reply.</div>
-    ${s.gap_pallets?`<p class="notes warn">${count(s.gap_cases)} on ${count(s.gap_pallets,"pallet")} have an earlier distribution deadline. No ${esc(s.gap_day)} distributions are listed. Plan for ${esc(s.gap_last)} or earlier.</p>`:""}
-    <div><h3>Loading checks</h3><p>${count(s.check_first,"pallet")} past the date on record and ${s.label_needed} frozen without a recorded label date. ${urgent.length} have cases on open orders.</p></div>
-    <div><h3>How dates were set</h3><p>${s.confirmed} staff-confirmed mappings, ${s.proposed} proposed mappings and ${s.estimate} export estimates.</p></div>
-    ${DATA.ask?`<p class="sub">Suggested amounts use ${DATA.ask} lb per expected household to spread offers. This is a prototype assumption. Verify space with the partner.</p>`:""}`);
+  openDialog("Morning summary",`<div><h3>${esc(DATA.todayLong)}</h3><p class="sub">${metric("plan",count(s.to_place,"pallet"))} · ${metric("plan",count(s.to_place_cases))} · ${metric("weight",`About ${number(s.to_place_lbs)} lb`)}</p></div>
+    ${totalsRow()}<div>${metric("offers",count(s.offers,"offer"))} for ${metric("partners",count(s.partners_offered,"partner"))}. ${metric("pending",count(snapshot.groups.pending.length,"offer"))} without a reply.</div>
+    ${s.gap_pallets?`<p class="notes warn">${metric("gap",count(s.gap_cases))} on ${metric("gap",count(s.gap_pallets,"pallet"))} have an earlier distribution deadline. No ${esc(s.gap_day)} distributions are listed. Plan for ${esc(s.gap_last)} or earlier.</p>`:""}
+    <div><h3>Loading checks</h3><p>${metric("past",count(s.check_first,"pallet"))} past the date on record and ${metric("frozen",count(s.label_needed,"frozen pallet"))} without a recorded label date. ${metric("urgent",count(urgent.length,"pallet"))} have cases on open orders.</p></div>
+    <div><h3>How dates were set</h3><p>${metric("confirmed",count(s.confirmed,"staff-confirmed mapping"))}, ${metric("proposed",count(s.proposed,"proposed mapping"))} and ${metric("estimate",count(s.estimate,"export estimate"))}.</p></div>
+    ${DATA.ask?`<p class="sub">Suggested amounts use ${metric("sizing",`${number(DATA.ask)} lb per expected household`)} to spread offers. This is a prototype assumption. Verify space with the partner.</p>`:""}`);
 }
 function showMenu() {
   openDialog("More options",`<div class="links">${btn("summary","Morning summary","calendar","")}${btn("drafts","Partner drafts","mail","")}
@@ -1203,7 +1470,11 @@ $("entries").addEventListener("keydown",event=>{
   event.preventDefault();
   const b=event.target.closest(".entry");
   const next=direction===1?b?.nextElementSibling:b?.previousElementSibling;
-  if(next){b.tabIndex=-1;next.tabIndex=0;next.focus();}
+  if(next){
+    b.querySelectorAll("button").forEach(button=>button.tabIndex=-1);
+    next.querySelectorAll("button").forEach(button=>button.tabIndex=0);
+    next.querySelector(`button[data-action="${event.target.dataset.action}"]`).focus();
+  }
 });
 document.addEventListener("keydown",event=>{
   if(event.repeat && ["Enter"," "].includes(event.key) && event.target.tagName==="BUTTON") event.preventDefault();
@@ -1231,6 +1502,14 @@ document.addEventListener("click",event=>{
   if(!b) return;
   const d=b.dataset, i=Number(d.i??current), p=snapshot.pallets.get(d.pid)?.p;
   switch(d.action) {
+    case "metric":showMetric(d);break;
+    case "back-dialog":backDialog();break;
+    case "fold":{
+      const content=$(b.getAttribute("aria-controls"));
+      content.hidden=!content.hidden;
+      b.setAttribute("aria-expanded",String(!content.hidden));
+      break;
+    }
     case "pick": pick(i);break;
     case "return":
       reading=false;partial=false;render();window.scrollTo(0,queueY);
@@ -1260,12 +1539,8 @@ document.addEventListener("click",event=>{
     case "summary":showSummary();break;
     case "menu":showMenu();break;
     case "pallet":palletInfo(p);break;
-    case "related":openDialog(title(offers[i].p),related(offers[i].p));break;
+    case "related":openDialog(title(offers[i].p),related(offers[i].p,offers[i].o));break;
     case "backups":backups(p);break;
-    case "date-info":{
-      const row=[...checks,...DATA.grace].find(r=>r.id===d.pid);
-      openDialog(reasonsHeader(row),dateBlock(row));break;
-    }
     case "dismiss":modal.close();break;
     case "draft":showDraft(d.partner);break;
     case "drafts":showDrafts();break;

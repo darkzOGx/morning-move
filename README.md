@@ -27,7 +27,9 @@ The approval desk opens on one offer at a time. Use the greeting to check any pa
 | **Unplaced** | See which cases are free for another offer, review backups or ask Programs about a mobile market. Cases waiting for replies stay reserved. |
 | **Pull sheet** | Approve the cases partners accepted. Print the rack-sorted pulls and the separate checks for the warehouse lead. |
 
-On a phone, tap an offer to see its details and use **All offers** to return. On a computer, use the arrow keys in the queue and press Enter to open the selected offer.
+Select a summary card or an underlined number to see the records behind it. Search longer lists by partner, pallet, food or rack. **Back** returns to your filtered breakdown and **Escape** closes it. The queue count follows your filters. **Morning summary** covers the full plan, with case balances updated as you record replies and approvals.
+
+On a phone, tap an offer’s name to see its details and use **All offers** to return. On a computer, use the arrow keys in the queue and press Enter to open the selected offer.
 
 Select **Accessibility** (the person icon in the top bar) for larger text, higher contrast or more spacing. Changes apply immediately and stay in this browser when local storage is available. Press Escape or choose **Done** to close. **Reset display** leaves replies, approvals and the printed sheet unchanged.
 

@@ -101,6 +101,87 @@ class ApprovalDesk(unittest.TestCase):
             self.area(area)
             self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 360)
 
+    def test_case_breakdowns_follow_partial_reply_approval_and_pass(self):
+        p = self.page
+
+        def breakdown(metric, cases, records):
+            card = p.locator(f"#other .stats button[data-metric={metric}]")
+            self.assertRegex(card.inner_text().replace(",", ""), rf"(?<!\d){cases}(?!\d)")
+            card.click()
+            self.assertTrue(p.is_visible("#modal"))
+            rows = p.locator("#modal .breakdown-row:visible")
+            counts = rows.evaluate_all("rows => rows.map(row => Number(row.dataset.cases))")
+            self.assertEqual((len(counts), sum(counts)), (records, cases), metric)
+            p.keyboard.press("Escape")
+            return sorted(counts)
+
+        self.button("some").click()
+        p.fill("#qty", "8")
+        p.press("#qty", "Enter")
+        self.area("home")
+        self.assertEqual(breakdown("free", 14, 2), [3, 11])
+        breakdown("pending", 1232, 52)
+        breakdown("accepted", 8, 1)
+        breakdown("approved", 0, 0)
+
+        self.area("offers")
+        self.button("approve").click()
+        self.button("next").click()
+        self.button("pass").click()
+        self.area("home")
+        # The pass and the partial reply release cases from the same pallet.
+        self.assertEqual(breakdown("free", 22, 2), [11, 11])
+        breakdown("pending", 1224, 51)
+        breakdown("accepted", 0, 0)
+        breakdown("approved", 8, 1)
+
+    def test_summary_breakdown_search_and_back_on_phone(self):
+        p = self.page
+        p.set_viewport_size({"width": 360, "height": 740})
+        self.button("summary").press("Enter")
+        pending = p.locator("#modal .stats button[data-metric=pending]")
+        pending.press("Enter")
+        p.locator("#modal input[type=search]").fill("PID487185")
+        rows = p.locator("#modal .breakdown-row:visible")
+        self.assertCountEqual(rows.evaluate_all("rows => rows.map(row => row.dataset.cases)"), ["11", "8"])
+        self.assertIn("19 cases", p.inner_text("#modal output"))
+        self.assertTrue(p.eval_on_selector("#modal", "el => el.scrollWidth <= el.clientWidth"))
+        rows.first.press("Enter")
+        self.assertIn("P-040", p.inner_text("#dialog-title"))
+        self.button("back-dialog").press("Enter")
+        self.assertEqual(p.input_value("#modal input[type=search]"), "PID487185")
+        self.assertTrue(rows.first.evaluate("el => el === document.activeElement"))
+        self.button("back-dialog").press("Enter")
+        self.assertTrue(pending.is_visible())
+        p.keyboard.press("Escape")
+        self.assertTrue(self.button("summary").evaluate("el => el === document.activeElement"))
+
+    def test_breakdowns_separate_queue_plan_and_loading_checks(self):
+        p = self.page
+        p.fill("#search", "PID487185")
+        p.click("#total")
+        rows = p.locator("#modal .breakdown-row")
+        self.assertEqual(rows.count(), 2)
+        p.keyboard.press("Escape")
+        self.button("summary").click()
+        for key, records, cases in [
+            ("plan", 36, 1254), ("weight", 36, 1254), ("partners", 21, 1243),
+            ("pending", 53, 1243), ("gap", 16, 540), ("urgent", 7, 41),
+        ]:
+            with self.subTest(key=key):
+                p.locator(f"#modal [data-metric={key}]").first.click()
+                counts = rows.evaluate_all("rows => rows.map(row => Number(row.dataset.cases))")
+                self.assertEqual((len(counts), sum(counts)), (records, cases))
+                self.button("back-dialog").click()
+        p.keyboard.press("Escape")
+        self.assertEqual(p.input_value("#search"), "PID487185")
+        self.area("home")
+        p.click("#other .line [data-metric=pending]")
+        self.assertEqual(rows.count(), 3)
+        self.assertIn("33 cases", p.inner_text("#modal .breakdown-total"))
+        self.assertEqual(rows.evaluate_all("rows => [...new Set(rows.map(r => r.dataset.pid))]"), ["PID487585"])
+        self.assertIsNone(p.evaluate("localStorage.getItem(KEY)"))
+
     def test_partial_reply_to_paper_and_spreadsheet(self):
         p = self.page
         self.button("some").click()

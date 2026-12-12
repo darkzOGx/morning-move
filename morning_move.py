@@ -996,7 +996,7 @@ def write_desk(plan, path, template_path, drafts=None):
         },
         "pallets": [{
             "id": p["pallet_id"], "item": p["item"], "loc": p["location"], "storage": p["storage"],
-            "onHand": p["on_hand"], "promised": p["promised"],
+            "onHand": p["on_hand"], "promised": p["promised"], "lbsPerCase": p["lbs_per_case"],
             "balance": p["balance"], "canSplit": p["can_split"], "deadline": nice(p["deadline"]),
             "lastDist": nice(p["last_distribution"]), "gap": p in gap,
             "lastIso": p["last_distribution"].isoformat() if p["last_distribution"] else "",
