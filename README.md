@@ -95,6 +95,7 @@ The key stays in that terminal: the page only talks to this small helper on your
 
 - The username and password are **not in this repository**. They are set on the host as `MM_USER` and `MM_PASSWORD`, with a long random `MM_SECRET` for the session cookie. If any of the three is missing, nobody can sign in.
 - Ask Claude on the hosted page needs `ANTHROPIC_API_KEY` set on the host as well. Without it, the rest of the page works and Ask Claude says it is not set up.
+- Shared replies and approvals (in progress, see `HANDOFF_OPTIMISTIC_UI.md`) are kept in a hosted Redis reached over its REST API, set on the host as `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (Vercel KV's `KV_REST_API_URL` and `KV_REST_API_TOKEN` also work). Without them, `/decisions` answers 404 and each browser keeps its own decisions as before. Every change is checked with the same reply rules as the page and refused if someone else changed that offer first.
 - The hosted page shows the plan that was generated when it was deployed. Run the plan step and deploy again to update it.
 - To try the sign-in on your own computer, set the three `MM_` variables in a terminal and run `python api/app.py`. Its checks run with `python -m unittest test_hosted`.
 

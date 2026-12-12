@@ -3,6 +3,7 @@
 They start the hosted handler on this computer with made-up sign-in details.
 """
 import http.client
+import json
 import os
 import sys
 import threading
@@ -17,7 +18,9 @@ sys.path.insert(0, os.path.join(HERE, "api"))
 TEST_ENV = {"MM_USER": "tester", "MM_PASSWORD": "local-test-only", "MM_SECRET": "not-a-real-secret-0123456789"}
 
 
-class HostedSignIn(unittest.TestCase):
+class HostedServer(unittest.TestCase):
+    """Starts the hosted handler; the test classes below share it."""
+
     @classmethod
     def setUpClass(cls):
         cls.saved = {k: os.environ.get(k) for k in list(TEST_ENV) + ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]}
@@ -56,6 +59,8 @@ class HostedSignIn(unittest.TestCase):
         res, _ = self.sign_in(TEST_ENV["MM_USER"], TEST_ENV["MM_PASSWORD"])
         return res.getheader("Set-Cookie").split(";")[0]
 
+
+class HostedSignIn(HostedServer):
     def test_nothing_is_served_without_signing_in(self):
         res, _ = self.call("GET", "/")
         self.assertEqual((res.status, res.getheader("Location")), (303, "/login"))
@@ -130,6 +135,143 @@ class HostedSignIn(unittest.TestCase):
                 self.assertEqual(res.getheader("Location"), "/login?error=1", missing)
             finally:
                 os.environ[missing] = saved
+
+
+
+class HostedDecisions(HostedServer):
+    """Shared replies and approvals (Phase 1 of HANDOFF_OPTIMISTIC_UI.md), on an in-memory store."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        import decision_store
+        cls.ds = decision_store
+        cat = cls.app.desk()["catalog"]
+        cls.plan = cat["plan"]
+        cls.split = next(i for i, o in cat["offers"].items() if o["can_split"] and o["cases"] >= 3)
+        cls.whole = next((i for i, o in cat["offers"].items() if not o["can_split"] and o["cases"] >= 2), None)
+        cls.cases = cat["offers"][cls.split]["cases"]
+
+    def setUp(self):
+        self.app._test_store[:] = [self.ds.MemoryStore()]
+        self.addCleanup(self.app._test_store.clear)
+        self.cookie = self.session()
+
+    def write(self, base_rev=0, offer_id=None, reply="YES", approved=False, plan=None, cookie=True, by="mb"):
+        body = {"plan": plan or self.plan, "offer_id": offer_id or self.split, "reply": reply,
+                "approved": approved, "base_rev": base_rev, "by": by}
+        headers = {"Content-Type": "application/json"}
+        if cookie:
+            headers["Cookie"] = self.cookie
+        res, text = self.call("POST", "/decisions", json.dumps(body), headers)
+        return res.status, json.loads(text)
+
+    def read(self, plan=None):
+        res, text = self.call("GET", f"/decisions?plan={plan or self.plan}", headers={"Cookie": self.cookie})
+        return res.status, json.loads(text)
+
+    def test_refused_without_a_session(self):
+        self.assertEqual(self.write(cookie=False)[0], 401)
+        self.assertEqual(self.call("GET", f"/decisions?plan={self.plan}")[0].status, 401)
+        self.assertEqual(self.call("POST", "/decisions/reset", json.dumps({"plan": self.plan}),
+                                   {"Content-Type": "application/json"})[0].status, 401)
+
+    def test_saved_and_read_back(self):
+        status, body = self.write(reply=f"  yes   {self.cases - 1} ")
+        self.assertEqual(status, 200)
+        record = body["record"]
+        self.assertEqual((record["reply"], record["approved"], record["rev"], record["by"]),
+                         (f"YES {self.cases - 1}", False, 1, "MB"))
+        status, body = self.write(base_rev=1, reply=f"YES {self.cases - 1}", approved=True)
+        self.assertEqual((status, body["record"]["rev"], body["record"]["approved"]), (200, 2, True))
+        status, body = self.read()
+        self.assertEqual(status, 200)
+        self.assertEqual(body["decisions"][self.split]["rev"], 2)
+        res, _ = self.call("GET", f"/api/app?route=decisions&plan={self.plan}", headers={"Cookie": self.cookie})
+        self.assertEqual((res.status, res.getheader("Cache-Control")), (200, "no-store"))
+
+    def test_a_stale_base_rev_gets_the_current_record(self):
+        self.write(reply="YES")
+        status, body = self.write(base_rev=0, reply="PASS")
+        self.assertEqual(status, 409)
+        self.assertEqual((body["record"]["reply"], body["record"]["rev"]), ("YES", 1))
+        status, body = self.write(base_rev=5, offer_id=self.split, reply="PASS")
+        self.assertEqual(status, 409)
+
+    def test_a_different_plan_is_gone(self):
+        self.assertEqual(self.write(plan="2026-12-10-0000000000")[0], 410)
+        self.assertEqual(self.read(plan="2026-12-10-0000000000")[0], 410)
+
+    def test_replies_that_break_the_rules_are_refused(self):
+        status, body = self.write(reply=f"YES {self.cases + 1}")
+        self.assertEqual(status, 422)
+        self.assertIn("more than", body["error"])
+        self.assertEqual(self.write(reply="sure thing")[0], 422)
+        self.assertEqual(self.write(reply="PASS", approved=True)[0], 422)
+        self.assertEqual(self.write(reply="", approved=True)[0], 422)
+        self.assertEqual(self.write(offer_id="PID000000-P-999")[0], 422)
+        if self.whole:
+            self.assertEqual(self.write(offer_id=self.whole, reply="YES 1")[0], 422)
+        self.assertEqual(self.read()[1]["decisions"], {})
+
+    def test_repeating_a_write_is_harmless(self):
+        first = self.write(reply="YES", approved=True)
+        again = self.write(base_rev=0, reply="yes", approved=True, by="ZZ")
+        self.assertEqual(again, first)
+        self.assertEqual(again[1]["record"]["rev"], 1)
+
+    def test_a_cleared_reply_keeps_its_revision(self):
+        self.write(reply="YES")
+        status, body = self.write(base_rev=1, reply="")
+        self.assertEqual((status, body["record"]["reply"], body["record"]["rev"]), (200, "", 2))
+
+    def test_two_people_writing_the_same_offer_get_one_save_and_one_conflict(self):
+        results = []
+        go = threading.Barrier(8)
+
+        def person(reply):
+            go.wait()
+            results.append(self.write(reply=reply)[0])
+
+        people = [threading.Thread(target=person, args=(r,)) for r in ["YES", "PASS"] * 4]
+        for t in people:
+            t.start()
+        for t in people:
+            t.join()
+        self.assertEqual(sorted(results).count(200) + sorted(results).count(409), 8)
+        self.assertEqual(self.read()[1]["decisions"][self.split]["rev"], 1)
+        winner = self.read()[1]["decisions"][self.split]["reply"]
+        self.assertEqual(results.count(200), 4, winner)  # the winner's twin repeats the same value
+
+    def test_reset_clears_everyone_and_keeps_revisions_moving(self):
+        self.write(reply="YES", approved=True)
+        res, text = self.call("POST", "/decisions/reset", json.dumps({"plan": self.plan, "by": "mb"}),
+                              {"Content-Type": "application/json", "Cookie": self.cookie})
+        self.assertEqual(res.status, 200)
+        record = json.loads(text)["decisions"][self.split]
+        self.assertEqual((record["reply"], record["approved"], record["rev"]), ("", False, 2))
+        self.assertEqual(self.write(base_rev=1, reply="PASS")[0], 409)
+
+    def test_missing_store_settings_turn_sharing_off(self):
+        self.app._test_store.clear()
+        for name in ("UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN"):
+            self.assertNotIn(name, os.environ)
+        self.assertEqual(self.read()[0], 404)
+        self.assertEqual(self.write()[0], 404)
+
+    def test_bad_requests_are_refused(self):
+        headers = {"Content-Type": "application/json", "Cookie": self.cookie}
+        self.assertEqual(self.call("POST", "/decisions", "{nope", headers)[0].status, 400)
+        self.assertEqual(self.call("POST", "/decisions", "x" * 5000, headers)[0].status, 413)
+        self.assertEqual(self.call("POST", "/decisions", "{}", {"Cookie": self.cookie})[0].status, 415)
+        self.assertEqual(self.write(base_rev=-1)[0], 400)
+
+    def test_stored_records_hold_no_names_or_free_text(self):
+        self.write(reply="YES", approved=True, by="Partner 012 <script>")
+        record = self.read()[1]["decisions"][self.split]
+        self.assertEqual(set(record), {"reply", "approved", "rev", "at", "by"})
+        self.assertRegex(record["by"], r"^[A-Z]{0,4}$")
+        self.assertNotIn("Partner", json.dumps(record))
 
 
 if __name__ == "__main__":

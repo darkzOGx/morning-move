@@ -7,12 +7,17 @@ Everything is served by this one function, so nothing is reachable without signi
     /logout       signs out
     /ask          Ask Claude, signed-in users only
     /ask/status   whether Ask Claude is ready, signed-in users only
+    /decisions    shared replies and approvals (GET to read, POST to change one), signed-in only
+    /decisions/reset   clears this morning's shared replies and approvals, signed-in only
 
 Settings come from environment variables, never from this file, because the repository is public:
 
     MM_USER, MM_PASSWORD   the one sign-in everybody shares
     MM_SECRET              a long random string used to sign the session cookie
     ANTHROPIC_API_KEY      only needed for Ask Claude
+    UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN
+                           the shared store for replies and approvals (KV_REST_API_URL and
+                           KV_REST_API_TOKEN also work). Without them each browser keeps its own.
 
 If any of the first three is missing, nobody can sign in.
 
@@ -32,12 +37,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 import ask_claude  # noqa: E402  (needs ROOT on the path first)
+import decision_store  # noqa: E402
 
 COOKIE = "mm_session"
 SESSION_SECONDS = 12 * 60 * 60
 MAX_FORM = 4_000
 ROUTES = {"/": "page", "/index.html": "page", "/login": "login", "/logout": "logout",
-          "/ask": "ask", "/ask/status": "status"}
+          "/ask": "ask", "/ask/status": "status",
+          "/decisions": "decisions", "/decisions/reset": "decisions_reset"}
 
 _page = {}
 
@@ -48,7 +55,15 @@ def desk():
         with open(os.path.join(ROOT, "outputs", "approval_desk.html"), encoding="utf-8") as f:
             _page["html"] = f.read()
         _page["context"] = ask_claude.plan_context(_page["html"])
+        _page["catalog"] = decision_store.catalog(_page["html"])
     return _page
+
+
+_test_store = []  # tests put a MemoryStore here
+
+
+def store():
+    return _test_store[0] if _test_store else decision_store.from_env()
 
 
 def settings():
@@ -200,7 +215,31 @@ class handler(BaseHTTPRequestHandler):
             if not ready:
                 reason = "Ask Claude is not set up on this site yet. The rest of the page works without it."
             return self.send_body(200, json.dumps({"ready": ready, "reason": reason}), "application/json")
+        if route == "decisions":
+            if not self.signed_in():
+                return self.send_json(401, {"error": "Your session has ended. Sign in again."})
+            try:
+                return self.send_json(*decision_store.handle_get(store(), desk()["catalog"],
+                                                                 (query.get("plan") or [""])[0]))
+            except (OSError, RuntimeError, ValueError):
+                return self.send_json(503, {"error": "The shared store did not answer. Try again."})
         return self.send_body(404, "Not found")
+
+    def send_json(self, code, payload):
+        return self.send_body(code, json.dumps(payload, ensure_ascii=False), "application/json")
+
+    def decisions_post(self, route, length):
+        if not self.signed_in():
+            return self.send_json(401, {"error": "Your session has ended. Sign in again."})
+        if "application/json" not in self.headers.get("Content-Type", ""):
+            return self.send_json(415, {"error": "Send JSON"})
+        if not 0 < length <= decision_store.MAX_BODY:
+            return self.send_json(413, {"error": "That request is too large."})
+        handle = decision_store.handle_post if route == "decisions" else decision_store.handle_reset
+        try:
+            return self.send_json(*handle(store(), desk()["catalog"], self.rfile.read(length)))
+        except (OSError, RuntimeError):
+            return self.send_json(503, {"error": "The shared store did not answer. Try again."})
 
     def do_POST(self):
         route, _ = self.route()
@@ -213,6 +252,8 @@ class handler(BaseHTTPRequestHandler):
                 return self.redirect("/", [self.cookie(new_session(), SESSION_SECONDS)])
             time.sleep(0.6)  # slow down guessing
             return self.redirect("/login?error=1")
+        if route in ("decisions", "decisions_reset"):
+            return self.decisions_post(route, length)
         if route != "ask":
             return self.send_body(404, "Not found")
         if not self.signed_in():
