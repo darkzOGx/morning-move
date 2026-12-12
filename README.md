@@ -1,6 +1,6 @@
 # Morning Move
 
-**Team:** [team name]
+**Team:** Morning Move
 **Problem:** Near-date food
 **Built at:** Houston Claude Code Impact Lab, December 12, 2026
 
