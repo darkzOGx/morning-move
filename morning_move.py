@@ -166,9 +166,9 @@ def why_lines(pallet, e):
     else:
         lines.append(("unknown", "Same-day ability is not on record"))
     if e["trip_kind"] == "extra_pickup":
-        lines.append(("warn", "Additional trip required: no dock pickup on file in time"))
+        lines.append(("warn", "Needs an extra trip: no dock pickup on file in time"))
     elif e["trip_kind"] == "extra_delivery":
-        lines.append(("warn", "Additional trip required: no delivery stop on file in time"))
+        lines.append(("warn", "Needs an extra trip: no delivery stop on file in time"))
     else:
         lines.append(("ok", e["trip_why"]))
         if e["early"]:
@@ -297,7 +297,7 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
         elif p["days_left"] <= horizon:
             p["group"] = "to_place" if p["balance"] > 0 else "promised"
             if p["freeze_option"]:
-                p["flags"].append("Option: staff can freeze this to extend its life past the date.")
+                p["flags"].append("Option: staff can freeze this to give it more time.")
             usable = [d for d in network_days if d <= deadline]
             p["last_distribution"] = usable[-1] if usable else None
         else:
@@ -883,15 +883,15 @@ def write_report(plan, path):
             f"<h1>{today.strftime('%A, %B %d, %Y').replace(' 0', ' ')}</h1></div>"
             "<div class='actions'><button onclick='window.print()'>Print report</button>"
             "<a href='approval_desk.html'>Open approval desk</a></div></header>",
-            f"<p>Of {s['pallets']} pallets on the export, <b>{s['to_place']} short-life pallets need placement</b> "
+            f"<p>Of {s['pallets']} pallets on the export, <b>{s['to_place']} short-dated pallets need a partner</b> "
             f"({s['to_place_cases']:,} available cases, about {s['to_place_lbs']:,} lb). "
             f"{s['check_first']} are past the date on record. {s['promised']} in the planning window are fully promised.</p>",
-            "<p class='note'>This snapshot excludes replies and approvals. Use the approval desk to record "
-            "decisions and print the warehouse sheet. Staff decide food safety and destination.</p>"]
+            "<p class='note'>This report does not include replies or approvals. Use the approval desk to record "
+            "them and print the warehouse sheet. Staff decide whether food can go out and where it goes.</p>"]
     if s["early"]:
         cases = sum(p["balance"] for p in s["early"])
-        page.append(f"<p class='gap'><b>{len(s['early'])} pallets ({cases:,} cases) need an earlier handoff.</b> "
-                    "Their last available partner distribution falls before the estimated deadline.</p>")
+        page.append(f"<p class='gap'><b>{len(s['early'])} pallets ({cases:,} cases) need to go out sooner.</b> "
+                    "The last partner distribution on the calendar comes before their date.</p>")
 
     page.append("<nav aria-label='Report sections'><a href='#checks'>Staff checks</a>"
                 "<a href='#place'>Pallets to place</a>"
@@ -937,8 +937,8 @@ def write_report(plan, path):
                        "Date basis and notes"], rows, "plans"))
 
     if plan["markets"]:
-        page.append("<h2 id='markets'>Mobile markets for Programs to review</h2><p class='note'>These stops "
-                    "are excluded from automatic matches. Confirm spare room on the truck with Transportation.</p>")
+        page.append("<h2 id='markets'>Mobile markets for Programs to review</h2><p class='note'>Morning Move "
+                    "never matches these stops on its own. Confirm spare room on the truck with Transportation.</p>")
         page.append(table(["Date", "Host", "Truck drop", "Doors", "Households", "Pallets planned"],
                           [[nice(m["date"]), m["partner_id"], m["drop"], m["start"], m["households"],
                             m["pallets_planned"]] for m in plan["markets"]]))
@@ -948,7 +948,7 @@ def write_report(plan, path):
                     "line marked as an addition or placeholder. Check whether the request was already handled. "
                     "No offer was drafted from a comment.</p>")
         page.append(table(["Order", "Partner", "For", "Status", "What they wrote", "Claude's reading",
-                           "Same-day flag", "Short-life pallets that fit"],
+                           "Same-day flag", "Short-dated pallets that fit"],
                           [[r["order_no"], r["partner_id"], f"{r['kind']} {nice(r['date'])}", r["status"],
                             r["comment"], r.get("reading") or "—", r["same_day"] or "Unknown",
                             "\n".join(f"{pid} {item} ({loc})" for pid, item, _, loc in r["pallets"])]
@@ -956,10 +956,10 @@ def write_report(plan, path):
 
     grace = sorted((p for p in plan["pallets"] if p["in_grace"]), key=lambda p: p["deadline"])
     if grace:
-        page.append("<h2 id='grace'>Past the label date, inside the mapped grace period</h2><p class='note'>"
-                    "The selected MCFB guide rule extends the date. Staff confirm the rule and decide whether "
+        page.append("<h2 id='grace'>Past the label date, inside the grace period</h2><p class='note'>"
+                    "The MCFB guide rule used for these items gives extra days. Staff confirm the rule and decide whether "
                     "the food can go out.</p>")
-        page.append(table(["Location", "Pallet", "Item", "Cases", "Guide window ends", "Date basis"],
+        page.append(table(["Location", "Pallet", "Item", "Cases", "Grace period ends", "Date basis"],
                           [[p["location"], p["pallet_id"], p["item"], p["on_hand"], p["deadline"].isoformat(),
                             p["basis"]] for p in grace]))
 

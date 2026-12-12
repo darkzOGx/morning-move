@@ -847,7 +847,7 @@ try {
   applyDisplay();
 } catch { /* The controls still work when browser storage is unavailable. */ }
 $("access-button").addEventListener("click",()=>{
-  $("display-status").textContent="Changes apply immediately and leave the printed sheet unchanged.";
+  $("display-status").textContent="Changes show right away. They don’t change what prints.";
   displaySettings.showModal();
 });
 displaySettings.addEventListener("change",()=>saveDisplay());
@@ -1514,7 +1514,7 @@ function decisionBody(entry) {
   const released=o.cases-n;
   const freeText=released?` ${offerMetric(current,count(released))} ${released===1?"is":"are"} free for another partner.`:"";
   if(s==="passed"){
-    return `<h3>${esc(o.partner)} passed</h3><p>${freeText}</p><div class="group">${btn("backups","Review alternatives","fork","btn primary",`data-pid="${esc(p.id)}"`)}${clear}<span class="spacer"></span>${next}</div>`;
+    return `<h3>${esc(o.partner)} passed</h3><p>${freeText}</p><div class="group">${btn("backups","See backup partners","fork","btn primary",`data-pid="${esc(p.id)}"`)}${clear}<span class="spacer"></span>${next}</div>`;
   }
   if(s==="accepted"){
     return `<h3>${esc(o.partner)} accepted ${offerMetric(current,count(n))}</h3><p>${approvalReminder(p)}${freeText}</p>
@@ -1534,7 +1534,7 @@ const lineName=(p,clickable=false)=>`${thumb(p.item)}<div class="line-name"><h3>
 const fields=rows=>`<dl>${rows.map(([field,value])=>`<dt>${field}</dt><dd>${esc(value)}</dd>`).join("")}</dl>`;
 const reasonsHeader=p=>`${title(p)} · ${esc(p.loc)}`;
 const dataBtn=(action,label,p,cls="btn compact")=>btn(action,label,"",cls,`data-pid="${esc(p.id)}"`);
-const checkReason=p=>p.daysPast?`${count(p.daysPast,"day")} past the date on record`:p.deadline?`Guide window ends ${esc(p.deadline)}`:"Confirm the frozen food label";
+const checkReason=p=>p.daysPast?`${count(p.daysPast,"day")} past the date on record`:p.deadline?`Grace period ends ${esc(p.deadline)}`:"Confirm the frozen food label";
 const checkCases=p=>p.cases??(p.balance+p.promised);
 function checkRow(p){
   const reason=p.daysPast?metric("check",checkReason(p),p):checkReason(p);
@@ -1551,7 +1551,7 @@ function renderChecks(){
       ${panel(groupHead(`On open orders · ${metric("urgent",count(sumBy(urgent,"promised")))}`,"Keep these cases out of new offers. Check the date or confirm a label is present before loading."),
         urgent.map(checkRow).join("")||empty("No checks on open orders."))}
       ${folded("Other checks",metric("other-checks",count(otherChecks.length,"pallet")),`<p class="sub">These pallets have no cases on open orders. They stay out of offers.</p>`+otherChecks.map(checkRow).join(""),"other-checks")}
-      ${folded("Within a guide window",metric("grace",count(DATA.grace.length,"pallet")),`<p class="sub">The printed date has passed. Review the rule and the product with staff. These are separate from the loading checks above.</p>`+DATA.grace.map(checkRow).join(""),"grace-checks")}
+      ${folded("Past the printed date, in the grace period",metric("grace",count(DATA.grace.length,"pallet")),`<p class="sub">The printed date has passed, but the food bank’s guide gives these items extra days. Staff confirm the rule and decide whether they go out. They are not part of the loading checks above.</p>`+DATA.grace.map(checkRow).join(""),"grace-checks")}
     </div>`;
 }
 const caseLabels={free:"Unplaced",pending:"Reserved in offers",accepted:"Awaiting approval",approved:"Approved to pull"};
@@ -1561,7 +1561,7 @@ function totalsRow(){
     return metric(key,`<b>${number(n)}</b><span>${label}</span>${icon("right")}`,null,"stat",`aria-label="${label}, ${count(n)}"`);
   }).join("")}</div>`;
 }
-const freeReason=({p,why})=>[...why,p.unmatched?"No further match in the first round":""].filter(Boolean).join(". ");
+const freeReason=({p,why})=>[...why,p.unmatched?"No other partner fits":""].filter(Boolean).join(". ");
 function renderHome(){
   const {totals,homes}=snapshot;
   const rows=homes.map(x=>{
@@ -1569,9 +1569,9 @@ function renderHome(){
     return `<div class="line clickable">${lineName(p,true)}<div class="explain">${metric("free",count(free)+" free",p)}${pending?" · "+metric("pending",number(pending)+" reserved",p):""}
       <small>${esc(freeReason(x))}</small></div>${dataBtn("backups","Review options",p)}</div>`;
   }).join("");
-  return sectionHead("Unplaced cases","Only cases without a reservation or acceptance can be offered again.",btn("requests","Order comments","chat"))+
+  return sectionHead("Unplaced cases","Cases waiting on a reply, or already accepted, can’t go into a new offer.",btn("requests","Order comments","chat"))+
     `<div class="stack">${totalsRow()}
-      ${panel(groupHead(`${metric("free",count(totals.free))} still need${totals.free===1?"s":""} a home`,""),rows||empty("All cases have been proposed or accepted.",goTo("offers","Back to offers")))}
+      ${panel(groupHead(`${metric("free",count(totals.free))} still need${totals.free===1?"s":""} a partner`,""),rows||empty("Every case is offered or accepted.",goTo("offers","Back to offers")))}
       ${panel(groupHead("Mobile markets","Ask Programs about time and space on the truck. These markets are never matched automatically."),
         DATA.markets.map((m,i)=>`<div class="line clickable"><div class="line-name"><b>${esc(m.partner)}</b> · ${esc(m.date)}</div><div class="explain">Drop ${time(m.drop)} · Opens ${time(m.start)}</div>${metric("market",`${number(m.households)} households · ${esc(m.planned||"—")} pallets planned`,null,"metric card-link",`data-i="${i}"`)}</div>`).join("")||empty("No mobile markets listed."))}
     </div>`;
@@ -1800,9 +1800,9 @@ function planBreakdown(key) {
   });
   const total=`${count(pallets.length,"pallet")} · ${count(sumBy(pallets,"balance"))}`;
   if(weight) breakdown("Estimated weight",`About ${number(summary.to_place_lbs)} lb · ${total}`,
-    "Each pallet’s available cases × its average weight per case. The total is rounded after adding the unrounded weights.",rows);
+    "Available cases on each pallet times its average weight per case. Weights are added up before rounding.",rows);
   else breakdown(gap?"Earlier distribution deadlines":"Morning plan",total,
-    gap?"The last listed distribution falls before the date on record. Counts reflect the original morning plan.":
+    gap?"The last distribution on the calendar comes before the date on record. Counts are from this morning’s plan, before any replies.":
       "Cases on hand minus cases already on open orders, before this morning’s offers and replies.",rows);
 }
 
@@ -1820,7 +1820,7 @@ function checkBreakdown(key) {
     "other-checks":["Other checks",otherChecks,"These pallets have no cases on open orders. They stay out of offers."],
     past:["Past the date on record",DATA.checkFirst,"Staff review these pallets before placement. Quantities show all cases on hand."],
     frozen:["Frozen label checks",DATA.labelNeeded,"No label date was recorded. Confirm the label with the warehouse lead."],
-    grace:["Within a guide window",DATA.grace,"The printed date has passed. These pallets can also appear in the morning plan."]
+    grace:["Past the printed date, in the grace period",DATA.grace,"The printed date has passed, but the guide gives these items extra days. They can also appear in the morning plan."]
   };
   const [heading,records,note]=groups[key];
   const ordered=key==="urgent";
@@ -1864,7 +1864,7 @@ function showMetric(d) {
         <p class="notes">The distribution calendar lists estimates for this stop. Ask Programs about space and timing before arranging a delivery.</p>`);
     }
     case "sizing": return openDialog("Suggested offer sizes",`<p>For each partner, the plan counts the households expected at distributions from the scheduled trip date through the pallet deadline. If a trip still needs arranging, it starts counting today. It multiplies that count by <b>${number(DATA.ask)} lb</b>, subtracts the weight of earlier offers to that partner and rounds down to whole cases.</p>
-      <p class="notes">This setting helps spread offers. Whole pallets can exceed the suggestion. Staff confirm how much the partner can take.</p>${metric("partners","See suggestions by partner")}`);
+      <p class="notes">This keeps one partner from getting everything. A whole pallet can be more than the suggested size. Staff confirm how much the partner can take.</p>${metric("partners","See suggestions by partner")}`);
     default: return checkBreakdown(key);
   }
 }
@@ -1895,7 +1895,7 @@ function palletInfo(p) {
 }
 function backups(p) {
   const x=snapshot.pallets.get(p.id);
-  openDialog("Other options",`<div><h3>${reasonsHeader(p)}</h3><p class="sub">${esc(p.id)} · ${metric("free",count(x.free)+" free to offer",p)}</p></div>`+
+  openDialog("Backup partners",`<div><h3>${reasonsHeader(p)}</h3><p class="sub">${esc(p.id)} · ${metric("free",count(x.free)+" free to offer",p)}</p></div>`+
     `<div class="notes ${x.free?"":"warn"}">${x.free?"Backups are suggestions only. Check availability with staff before making a separate offer.":"No cases are free right now. Wait for a reply before contacting a backup."}</div>`+
     p.backups.map(b=>`<div><h3>${esc(b.partner)} ${b.extra?'<span class="tag amber">Extra trip</span>':""}</h3>${reasons(b)}</div>`).join("")+
     `<p>${p.freeze?"Ask staff about freezing this item. ":""}${p.backups.length?"":"No further match. "}Check with Programs about a mobile market or other surplus options.</p>`+
@@ -1939,7 +1939,7 @@ function showSummary() {
     ${s.gap_pallets?`<p class="notes warn">${metric("gap",count(s.gap_cases))} on ${metric("gap",count(s.gap_pallets,"pallet"))} have an earlier distribution deadline. No ${esc(s.gap_day)} distributions are listed. Plan for ${esc(s.gap_last)} or earlier.</p>`:""}
     <div><h3>Loading checks</h3><p>${metric("past",count(s.check_first,"pallet"))} past the date on record and ${metric("frozen",count(s.label_needed,"frozen pallet"))} without a recorded label date. ${metric("urgent",count(urgent.length,"pallet"))} have cases on open orders.</p></div>
     <div><h3>How dates were set</h3><p>${metric("confirmed",count(s.confirmed,"staff-confirmed mapping"))}, ${metric("proposed",count(s.proposed,"proposed mapping"))} and ${metric("estimate",count(s.estimate,"export estimate"))}.</p></div>
-    ${DATA.ask?`<p class="sub">Suggested amounts use ${metric("sizing",`${number(DATA.ask)} lb per expected household`)} to spread offers. This is a prototype assumption. Verify space with the partner.</p>`:""}`);
+    ${DATA.ask?`<p class="sub">Suggested amounts use ${metric("sizing",`${number(DATA.ask)} lb per expected household`)} so offers go to more than one partner. The team picked that figure for this trial; it is not a food bank rule. Check space with the partner.</p>`:""}`);
 }
 function showMenu() {
   openDialog("More options",`<div class="links">${btn("summary","Morning summary","calendar","")}${btn("drafts","Partner drafts","mail","")}
@@ -1952,9 +1952,9 @@ function showMenu() {
 function showHelp(){
   openDialog("How to use Morning Move",`<div><h3>1. Check before loading</h3><p>Start with cases on open orders. The warehouse lead checks dates and labels on paper.</p></div>
     <div><h3>2. Review a suggested offer</h3><p>Choose an item. Confirm the trip, timing and space. Review the partner’s draft, then send it yourself. Search by partner ID to find all their items.</p></div>
-    <div><h3>3. Record the reply</h3><p>Select all, some or pass. Only split cases when that option is available. Released cases appear under Unplaced.</p></div>
+    <div><h3>3. Record the reply</h3><p>Select all, some or pass. You can only accept part of a pallet when the page offers “Yes, some”. Cases a partner turns down go back to Unplaced.</p></div>
     <div><h3>4. Approve and print</h3><p>Approve the accepted quantity to add it to the pull sheet. To correct it, undo approval and clear the reply first.</p></div>
-    <p class="notes">Keep one working tab. Decisions stay in this browser for this plan. Use More options to download a copy, or to load one saved on another device. Staff make all food safety and placement decisions.</p>`);
+    <p class="notes">Work in one tab at a time. Decisions stay in this browser for this plan. Use More options to download a copy, or to load one saved on another device. Staff make all food safety and placement decisions.</p>`);
 }
 
 // ---- Update the data. Staff choose the six exports; the server plans them and keeps nothing.
@@ -2013,8 +2013,8 @@ function renderData(){
   const online=location.protocol.startsWith("http"), ready=Object.keys(EXPORTS).every(k=>dataFiles[k]);
   const when=uploaded?new Date(uploaded.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
   const now=uploaded
-    ? `<p class="notes ask-note">This page is showing the exports uploaded ${esc(when)}, planned for ${esc(DATA.todayLong)}. They are kept in this browser only. ${btn("data-sample","Go back to the sample plan","","link")}</p>`
-    : `<p class="notes ask-note">This page is showing the sample plan for ${esc(DATA.todayLong)}.</p>`;
+    ? `<p class="notes ask-note">This page shows the exports uploaded ${esc(when)}, for ${esc(DATA.todayLong)}. They are kept in this browser only. ${btn("data-sample","Go back to the sample plan","","link")}</p>`
+    : `<p class="notes ask-note">This page shows the sample plan for ${esc(DATA.todayLong)}.</p>`;
   const rows=Object.entries(EXPORTS).map(([k,[name]])=>dataFiles[k]
     ? `<li class="found"><span class="mark" aria-hidden="true">✓</span><span><b>${esc(name)}</b><small>${esc(dataNames[k])}</small></span></li>`
     : `<li class="missing"><span class="mark" aria-hidden="true">○</span><span>${esc(name)}<small>still needed</small></span></li>`).join("");
@@ -2042,7 +2042,7 @@ function askExamples(){
   if(first) list.push(`Why is ${first.offers[0].partner} the first call for ${first.item.toLowerCase()} (${first.id})?`);
   if(s.gap_pallets) list.push(`Which pallets have to go out by ${s.gap_last}, and why?`);
   if(s.label_needed) list.push("Which frozen pallets need a label check before loading?");
-  list.push("What still needs a home right now?");
+  list.push("Which cases still need a partner?");
   if(first) list.push(`How was the date for ${first.id} worked out?`,
     `Write a short Spanish version of the offer for ${first.offers[0].partner}.`);
   list.push("Sum up this morning in three sentences for the VP of Operations.");
@@ -2065,13 +2065,13 @@ function askOpened(){
 function renderAsk(){
   const blocked=!askOnline || (askStatus && !askStatus.ready), off=asking||blocked?"disabled":"";
   const note=!askOnline
-    ? `<p class="notes warn ask-note">Ask Claude needs the local helper, so your API key never sits in this page. In the morning-move folder, run <b>python ask_claude.py</b> and use the page it opens.</p>`
+    ? `<p class="notes warn ask-note">Ask Claude needs the local helper, which keeps your API key off this page. In the morning-move folder, run <b>python ask_claude.py</b> and use the page it opens.</p>`
     : askStatus && !askStatus.ready ? `<p class="notes warn ask-note">${esc(askStatus.reason)}</p>` : "";
   const log=chat.map((m,i)=>`<div class="msg ${m.role==="user"?"user":"claude"}${m.error&&m.role!=="user"?" error":""}"><small>${m.role==="user"?"You":"Claude"}</small><span ${i===chat.length-1?'id="last-msg"':""}>${esc(m.content)||"Thinking…"}</span></div>`).join("");
   return sectionHead("Ask Claude","Ask about this morning’s plan in plain words. Claude reads the same data as this page. It cannot send anything or change a decision, and staff make every food safety call.",
       chat.length?btn("ask-clear","Clear chat","reset","btn",asking?"disabled":""):"")+
     `<div class="stack"><section class="panel list-panel">
-      <div class="ask-examples" role="group" aria-label="Example questions"><p class="overline">Try one of these</p>
+      <div class="ask-examples" role="group" aria-label="Example questions"><p class="overline">Example questions</p>
         ${askExamples().map((q,i)=>`<button class="bubble" data-action="ask-example" data-i="${i}" ${off}>${esc(q)}</button>`).join("")}</div>
       ${note}
       <div class="chat" id="chat" aria-live="polite" aria-label="Conversation with Claude">${log}</div>

@@ -236,7 +236,7 @@ class Regression(unittest.TestCase):
         for _, o in mm.all_offers(plan):
             texts = [w["text"] for w in o["why"]]
             self.assertGreaterEqual(len(texts), 4, o["offer_id"])
-            extra = any(t.startswith("Additional trip required") for t in texts)
+            extra = any(t.startswith("Needs an extra trip") for t in texts)
             self.assertEqual(extra, o["handoff"].startswith("Needs"), o["offer_id"])
             self.assertTrue(o["caution"])
 
