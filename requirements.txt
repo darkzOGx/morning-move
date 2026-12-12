@@ -1,0 +1,2 @@
+# Only the hosted Ask Claude needs this. The planning tool itself uses the standard library.
+anthropic==0.87.0

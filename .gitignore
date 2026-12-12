@@ -6,3 +6,7 @@
 __pycache__/
 *.pyc
 outputs_test/
+
+# Vercel project link (local only)
+.vercel
+.env*.local

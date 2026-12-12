@@ -89,6 +89,15 @@ The approval page has an **Ask Claude** section where staff can ask about the mo
 
 The key stays in that terminal: the page only talks to this small helper on your own computer, and the helper talks to Claude. Claude reads the same plan data the page shows, by ID only. It cannot send anything or change a decision, and it is told never to say food is safe or unsafe. Opening `approval_desk.html` directly as a file still works for everything else; the Ask Claude section then explains how to start the helper.
 
+### Hosted version with a sign-in
+
+`api/app.py` serves the same approval page on Vercel behind one shared sign-in, so it can be opened from a link. Nothing is reachable without signing in: the page, Ask Claude and the plan data all go through that one function.
+
+- The username and password are **not in this repository**. They are set on the host as `MM_USER` and `MM_PASSWORD`, with a long random `MM_SECRET` for the session cookie. If any of the three is missing, nobody can sign in.
+- Ask Claude on the hosted page needs `ANTHROPIC_API_KEY` set on the host as well. Without it, the rest of the page works and Ask Claude says it is not set up.
+- The hosted page shows the plan that was generated when it was deployed. Run the plan step and deploy again to update it.
+- To try the sign-in on your own computer, set the three `MM_` variables in a terminal and run `python api/app.py`. Its checks run with `python -m unittest test_hosted`.
+
 ## What's real and what's faked
 
 **Works today:**

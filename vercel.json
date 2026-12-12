@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "functions": {
+    "api/app.py": {
+      "maxDuration": 120,
+      "excludeFiles": "{.git/**,**/__pycache__/**,data/**,test_*.py,check_desk.py}"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/app?route=page" },
+    { "source": "/login", "destination": "/api/app?route=login" },
+    { "source": "/logout", "destination": "/api/app?route=logout" },
+    { "source": "/ask", "destination": "/api/app?route=ask" },
+    { "source": "/ask/status", "destination": "/api/app?route=status" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
+  ]
+}
