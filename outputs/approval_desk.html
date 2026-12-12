@@ -1145,9 +1145,52 @@ async function resetShared() {
   notice("Replies and approvals cleared for everyone.");
 }
 window.addEventListener("online", ()=>{ if(sync && queued.size) {retryDelay = 1000; pump();} });
+
+// Stay current: fetch what others saved on focus, when the tab comes back, and every 15 seconds
+// while it is visible. Offers with a change of our own still unsent are left alone.
+let updatedNote = null;
+async function pullShared() {
+  if(!sync || stopped || document.hidden) return;
+  let body;
+  try {
+    const res = await fetch("/decisions?plan=" + encodeURIComponent(PLAN), {cache:"no-store"});
+    if(res.status===410) {stopped = true; syncStatus(); return;}
+    if(res.status===401) {signedOut = true; syncStatus(); return;}
+    if(!res.ok) return;
+    body = await res.json();
+  } catch { return; }
+  if(signedOut) {signedOut = false; syncStatus(); pump();}
+  const changed = [];
+  for(const [id,r] of Object.entries(body?.decisions || {})) {
+    if(!byId.has(id) || unsent(id)) continue;
+    const rec = cleanRecord(r), old = confirmed[id];
+    if(old && rec.rev <= old.rev) continue;
+    if(!old || old.reply!==rec.reply || old.approved!==rec.approved) changed.push(id);
+    confirmed[id] = rec;
+  }
+  if(!changed.length) return;
+  rebuild(); persist();
+  const open = offers[current]?.o.id;
+  if(changed.includes(open)) {
+    const r = confirmed[open];
+    updatedNote = {id:open, text:`${r.by || "Someone"} just changed this offer: ${describe(r)}.`};
+  }
+  refresh();
+}
+window.addEventListener("focus", pullShared);
+document.addEventListener("visibilitychange", pullShared);
+setInterval(pullShared, 15000);
+// Opened from disk, two tabs share one set of decisions instead of overwriting each other.
+window.addEventListener("storage", event=>{
+  if(sync || event.key!==KEY) return;
+  try { const saved = JSON.parse(event.newValue || "{}"); decisions = saved && typeof saved==="object" ? saved : {}; }
+  catch { return; }
+  refresh();
+});
 function change(i,reply,approved=false) {
   const {o}=offers[i];
   partial=false;
+  updatedNote=null;
   enqueue(o.id,reply,approved);
   render(true);
   // A second click must not hit the new approval button or the following row.
@@ -1362,7 +1405,8 @@ function approvalReminder(p) {
 }
 function decision(entry) {
   const mark=unsent(entry.o.id)?`<p class="saving">Saving…</p>`:"";
-  return mark+decisionBody(entry);
+  const note=updatedNote&&updatedNote.id===entry.o.id?`<p class="notes warn">${esc(updatedNote.text)}</p>`:"";
+  return note+mark+decisionBody(entry);
 }
 function decisionBody(entry) {
   const {o,p}=entry, {s,n,invalid}=state(entry);
@@ -1873,6 +1917,7 @@ function pick(i) {
   if(!reading) queueY=window.scrollY;
   reading=true;
   partial=false;
+  if(current!==i) updatedNote=null;
   current=i;
   if(!filtered().includes(i)) resetFilters();
   if(page!=="offers") {

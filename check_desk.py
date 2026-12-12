@@ -57,6 +57,18 @@ class ApprovalDesk(unittest.TestCase):
                 self.assertEqual(tuple(page), (case["expect_state"], case["expect_n"]))
                 self.assertEqual(tuple(page), judged(case))
 
+    def test_two_tabs_opened_from_disk_share_one_set_of_decisions(self):
+        context = self.browser.new_context(offline=True)
+        self.addCleanup(context.close)
+        first, other = context.new_page(), context.new_page()
+        for page in (first, other):
+            page.on("pageerror", lambda e: self.errors.append(str(e)))
+            page.goto(self.file.as_uri())
+        offer = first.evaluate("offers[current].o.id")
+        first.locator('button[data-action="pass"]:visible').first.click()
+        other.wait_for_function("id => decisions[id] && decisions[id].reply === 'PASS'", arg=offer)
+        expect(other.locator("#reply-area")).to_contain_text("passed")
+
     def test_accessibility_keyboard_and_saved_preferences(self):
         p = self.page
         self.button("all").click()
@@ -570,6 +582,31 @@ class SharedDesk(unittest.TestCase):
         p.reload()
         p.wait_for_function("sync === true")
         expect(p.get_by_role("dialog")).to_be_hidden()
+
+    def test_a_reply_made_on_one_page_appears_on_another_without_a_reload(self):
+        other = self.open()
+        offer = self.current()
+        self.assertEqual(self.current(other), offer)
+        self.button("pass").click()
+        self.saved_for_everyone()
+        other.evaluate("dispatchEvent(new Event('focus'))")
+        expect(other.locator("#reply-area")).to_contain_text("MB just changed this offer: PASS.")
+        expect(other.locator("#reply-area")).to_contain_text("passed")
+
+    def test_a_refresh_never_overwrites_a_change_still_being_sent(self):
+        other = self.open()
+        offer = self.current()
+        self.button("pass").click()
+        self.saved_for_everyone()
+        self.hold_writes(other)
+        self.button("all", other).click()
+        self.wait_until(lambda: self.held, other)
+        other.evaluate("pullShared()")
+        other.wait_for_timeout(200)
+        expect(other.locator("#reply-area")).to_contain_text("accepted")
+        self.release()
+        expect(other.locator("#toast")).to_contain_text("MB changed this first")
+        expect(other.locator("#reply-area")).to_contain_text("passed")
 
     def test_decisions_from_before_sharing_are_offered_not_uploaded(self):
         key = f"morning-move-{self.plan}"
