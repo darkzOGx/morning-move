@@ -40,6 +40,67 @@ class ApprovalDesk(unittest.TestCase):
     def area(self, name):
         self.page.locator(f'nav a[href="#{name}"]').click()
 
+    def test_accessibility_keyboard_and_saved_preferences(self):
+        p = self.page
+        self.button("all").click()
+        self.button("approve").click()
+        saved = p.evaluate("localStorage.getItem(KEY)")
+        opener = self.button("accessibility")
+        opener.press("Enter")
+        dialog = p.get_by_role("dialog", name="Accessibility", exact=True)
+        size = dialog.get_by_label("Text size", exact=True)
+        size.select_option("115")
+        p.press("#high-contrast", "Space")
+        p.press("#more-spacing", "Space")
+        p.keyboard.press("Escape")
+        self.assertFalse(dialog.is_visible())
+        self.assertTrue(opener.evaluate("el => el === document.activeElement"))
+
+        p.reload()
+        opener.press("Space")
+        self.assertEqual(size.input_value(), "115")
+        self.assertTrue(p.is_checked("#high-contrast"))
+        self.assertTrue(p.is_checked("#more-spacing"))
+        self.assertEqual(p.evaluate("localStorage.getItem(KEY)"), saved)
+        other = p.evaluate("Object.keys(localStorage).filter(k => k !== KEY).map(k => localStorage[k])")
+        self.assertNotRegex(str(other), r"PID487185|P-040")
+        p.press("#reset-display", "Enter")
+        self.assertEqual(size.input_value(), "100")
+        self.assertFalse(p.is_checked("#high-contrast"))
+        self.assertFalse(p.is_checked("#more-spacing"))
+        dialog.get_by_role("button", name="Done").press("Enter")
+        self.assertFalse(dialog.is_visible())
+        p.reload()
+        self.assertEqual(p.inner_text("#pulls .qty"), "11")
+
+    def test_accessibility_phone_reflow_and_print_layout(self):
+        p = self.page
+
+        def paper():
+            p.emulate_media(media="print")
+            bounds = p.locator("#sheet").bounding_box()
+            p.emulate_media(media="screen")
+            return bounds
+
+        p.set_viewport_size({"width": 360, "height": 740})
+        original = paper()
+        self.assertIsNotNone(original)
+        label = p.locator(".entry strong").first
+        normal = label.bounding_box()["height"]
+        self.button("accessibility").click()
+        p.select_option("#text-size", "130")
+        self.assertGreater(label.bounding_box()["height"], normal)
+        p.check("#high-contrast")
+        p.check("#more-spacing")
+        self.assertTrue(p.eval_on_selector("#accessibility", "el => el.scrollWidth <= el.clientWidth"))
+        p.get_by_role("button", name="Done", exact=True).click()
+        self.assertEqual(paper(), original)
+        self.button("pick").click()
+        self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 360)
+        for area in ("offers", "check", "home", "confirm"):
+            self.area(area)
+            self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 360)
+
     def test_partial_reply_to_paper_and_spreadsheet(self):
         p = self.page
         self.button("some").click()

@@ -29,6 +29,8 @@ The approval desk opens on one offer at a time. Use the greeting to check any pa
 
 On a phone, tap an offer to see its details and use **All offers** to return. On a computer, use the arrow keys in the queue and press Enter to open the selected offer.
 
+Select **Accessibility** (the person icon in the top bar) for larger text, higher contrast or more spacing. Changes apply immediately and stay in this browser when local storage is available. Press Escape or choose **Done** to close. **Reset display** leaves replies, approvals and the printed sheet unchanged.
+
 ### Guide-based prototype results
 
 On the sample files for Friday, December 11, after applying the staff answers below:
