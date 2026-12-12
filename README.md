@@ -82,6 +82,16 @@ Without the browser page, the same steps work in a spreadsheet: fill in the `rep
 
 Run the core checks with `python -m unittest`. Developers with Playwright and Chromium installed can also run `python check_desk.py` to exercise the approval desk offline.
 
+### Run it with Claude
+
+Office staff don't need to type commands. Open this folder in Claude (Claude Code, or the Code tab of the Claude desktop app) and say:
+
+> Run this morning's plan.
+
+[CLAUDE.md](CLAUDE.md) tells Claude how to do it: which exports to look for, which command to run, what to report first, and where the page is. It also holds the limits: Claude never sends a message to a partner, never says food is safe or unsafe, never writes to the food bank's systems, and leaves the rules table alone unless asked.
+
+We tested this once with a fresh Claude session that knew nothing about the project. It ran the right command, led with the pallets to check before loading, declined to say whether past-date cabbage was safe, and declined to send an offer, pointing to the draft for staff to send. It has not been tried by food bank staff.
+
 ### Ask Claude
 
 The approval page has an **Ask Claude** section where staff can ask about the morning's plan in plain words, or tap an example question to send it. It needs an API key and `pip install anthropic`.
@@ -113,7 +123,7 @@ The key stays in that terminal: the page only talks to this small helper on your
 - The pull sheet was checked by printing to PDF: 28 approved lines print on two pages with no row split, and a lighter morning fits on one
 - Ask Claude on the hosted page: a team member signed in on December 12, 2026 and it answered questions about the plan using the live Claude API
 - The hosted sign-in: nothing on the site is reachable without it
-- 55 automated checks, including the staff rules, the sign-in, that no partner name ever appears in an output, and that the same inputs always give the same offers. A further 13 browser checks cover the approval page.
+- 56 automated checks, including the staff rules, the sign-in, that no partner name ever appears in an output, and that the same inputs always give the same offers. A further 13 browser checks cover the approval page.
 
 **Faked or stubbed for the demo:**
 
@@ -148,7 +158,7 @@ Dates come from `rules/product_rules.csv`, built from the food bank's "Expiratio
   - from Airtable: the partner list and the distribution schedule
   - the day's delivery sheets, as a file
 - **One rules table that staff own**, `rules/product_rules.csv`. It is not an export: it is the food bank's shelf-life guide written as one row per item code, and it is meant to be edited.
-- **Someone to run it:** one command, or one request to Claude with the folder attached. Office staff have Claude; the warehouse lead only needs the printout.
+- **Someone to run it:** an office staff member with Claude, who opens the folder and asks Claude to run the morning plan (see "Run it with Claude"). It needs Python on that computer. The warehouse lead only needs the printout.
 - **Staff to review the rules table once:** which guide line applies to each item code, and which products can be split.
 - **A prepared date on the export for prepared food.** Today the store pickup date stands in for it.
 - **A real same-day flag for partners.** Even "yes / call first / no" for the top 30 partners would sharpen the list.

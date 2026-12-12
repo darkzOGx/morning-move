@@ -66,8 +66,24 @@ def zone_key(location):
 
 
 # ---------------------------------------------------------------- loading
+EXPORTS = {
+    "p1_inventory_on_hand.csv": "the Primarius inventory on hand",
+    "shared_partners.csv": "the Airtable partner list",
+    "shared_distribution_calendar.csv": "the Airtable distribution schedule",
+    "p3_delivery_sheets.csv": "the day's delivery sheets",
+    "p3_orders.csv": "the Primarius orders",
+    "p3_order_lines.csv": "the Primarius order lines",
+}
+
+
 def load(data_dir, rules_path):
     j = lambda name: os.path.join(data_dir, name)
+    missing = [f"  - {name}: {what}" for name, what in EXPORTS.items() if not os.path.isfile(j(name))]
+    if missing:
+        sys.exit(f"Morning Move can't start. These export files are missing from {data_dir}:\n"
+                 + "\n".join(missing) + "\nExport them and run the plan again.")
+    if not os.path.isfile(rules_path):
+        sys.exit(f"Morning Move can't start. The rules table is missing: {rules_path}")
     rules = {r["item_code"]: r for r in read_csv(rules_path)}
     return {
         "inventory": read_csv(j("p1_inventory_on_hand.csv")),
