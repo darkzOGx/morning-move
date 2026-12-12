@@ -85,6 +85,15 @@ class HostedSignIn(HostedServer):
             self.assertEqual((res.status, res.getheader("Location")), (303, "/login?error=1"))
             self.assertIsNone(res.getheader("Set-Cookie"))
 
+    def test_the_username_is_accepted_in_any_capitalisation_but_the_password_is_not(self):
+        user, word = TEST_ENV["MM_USER"], TEST_ENV["MM_PASSWORD"]
+        for typed in (user.upper(), user.lower(), user.title(), f"  {user.upper()} "):
+            res, _ = self.sign_in(typed, word)
+            self.assertEqual((res.status, res.getheader("Location")), (303, "/"), typed)
+        for typed in (word.upper(), word.title()):
+            res, _ = self.sign_in(user, typed)
+            self.assertEqual(res.getheader("Location"), "/login?error=1", typed)
+
     def test_the_right_details_open_the_page(self):
         res, _ = self.sign_in(TEST_ENV["MM_USER"], TEST_ENV["MM_PASSWORD"])
         self.assertEqual((res.status, res.getheader("Location")), (303, "/"))
