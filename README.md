@@ -58,7 +58,7 @@ You need Python 3.10 or newer. Nothing else to install.
    ```
    python morning_move.py plan --today 2026-12-11
    ```
-3. Open `outputs/approval_desk.html` in a browser. On the first card, enter 12 under **Accept some**, tick **Staff approve for the pull sheet**, and press **Print pull sheet** in section 3.
+3. Open `outputs/approval_desk.html` in a browser. On the first card (mixed produce boxes, 11 cases suggested for P-040), enter 8 under **Accept some**, tick **Staff approve for the pull sheet**, and press **Print pull sheet** in section 3.
 
 Without the browser page, the same steps work in a spreadsheet: fill in the `reply` and `staff_approved` columns of `outputs/decisions.csv`, then run `python morning_move.py sheet --today 2026-12-11` to get `outputs/pull_sheet.html`.
 
