@@ -62,6 +62,8 @@ Three things to know about how we applied these:
 
 ## How to try it
 
+**Try the live version.** Open https://morning-move-mu.vercel.app and sign in with the details the team shared in the submission. It shows the plan for the sample files, with Ask Claude switched on.
+
 **Try the sample without installing anything.** Download and unzip the project, then open [outputs/approval_desk.html](outputs/approval_desk.html) in a browser. The file works offline.
 
 1. Choose **Mixed produce box** for **P-040**. Open **Review draft**, read the suggestion and close it. No message goes out.
@@ -109,7 +111,9 @@ The key stays in that terminal: the page only talks to this small helper on your
 - Decisions survive a refresh. Changing the plan date, offer IDs or suggested case counts starts a separate set of decisions. Recheck any changes to timing or rules that leave the offers unchanged.
 - Dates worked out from the food bank's own shelf-life guide, with the rule and its confirmation status shown on every pallet
 - The pull sheet was checked by printing to PDF: 28 approved lines print on two pages with no row split, and a lighter morning fits on one
-- 38 automated checks, including the staff rules, that no partner name ever appears in an output, and that the same inputs always give the same offers
+- Ask Claude on the hosted page: a team member signed in on December 12, 2026 and it answered questions about the plan using the live Claude API
+- The hosted sign-in: nothing on the site is reachable without it
+- 55 automated checks, including the staff rules, the sign-in, that no partner name ever appears in an output, and that the same inputs always give the same offers. A further 13 browser checks cover the approval page.
 
 **Faked or stubbed for the demo:**
 
@@ -117,8 +121,8 @@ The key stays in that terminal: the page only talks to this small helper on your
 - The same-day flag on each partner is invented in the sample data. For a third of partners it is blank, and those are shown as unknown.
 - Offers are sized at 25 lb per expected household so one partner isn't offered everything. Staff told us there is no cap, so this number is our assumption and is one setting to change (`--ask`).
 - Which guide line applies to which item code is mostly our mapping. Staff confirmed the rules for frozen food with no label, refrigerated prepared food, bread, and that mixed produce boxes can be split. The rest are marked "proposed" on every pallet, and the rules table has `date_rule_confirmed` and `split_confirmed` columns for staff to fill in.
-- The Claude step was written and its safeguards are tested with stand-in replies, but it has **not been run against the live API**.
-- Ask Claude was built and tested the same way, with a stand-in for Claude. It has **not been run against the live API** either.
+- The optional `--use-claude` step, which reads comment boxes and words the drafts, was written and its safeguards are tested with stand-in replies, but it has **not been run against the live API**. The drafts on the page come from the fixed templates.
+- Ask Claude's automated checks use a stand-in for Claude. Its live answers were checked by hand on a few questions, not measured for accuracy.
 - A partner's listed storage and a truck's planned pallets say nothing about spare room today. Staff confirm that on the call.
 
 **Data:** the food bank's invented sample files, copied into `data/`. No real partner, store, donor or neighbor is in them. Partners appear only by ID.
