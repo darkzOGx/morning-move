@@ -31,12 +31,14 @@ The person talking to you is most likely office staff at the food bank, not a pr
 |---|---|
 | Staff check first | Pallets past the date on record. Never offered. The number "with cases on open orders" needs a look before today's loading. |
 | Frozen, no label | Frozen pallets with no label date on record. Never offered. The number "with cases on open orders" needs a label check before loading. |
+| USDA (TEFAP) | Short-dated USDA food. Never offered automatically, because the exports do not say which partners are approved for TEFAP. Staff place it. |
 | Fully promised | Short-dated pallets whose cases are all on orders already. Nothing to do. |
 | To place | Short-dated pallets with cases not on any order. This is the work for the morning. |
 | Offers drafted | Suggested offers, the number of partners they go to, and the number of message drafts. |
 | No match yet | Cases no partner fitted. They appear on the page under "Unplaced". |
 | Requests in queue | Order comments where a partner asked for something a short-dated pallet could fill. No offer is made from these; staff decide. |
 | Claude | Whether the optional step that has Claude reword the drafts ran. "off" is normal. |
+| CHECK THE EXPORTS | Something in the files could not be read, was listed twice, or is for another day. Tell the person first, in plain words, before the plan. |
 | Kept existing decisions.csv | Replies recorded earlier today are being kept. This is normal. |
 
 Lead your summary with the pallets to check before loading: add the two "with cases on open orders" numbers together, and say how many are past their date and how many are frozen with no label date. Then give the pallets to place and the offers suggested.

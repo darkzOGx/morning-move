@@ -65,6 +65,7 @@ Rules that must hold for every draft:
 - Do not add, remove or change any number, quantity, weight, date, order number or partner ID.
 - Do not promise anything, and do not say anything about food safety or quality.
 - Keep the "Handoff:" and "Subject:" lines.
+- Keep the line starting "Please answer" exactly as given.
 "english" is the polished English message. When "wants_spanish" is true, "spanish" is the same message in
 Spanish with identical numbers, keeping the reply words YES and PASS in English so staff can read replies;
 otherwise "spanish" is an empty string."""
@@ -126,7 +127,7 @@ def phrase_drafts(templates, wants_spanish, ask=ask):
         if template is None:
             continue
         english, spanish = item["english"].strip(), item["spanish"].strip()
-        fixed_lines = [l.strip() for l in template.splitlines() if re.match(r"\s*\d+[. ]", l)]
+        fixed_lines = [l.strip() for l in template.splitlines() if re.match(r"\s*\d+[. ]|Please answer ", l)]
         if numbers(english) != numbers(template) or any(l not in english for l in fixed_lines):
             continue
         text = english

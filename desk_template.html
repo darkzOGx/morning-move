@@ -273,6 +273,8 @@ dialog {scroll-padding-top:76px}
 .links :is(button,a):hover {background:var(--pale)}
 .links .reset {color:#983021}
 .links .icon {color:var(--green)}
+#data-warnings {padding:10px 4%;font-size:0.875rem;color:var(--amber);background:#fff4d8;overflow-wrap:anywhere}
+#data-warnings ul {margin:4px 0 0;padding-left:20px}
 #storage-warning {padding:8px 4%;font-size:0.875rem;color:var(--amber);background:#fff4d8}
 #toast {position:fixed;bottom:20px;left:50%;transform:translateX(-50%);box-shadow:0 6px 22px #0a301b30;background:#18382b;border-radius:10px;color:#fff;padding:12px 20px;z-index:4;pointer-events:none;max-width:94vw}
 #toast:empty {display:none}
@@ -593,6 +595,7 @@ dialog {scroll-padding-top:76px}
     </div>
   </div>
 </header>
+<div id="data-warnings" hidden role="status"></div>
 <div id="storage-warning" hidden role="alert">This browser can't save changes. Keep this tab open and download your decisions before closing.</div>
 <div class="hero" id="hero">
   <div class="wrap">
@@ -897,6 +900,11 @@ const conf = text => `<span class="tag ${{"Staff-confirmed mapping":"confirmed",
 const KEY = "morning-move-" + DATA.iso + "-" + DATA.fingerprint;
 const summary = DATA.summary;
 const checks = [...DATA.checkFirst, ...DATA.labelNeeded];
+const tefap = DATA.tefap||[];  // a plan saved in this browser by an older version has no list
+if(DATA.warnings?.length){
+  $("data-warnings").hidden=false;
+  $("data-warnings").innerHTML=`<b>Check the exports</b><ul>${DATA.warnings.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`;
+}
 const urgent = checks.filter(p=>p.promised);
 const offers = DATA.pallets.flatMap(p=>p.offers.map(o=>({p,o})));
 const drafts = new Map(DATA.drafts.map(d=>[d.partner,d]));
@@ -1224,6 +1232,7 @@ function renderChecks(){
       ${panel(groupHead(`On open orders · ${metric("urgent",count(sumBy(urgent,"promised")))}`,"Keep these cases out of new offers. Check the date or confirm a label is present before loading."),
         urgent.map(checkRow).join("")||empty("No checks on open orders."))}
       ${folded("Other checks",metric("other-checks",count(otherChecks.length,"pallet")),`<p class="sub">These pallets have no cases on open orders. They stay out of offers.</p>`+otherChecks.map(checkRow).join(""),"other-checks")}
+      ${tefap.length?folded("USDA (TEFAP) food",metric("tefap",count(tefap.length,"pallet")),`<p class="sub">Not offered automatically. Staff place these with a partner approved for TEFAP. The exports do not say which partners are approved.</p>`+tefap.map(checkRow).join(""),"tefap-checks"):""}
       ${folded("Within a guide window",metric("grace",count(DATA.grace.length,"pallet")),`<p class="sub">The printed date has passed. Review the rule and the product with staff. These are separate from the loading checks above.</p>`+DATA.grace.map(checkRow).join(""),"grace-checks")}
     </div>`;
 }
@@ -1490,6 +1499,7 @@ function checkBreakdown(key) {
     "other-checks":["Other checks",otherChecks,"These pallets have no cases on open orders. They stay out of offers."],
     past:["Past the date on record",DATA.checkFirst,"Staff review these pallets before placement. Quantities show all cases on hand."],
     frozen:["Frozen label checks",DATA.labelNeeded,"No label date was recorded. Confirm the label with the warehouse lead."],
+    tefap:["USDA (TEFAP) food",tefap,"Not offered automatically. Staff place these with a partner approved for TEFAP."],
     grace:["Within a guide window",DATA.grace,"The printed date has passed. These pallets can also appear in the morning plan."]
   };
   const [heading,records,note]=groups[key];
@@ -1525,7 +1535,7 @@ function showMetric(d) {
       fields([["On hand",count(p.onHand)],["On open orders",count(p.promised)],["Available to place",count(p.balance)],["Average case weight",number(p.lbsPerCase)+" lb"]])+
       `<p class="notes">Available weight · ${count(p.balance)} × about ${number(p.lbsPerCase)} lb per case ≈ ${number(p.balance*p.lbsPerCase)} lb. The inventory export gives a combined case count for all open orders on this pallet.</p>`+
       related(p));
-    case "check": return checkInfo([...checks,...DATA.grace].find(r=>r.id===d.pid));
+    case "check": return checkInfo([...checks,...tefap,...DATA.grace].find(r=>r.id===d.pid));
     case "market": {
       const m=DATA.markets[d.i];
       return openDialog(`Mobile market · ${esc(m.partner)}`,`<h3>${esc(m.date)}</h3>`+
@@ -1579,6 +1589,7 @@ function showDraft(partner) {
   const editable=`<textarea id="draft" aria-label="Edit copy of original message" spellcheck="false" rows="11">${esc(text)}</textarea>`;
   openDialog(`Draft for ${esc(partner)}`,`<p class="sub">Review each item and confirm timing and space. Copy the message, or open it in your own email to add the partner’s address and send it yourself. This page sends nothing.</p>`+
     (answered?`<div class="notes warn">This is the original draft. Some replies are already recorded. Remove answered items before copying.</div>`:"")+
+    (/The printed date, /.test(text)?`<div class="notes warn">This message says a printed date has passed. Have staff check the product before you send it.</div>`:"")+
     `<details class="draft-items" ${ids.length===1?"open":""}><summary>Review ${count(ids.length,"item")} in this message</summary>${ids.map((i,j)=>offerLink(i,`${j+1}. ${title(offers[i].p)} · ${esc(offers[i].p.loc)}`)).join("")}</details>`+
     editable+`<div class="between draft-actions"><small>Edits apply to this copy only.</small><span class="draft-buttons">${sms}${btn("email","Open in email","mail","btn")}${btn("copy","Copy message","copy","btn primary")}</span></div><p id="draft-status" class="sub" role="status"></p>`);
 }
@@ -1639,7 +1650,16 @@ const EXPORTS={
   order_lines:["Primarius order lines","line_result",["order_no","line_result"]]
 };
 const localDay=()=>{const n=new Date();return new Date(n-n.getTimezoneOffset()*60000).toISOString().slice(0,10);};
-let dataFiles={}, dataNames={}, dataUnknown=[], dataDate=localDay(), dataBusy=false, dataError="";
+let dataFiles={}, dataNames={}, dataUnknown=[], dataDate="", dataBusy=false, dataError="";
+// The plan date starts as the newest day in the files, not today's date. Staff can still change it.
+const DAY_COLUMN={inventory:"received_date",delivery:"date"};
+let dataDays={}, dateTyped=false;
+function isoDay(text){
+  const t=String(text||"").trim(), p=(n,w=2)=>String(n).padStart(w,"0");
+  const iso=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/), us=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?!\d)/);
+  if(iso) return `${iso[1]}-${p(iso[2])}-${p(iso[3])}`;
+  return us?`${us[3].length===2?"20"+us[3]:us[3]}-${p(us[1])}-${p(us[2])}`:"";
+}
 const csvCell=v=>/[",\n\r]/.test(v)?`"${v.replace(/"/g,'""')}"`:v;
 // Keep only the columns the planner reads, and say which export a file is by its columns.
 function trimExport(text){
@@ -1648,15 +1668,18 @@ function trimExport(text){
   const kind=Object.keys(EXPORTS).find(k=>head.includes(EXPORTS[k][1]));
   if(!kind) return null;
   const keep=EXPORTS[kind][2].map(c=>head.indexOf(c)).filter(i=>i>=0);
-  return {kind,rows:rows.length-1,csv:rows.map(r=>keep.map(i=>csvCell(r[i]??"")).join(",")).join("\n")+"\n"};
+  const at=head.indexOf(DAY_COLUMN[kind]);
+  const newest=at<0?"":rows.slice(1).reduce((best,r)=>{const d=isoDay(r[at]);return d>best?d:best;},"");
+  return {kind,newest,rows:rows.length-1,csv:rows.map(r=>keep.map(i=>csvCell(r[i]??"")).join(",")).join("\n")+"\n"};
 }
 async function dataChosen(list){
   dataError="";dataUnknown=[];
   for(const file of list){
     const found=trimExport(await file.text());
-    if(found){dataFiles[found.kind]=found.csv;dataNames[found.kind]=`${file.name} · ${number(found.rows)} rows`;}
+    if(found){dataFiles[found.kind]=found.csv;dataDays[found.kind]=found.newest;dataNames[found.kind]=`${file.name} · ${number(found.rows)} rows`;}
     else dataUnknown.push(file.name);
   }
+  if(!dateTyped && dataFiles.inventory) dataDate=Object.values(dataDays).filter(Boolean).sort().pop()||localDay();
   if(page==="data") render();
 }
 async function dataSend(){
@@ -1693,7 +1716,7 @@ function renderData(){
     `<div class="stack"><section class="panel list-panel">${now}
       ${online?"":`<p class="notes warn ask-note">Uploading needs the page to be opened from the hosted site or the local helper, not as a file.</p>`}
       <form class="data-form" id="data-form">
-        <label>Date of the inventory export<input type="date" id="data-date" value="${esc(dataDate)}" required ${off}></label>
+        <label>Date of the inventory export<input type="date" id="data-date" value="${esc(dataDate)}" required ${off}><small>Filled in from the newest day in your files. Check it before you build the plan.</small></label>
         <label>The six export files (CSV)<input type="file" id="data-files" accept=".csv,text/csv" multiple ${off}></label>
         <ul class="data-files" aria-label="Exports needed" aria-live="polite">${rows}</ul>
         ${dataUnknown.length?`<p class="notes warn">Not recognised as one of the six exports: ${esc(dataUnknown.join(", "))}.</p>`:""}
@@ -1978,7 +2001,7 @@ document.addEventListener("click",event=>{
 });
 document.addEventListener("change",event=>{
   if(event.target.id==="data-files") dataChosen(event.target.files);
-  if(event.target.id==="data-date") dataDate=event.target.value;
+  if(event.target.id==="data-date"){dataDate=event.target.value;dateTyped=!!dataDate;}
 });
 document.addEventListener("submit",event=>{
   if(event.target.id==="data-form"){event.preventDefault();dataSend();return;}
