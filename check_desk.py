@@ -319,6 +319,36 @@ class ApprovalDesk(unittest.TestCase):
             self.area(area)
             self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 360)
 
+    def test_the_standalone_pull_sheet_reads_on_a_phone_and_prints_in_full(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        _, plan = fresh_plan()
+        offers = [o for _, o in mm.all_offers(plan)]
+        rows = [{"offer_id": o["offer_id"], "reply": "YES", "staff_approved": "yes"} for o in offers[::3]]
+        pulls, _, _, errors = mm.apply_decisions(plan, rows)
+        self.assertEqual(errors, [])
+        sheet = Path(folder.name) / "pull_sheet.html"
+        mm.write_pull_sheet(plan, pulls, sheet)
+
+        p = self.page
+        p.set_viewport_size({"width": 360, "height": 740})
+        p.goto(sheet.as_uri())
+        self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 360)
+        self.assertEqual(p.evaluate("""() => [...document.querySelectorAll('.ps td')]
+            .filter(td => td.getBoundingClientRect().width > 0)
+            .filter(td => td.getBoundingClientRect().right > 361 || parseFloat(getComputedStyle(td).fontSize) < 12)
+            .length"""), 0)
+        first = p.locator(".ps tbody tr:not(.zone)").first.inner_text()
+        self.assertIn(pulls[0][1]["partner_id"], first)
+        self.assertFalse(p.locator(".ps .tick").first.is_visible())
+        self.assertTrue(p.locator(".screen-note").is_visible())
+
+        p.emulate_media(media="print")                      # paper keeps the full table
+        self.assertTrue(p.locator(".ps .tick").first.is_visible())
+        self.assertTrue(p.locator(".ps thead").first.is_visible())
+        self.assertFalse(p.locator(".screen-note").is_visible())
+        self.assertEqual(p.locator(".ps td.ini:visible").count(), len(pulls) + 7)
+
 
 if __name__ == "__main__":
     unittest.main()

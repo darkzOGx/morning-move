@@ -789,8 +789,34 @@ def write_pull_sheet(plan, pulls, path):
             '@bottom-right{content:"Warehouse pull sheet     " counter(page) " / " counter(pages);'
             'font:9pt "Segoe UI",sans-serif}} body{margin:0}'
             "@media screen{body{background:#f8f7f2;padding:24px}.ps{max-width:860px;margin:auto;padding:32px}}"
+            ".screen-note{display:none}"
+            # On a phone screen each row becomes a short block that needs no sideways scrolling:
+            # rack, cases and item on the first line, then the pallet, partner and trip.
+            # The tick, initials and notes columns are for a pen, so they stay on paper only.
+            # Printing is not affected.
+            "@media screen and (max-width:760px){"
+            "body{padding:0}"
+            ".ps{min-width:0;max-width:none;padding:16px 12px}"
+            ".ps h1{font-size:20px}"
+            ".ps table,.ps tbody{display:block}"
+            ".ps thead,.ps td:first-child:not([colspan]),.ps td.ini,.ps td.note,.ps .lines{display:none}"
+            ".ps tr{display:grid;grid-template-columns:auto auto 1fr;gap:2px 12px;align-items:baseline;"
+            "border-bottom:1px solid #999;padding:8px 2px}"
+            ".ps td{border:0!important;padding:0!important;width:auto!important;background:none}"
+            ".ps td.loc,.ps td.rack,.ps td.qty{font-size:17px}"
+            '.ps td.qty::after{content:" cases";font-size:12px;font-weight:400}'
+            '.ps .hold td.qty::after{content:" on orders"}'
+            ".ps td:nth-child(4){font-weight:600}"
+            ".ps td:nth-child(5){grid-column:1/3;font-size:12px}"
+            ".ps td:nth-child(6),.ps td.out{grid-column:3;font-size:13px}"
+            '.ps>table td:nth-child(6)::before{content:"For "}'
+            ".ps tr.zone{display:block;border-bottom:2px solid #000;padding:12px 2px 3px}"
+            ".ps .hold{padding:10px}"
+            ".screen-note{display:block;padding:10px 12px;font:13px/1.4 "
+            '"Segoe UI",system-ui,sans-serif;color:#444}}'
             "</style><body>" + sheet_html(nice(today), rows, hold_rows(plan), printed, label_rows(plan))
-            + "</body></html>")
+            + "<p class='screen-note'>Shown as a list for reading on a small screen. The tick boxes, "
+              "initials and notes columns are on the printed sheet.</p></body></html>")
     with open(path, "w", encoding="utf-8") as f:
         f.write(page)
 
