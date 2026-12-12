@@ -68,7 +68,7 @@ Three things to know about how we applied these:
 2. Choose **Yes, some**, enter **8** of the 11 suggested cases and select **Save reply**. Three cases return to **Unplaced**. The other eight cases proposed to P-009 stay reserved.
 3. Select **Approve 8 cases for pull sheet**. Open **Pull sheet** and choose **Print pull sheet**. To correct an approved quantity, undo approval first, then clear the reply.
 
-Use one browser tab. Replies and approvals are local to this browser and plan. Under **More options** (…), download decisions before switching computers or resetting the demo. The **Morning summary** shows the case breakdown and the weekend distribution gap.
+Use one browser tab. Replies and approvals are local to this browser and plan. Under **More options** (…), download decisions before switching computers or resetting the demo. On the other computer, choose **Load decisions.csv** in the same menu to carry on where you stopped. The **Morning summary** shows the case breakdown and the weekend distribution gap.
 
 To regenerate the sample from six exports, run this command in the project folder with Python 3.10 or newer. The planner needs no additional packages.
 
@@ -87,6 +87,7 @@ Run the core checks with `python -m unittest`. Developers with Playwright and Ch
 - Reading the six exports and the rules table, and producing the ranked list, offers, drafts, approval page and pull sheet
 - The reply loop: a pass releases the cases, a partial yes releases the difference, a reply above the offer is rejected, and nothing prints without staff approval
 - Cases reserved in an open offer are never shown as free for another partner
+- Decisions recorded on one device can be downloaded and loaded on another. A loaded file is shown for confirmation first, and rows that don't fit this morning's plan are skipped and counted.
 - Decisions survive a refresh. Changing the plan date, offer IDs or suggested case counts starts a separate set of decisions. Recheck any changes to timing or rules that leave the offers unchanged.
 - Dates worked out from the food bank's own shelf-life guide, with the rule and its confirmation status shown on every pallet
 - The pull sheet was checked by printing to PDF: 28 approved lines print on two pages with no row split, and a lighter morning fits on one

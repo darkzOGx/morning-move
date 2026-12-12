@@ -251,6 +251,74 @@ class ApprovalDesk(unittest.TestCase):
             self.area(area)
             self.assertLessEqual(p.evaluate("document.body.scrollWidth"), 360)
 
+    def load(self, text):
+        self.page.set_input_files("#load-file", {"name": "decisions.csv", "mimeType": "text/csv",
+                                                 "buffer": text.encode("utf-8")})
+
+    def test_decisions_saved_on_one_device_load_on_another(self):
+        p = self.page
+        self.button("some").click()
+        p.fill("#qty", "8")
+        p.locator("#quantity button").first.click()
+        self.button("approve").click()
+        self.button("menu").click()
+        with p.expect_download() as download:
+            self.button("export").click()
+        with open(download.value.path(), encoding="utf-8") as f:
+            saved = f.read()
+
+        other = self.browser.new_page(offline=True)   # a second device: nothing recorded yet
+        self.addCleanup(other.close)
+        other.on("pageerror", lambda e: self.errors.append(str(e)))
+        other.goto(self.file.as_uri())
+        self.assertEqual(other.locator("#pulls").count(), 0)
+        other.set_input_files("#load-file", {"name": "decisions.csv", "mimeType": "text/csv",
+                                             "buffer": saved.encode("utf-8")})
+        self.assertIn("1 decision", other.inner_text("#modal"))
+        self.assertEqual(other.locator("#pulls").count(), 0)      # nothing changes before confirming
+        other.locator('button[data-action="confirm-load"]').click()
+        other.locator('nav a[href="#confirm"]').click()
+        self.assertEqual(other.inner_text("#pulls .qty"), "8")
+        other.reload()                                              # and it is saved on that device
+        other.locator('nav a[href="#confirm"]').click()
+        self.assertEqual(other.inner_text("#pulls .qty"), "8")
+
+    def test_loading_refuses_rows_that_do_not_fit_this_plan(self):
+        p = self.page
+        offers = [o for _, o in mm.all_offers(fresh_plan()[1])]
+        a, b, c = offers[0], offers[1], offers[2]
+        head = "offer_id,cases_offered,reply,staff_approved\r\n"
+        self.load(head
+                  + f"{a['offer_id']},{a['cases']},YES {a['cases'] + 1},yes\r\n"   # more than offered
+                  + f"{b['offer_id']},{b['cases'] + 5},YES,yes\r\n"                # plan changed
+                  + "PID000000-P-999,4,YES,yes\r\n"                                 # not in this plan
+                  + f"{c['offer_id']},{c['cases']},PASS,yes\r\n")                   # a pass is never approved
+        text = p.inner_text("#modal")
+        self.assertIn("1 decision", text)
+        self.assertIn("0 approved", text)
+        for reason in ("quantity has changed", "not in this morning", "not a valid quantity"):
+            self.assertIn(reason, text)
+        self.button("confirm-load").click()
+        self.area("confirm")
+        self.assertEqual(p.locator("#pulls").count(), 0)
+
+        self.load("pallet,cases\r\nPID1,4\r\n")
+        self.assertIn("not a Morning Move decisions.csv", p.inner_text("#modal"))
+
+    def test_touch_controls_are_at_least_44_pixels_tall_on_a_phone(self):
+        p = self.page
+        p.set_viewport_size({"width": 360, "height": 740})
+        self.button("pick").click()
+        small = p.evaluate("""() => [...document.querySelectorAll(
+            '.link, .icon-btn, .btn, .filter select, .search input')]
+            .filter(el => el.getBoundingClientRect().width > 0 && !el.closest('dialog'))
+            .filter(el => el.getBoundingClientRect().height < 43.5)
+            .map(el => (el.getAttribute('aria-label') || el.textContent.trim()).slice(0, 30))""")
+        self.assertEqual(small, [])
+        for area in ("offers", "check", "home", "confirm"):
+            self.area(area)
+            self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth"), 360)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -473,6 +473,14 @@ dialog {scroll-padding-top:76px}
     .brand svg {display:none}
   }
 }
+/* Touch screens and the phone layout: standalone controls are at least 44px tall. */
+@media (pointer:coarse),(max-width:800px) {
+  .link,.btn,.btn.compact,.filter select {min-height:44px}
+  #access-button {min-width:44px;min-height:44px}
+  .icon-btn,.pager .icon-btn {min-height:44px;width:44px}
+  .search input {height:44px}
+  button.count {min-width:32px;min-height:32px}
+}
 @media (prefers-reduced-motion:reduce) {
   .btn,.icon-btn,.link {transition:none}
   .btn:active:not(:disabled) {transform:none}
@@ -692,6 +700,7 @@ dialog {scroll-padding-top:76px}
 </dialog>
 <dialog id="modal" aria-labelledby="dialog-title"></dialog>
 <div id="toast" role="status"></div>
+<input type="file" id="load-file" accept=".csv,text/csv" hidden aria-label="Load a saved decisions.csv">
 <noscript>This page needs JavaScript to record replies. Open the morning report or use decisions.csv if JavaScript is unavailable.</noscript>
 <script>
 const DATA = /*DATA*/null;
@@ -713,7 +722,7 @@ const paths = {
   mail:"M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Zm-2 2 10 7L22 7",
   time:"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2",
   warn:"M11 4q1-2 2 0l9 15q1 1-2 1H4q-3 0-2-1L11 4Zm1 5v5m0 3h.01",
-  download:"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+  download:"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",upload:"M12 15V3m-5 5 5-5 5 5M4 16v5h16v-5",
   copy:"M9 9h12v12H9zM5 15H3V3h12v2", reset:"M4 5v6h6M4 11a8 8 0 1 1 1 6",
   list:"M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1",
   truck:"M3 16V5h12v11H9m-4 0H3m12-8h4l3 5v3h-2m-4 0h-1m-6 1a2 2 0 1 0-4 0 2 2 0 1 0 4 0Zm11 0a2 2 0 1 0-4 0 2 2 0 1 0 4 0Z",
@@ -829,8 +838,7 @@ try {
   storageStatus(true);
 } catch { storageStatus(false); }
 
-function state({p,o}) {
-  const d=decisions[o.id]||{};
+function state({p,o},d=decisions[o.id]||{}) {
   const reply=String(d.reply||"").trim().toUpperCase();
   const match=reply.match(/^YES(?:\s+(\d+))?$/);
   const n=match ? Number(match[1]??o.cases) : 0;
@@ -890,6 +898,74 @@ function approve(i,on) {
   change(i,decisions[offers[i].o.id].reply,on);
   notice(on?"Added to the pull sheet.":"Removed from the pull sheet.");
 }
+function parseCsv(text) {
+  const rows=[];
+  let row=[], cell="", quoted=false;
+  const endRow=()=>{row.push(cell);cell="";if(row.some(v=>v!=="")) rows.push(row);row=[];};
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){
+      if(c!=='"') cell+=c;
+      else if(text[i+1]==='"') {cell+='"';i++;}
+      else quoted=false;
+    }
+    else if(c==='"') quoted=true;
+    else if(c===",") {row.push(cell);cell="";}
+    else if(c==="\n"||c==="\r") {if(c==="\r"&&text[i+1]==="\n") i++;endRow();}
+    else cell+=c;
+  }
+  endRow();
+  return rows;
+}
+// A decisions.csv saved from this page on any device, or edited in a spreadsheet.
+// Rows are judged by the same rules as replies recorded here. Nothing is loaded for an
+// offer that is not in this plan, or whose suggested quantity has changed since it was saved.
+let incoming=null;
+function readDecisions(text) {
+  const rows=parseCsv(text.replace(/^\uFEFF/,""));
+  const head=(rows.shift()||[]).map(h=>h.trim().toLowerCase());
+  const at=name=>head.indexOf(name), cell=(r,name)=>(r[at(name)]||"").trim();
+  if(["offer_id","reply","staff_approved"].some(name=>at(name)<0)) return {error:"This is not a Morning Move decisions.csv file."};
+  const found={}, skipped={other:0,changed:0,invalid:0};
+  for(const r of rows){
+    const reply=cell(r,"reply").toUpperCase();
+    if(!reply) continue;
+    const i=byId.get(cell(r,"offer_id"));
+    if(i===undefined) {skipped.other++;continue;}
+    const {o}=offers[i], offered=at("cases_offered")<0?"":cell(r,"cases_offered");
+    if(offered && Number(offered)!==o.cases) {skipped.changed++;continue;}
+    const approved=cell(r,"staff_approved").toLowerCase()==="yes";
+    const {s}=state(offers[i],{reply,approved});
+    if(s==="pending") {skipped.invalid++;continue;}
+    found[o.id]={reply,approved:s==="approved"};
+  }
+  return {found,skipped};
+}
+function reviewLoad(name,{error,found,skipped}) {
+  if(error) return openDialog("This file can’t be loaded",`<p>${error}</p><div class="between"><span></span>${btn("dismiss","Close")}</div>`);
+  const all=Object.values(found), approved=all.filter(d=>d.approved).length;
+  const here=Object.values(decisions).filter(d=>d&&d.reply).length;
+  const notes=[
+    skipped.changed&&`${count(skipped.changed,"decision")} skipped because the suggested quantity has changed since the file was saved.`,
+    skipped.other&&`${count(skipped.other,"decision")} skipped because the offer is not in this morning’s plan.`,
+    skipped.invalid&&`${count(skipped.invalid,"decision")} skipped because the reply is not a valid quantity for the offer.`,
+  ].filter(Boolean).map(text=>`<p class="sub">${text}</p>`).join("");
+  if(!all.length) return openDialog("No decisions to load",`<p>${esc(name)} has no replies that match this morning’s plan.</p>${notes}
+    <div class="between"><span></span>${btn("dismiss","Close")}</div>`);
+  incoming=found;
+  openDialog("Load saved decisions?",`<p><b>${count(all.length,"decision")}</b> in ${esc(name)}, ${approved} approved for the pull sheet.</p>
+    ${here?`<p class="notes warn">This replaces the ${count(here,"decision")} recorded in this browser.</p>`:""}${notes}
+    <div class="between">${btn("dismiss","Cancel")}${btn("confirm-load",`Load ${count(all.length,"decision")}`,"","btn primary")}</div>`);
+}
+$("load-file").addEventListener("change",async event=>{
+  const file=event.target.files[0];
+  event.target.value="";
+  if(!file) return;
+  let result;
+  try {result=readDecisions(await file.text());}
+  catch {result={error:"This file could not be read."};}
+  reviewLoad(file.name,result);
+});
 function exportCsv() {
   const quote = value => /[",\r\n]/.test(String(value)) ? '"' + String(value).replace(/"/g, '""') + '"' : String(value);
   const rows=[["offer_id","pallet_id","location","item","partner_id","cases_offered","can_split","handoff","reply","staff_approved"]];
@@ -1400,6 +1476,7 @@ function showSummary() {
 function showMenu() {
   openDialog("More options",`<div class="links">${btn("summary","Morning summary","calendar","")}${btn("drafts","Partner drafts","mail","")}
     ${btn("requests","Order comments","chat","")}${btn("export","Download decisions.csv","download","")}
+    ${btn("load","Load decisions.csv","upload","")}
     ${btn("help","How to use Morning Move","help","")}${btn("reset","Reset this morning","reset","reset")}</div>`);
 }
 function showHelp(){
@@ -1407,7 +1484,7 @@ function showHelp(){
     <div><h3>2. Review a suggested offer</h3><p>Choose an item. Confirm the trip, timing and space. Review the partner’s draft, then send it yourself. Search by partner ID to find all their items.</p></div>
     <div><h3>3. Record the reply</h3><p>Select all, some or pass. Only split cases when that option is available. Released cases appear under Unplaced.</p></div>
     <div><h3>4. Approve and print</h3><p>Approve the accepted quantity to add it to the pull sheet. To correct it, undo approval and clear the reply first.</p></div>
-    <p class="notes">Keep one working tab. Decisions stay in this browser for this plan. Use More options to download a copy. Staff make all food safety and placement decisions.</p>`);
+    <p class="notes">Keep one working tab. Decisions stay in this browser for this plan. Use More options to download a copy, or to load one saved on another device. Staff make all food safety and placement decisions.</p>`);
 }
 
 function render(keepDetail=false) {
@@ -1554,6 +1631,14 @@ document.addEventListener("click",event=>{
       break;
     }
     case "export":exportCsv();modal.close();break;
+    case "load":modal.close();$("load-file").click();break;
+    case "confirm-load":{
+      if(!incoming) break;
+      const loaded=Object.keys(incoming).length;
+      decisions=incoming;incoming=null;persist();modal.close();resetFilters();
+      navigate();notice(`Loaded ${count(loaded,"decision")}.`);
+      break;
+    }
     case "print":window.print();break;
     case "reset":
       openDialog("Reset this morning?",`<p>This clears all replies and staff approvals for ${esc(DATA.todayLong)} in this browser. Save a copy first if needed.</p>
