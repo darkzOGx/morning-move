@@ -4,10 +4,10 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 import morning_move as mm
-from test_morning_move import fresh_plan
+from test_morning_move import fresh_plan, judged, reply_cases
 
 
 class ApprovalDesk(unittest.TestCase):
@@ -39,6 +39,17 @@ class ApprovalDesk(unittest.TestCase):
 
     def area(self, name):
         self.page.locator(f'nav a[href="#{name}"]').click()
+
+    def test_page_and_planner_agree_on_every_shared_reply_case(self):
+        got = self.page.evaluate("""cases => cases.map(c => {
+            const r = state({p: {canSplit: c.can_split}, o: {cases: c.offered}},
+                            {reply: c.reply, approved: c.approved});
+            return [r.invalid ? "invalid" : r.s, r.n];
+        })""", reply_cases())
+        for case, page in zip(reply_cases(), got):
+            with self.subTest(reply=case["reply"], can_split=case["can_split"]):
+                self.assertEqual(tuple(page), (case["expect_state"], case["expect_n"]))
+                self.assertEqual(tuple(page), judged(case))
 
     def test_accessibility_keyboard_and_saved_preferences(self):
         p = self.page
@@ -303,7 +314,8 @@ class ApprovalDesk(unittest.TestCase):
         self.assertEqual(p.locator("#pulls").count(), 0)
 
         self.load("pallet,cases\r\nPID1,4\r\n")
-        self.assertIn("not a Morning Move decisions.csv", p.inner_text("#modal"))
+        # The file is read asynchronously, so wait for the dialog to change.
+        expect(p.locator("#modal")).to_contain_text("not a Morning Move decisions.csv")
 
     def test_touch_controls_are_at_least_44_pixels_tall_on_a_phone(self):
         p = self.page
