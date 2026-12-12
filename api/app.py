@@ -90,7 +90,8 @@ def login_ok(username, password):
     user, secret_word, secret = settings()
     if not (user and secret_word and secret):
         return False  # not configured: fail closed
-    same_user = hmac.compare_digest(username.strip().encode(), user.encode())
+    # The username is accepted in any capitalisation ("mcfb" or "MCFB"). The password must match exactly.
+    same_user = hmac.compare_digest(username.strip().casefold().encode(), user.strip().casefold().encode())
     same_word = hmac.compare_digest(password.encode(), secret_word.encode())
     return same_user and same_word
 
