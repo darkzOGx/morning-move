@@ -392,7 +392,7 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
                         for e in spare[:2]]
         p["unplaced"] = remaining
 
-    # Requests partners already typed on open orders that nobody has filled.
+    # Comments to review. An order without an added line may still have been handled.
     handled = {l["order_no"] for l in data["order_lines"]
                if l["line_result"].startswith(("added by warehouse", "placeholder"))}
     requests = []
@@ -597,11 +597,59 @@ def write_drafts(plan, path, drafts=None):
 
 
 CSS = """
-body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111;margin:18px}
-h1{font-size:18px;margin:0 0 4px} h2{font-size:14px;margin:16px 0 4px;border-bottom:2px solid #111}
-table{border-collapse:collapse;width:100%} th,td{border:1px solid #999;padding:3px 5px;text-align:left;vertical-align:top}
-th{background:#eee} .num{text-align:right} .note{color:#444;margin:2px 0 6px} .box{width:18px}
-.hold td{font-weight:bold} @media print{body{margin:8mm;font-size:10.5px} h2{break-after:avoid}}
+*{box-sizing:border-box}
+body{margin:0;background:#f8f7f2;color:#1c362d;font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:1360px;margin:auto;padding:32px clamp(16px,4vw,54px) 64px}
+header,.actions,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #c9d3cd;padding-bottom:16px}
+header small{font-size:13px;font-weight:700;color:#226448;letter-spacing:.05em;text-transform:uppercase}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.2;letter-spacing:-.025em;margin:4px 0}
+h2{font-size:22px;letter-spacing:-.02em;margin:34px 0 4px;line-height:1.25}
+h3{font-size:18px;margin:22px 0 4px}
+p{margin:14px 0}
+.note{color:#465861;margin:0 0 12px}
+.gap{padding:12px 16px;background:#fff3df;border-left:4px solid #bb632b}
+a{color:#226448;text-underline-offset:3px}
+.actions a,button{display:inline-block;border:1px solid #226448;border-radius:8px;padding:10px 16px;
+font:600 14px/1.4 "Segoe UI",system-ui,sans-serif;cursor:pointer;background:white;color:#226448}
+.actions a{color:white;background:#226448;text-decoration:none}
+.actions a:hover,button:hover{background:#1c362d;color:white}
+nav{gap:8px 24px;font-weight:600;font-size:14px}
+:focus-visible{outline:3px solid #b45620;outline-offset:3px}
+[id]{scroll-margin-top:20px}
+.scroll{overflow:auto;border:1px solid #d4ddd6;border-radius:10px;background:white}
+table{border-collapse:collapse;width:100%;min-width:740px;font-size:14px;color:#2c3f46;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid #dce3df}
+th{background:#e6eee8;color:#1c362d;font-weight:650}
+td{white-space:pre-line;overflow-wrap:break-word}
+table:not(.plans) td:nth-child(-n+2){white-space:nowrap}
+tbody tr:nth-child(even){background:#f8faf8}
+tbody tr:hover{background:#edf5ed}
+td:first-child{color:#1c362d;font-weight:650}
+.num{text-align:right}
+.plans{min-width:1040px;table-layout:fixed}
+.plans th:nth-child(1){width:16%}
+.plans th:nth-child(2){width:13%}
+.plans th:nth-child(3){width:11%}
+.plans th:nth-child(4){width:26%}
+.plans th:nth-child(5){width:12%}
+.plans td:nth-child(2)::first-line,.plans td:nth-child(3)::first-line{font-weight:700;color:#1c362d}
+@page{size:letter landscape;margin:10mm;
+  @bottom-right{content:"Morning Move     " counter(page) " / " counter(pages);font:9pt "Segoe UI",sans-serif}}
+@media print{
+  body{background:white;font-size:10pt;color:black}
+  main{max-width:none;padding:0}
+  header{padding-bottom:6px}
+  h1{font-size:17pt} h2{font-size:13pt;margin-top:14px} h3{font-size:11pt;margin-top:10px}
+  p,.note,.gap{margin:4px 0 8px;padding:0;border:0;color:black}
+  .actions,nav{display:none}
+  .scroll{display:contents}
+  table,.plans{min-width:0;font-size:9pt;line-height:1.25;color:black}
+  th,td{padding:4px 5px;border:1px solid #999}
+  thead{display:table-header-group}
+  h2,h3,.note,thead{break-after:avoid}
+  tr{break-inside:avoid}
+}
 """
 
 
@@ -610,9 +658,14 @@ def esc(x):
 
 
 def table(header, rows, cls=""):
-    head = "".join(f"<th>{esc(h)}</th>" for h in header)
-    body = "".join("<tr>" + "".join(f"<td>{esc(c)}</td>" for c in r) + "</tr>" for r in rows)
-    return f"<table class='{cls}'><tr>{head}</tr>{body}</table>"
+    number = {"Days left", "Cases", "Cases free", "On order", "Households", "Pallets planned"}
+    attrs = [" class='num'" if h in number else "" for h in header]
+    head = "".join(f"<th scope='col'{attr}>{esc(h)}</th>" for h, attr in zip(header, attrs))
+    body = "".join("<tr>" + "".join(f"<td{a}>{esc(c)}</td>" for c, a in zip(r, attrs)) + "</tr>" for r in rows)
+    if not body:
+        body = f"<tr><td colspan='{len(header)}'>None today.</td></tr>"
+    return (f"<div class='scroll' tabindex='0'><table class='{cls}'><thead><tr>{head}</tr></thead>"
+            f"<tbody>{body}</tbody></table></div>")
 
 
 def holds(plan):
@@ -623,37 +676,55 @@ def holds(plan):
 ZONE_NAMES = {0: "Dock", 1: "Cooler", 2: "Dry racks", 3: "Freezer", 9: "Other"}
 
 SHEET_CSS = """
-.ps{font-family:Arial,Helvetica,sans-serif;color:#000}
-.ps h1{font-size:20px;margin:0}
-.ps .sub{font-size:12px;margin:3px 0 8px}
-.ps table{border-collapse:collapse;width:100%}
+.ps{font:14px/1.3 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;
+color:#000;background:white;min-width:680px}
+.ps *{box-sizing:border-box}
+.ps h1{font-size:23px;font-weight:700;margin:0;letter-spacing:-.02em;color:black}
+.ps .sub{font-size:13px;margin:4px 0 12px;break-after:avoid}
+.ps table{border-collapse:collapse;width:100%;margin:0}
+.ps thead{display:table-header-group}
+.ps thead,.ps .zone,.ps .hold p,.ps .hold h2,.ps .hold h3{break-after:avoid}
 .ps tr{break-inside:avoid}
-.ps th,.ps td{border:1px solid #000;padding:3px 6px;text-align:left;vertical-align:middle;font-size:12px}
-.ps th{font-size:11px;background:#e8e8e8}
-.ps td.loc{font-size:17px;font-weight:700;white-space:nowrap}
-.ps td.qty{font-size:17px;font-weight:700;text-align:right;white-space:nowrap}
-.ps td.out{white-space:nowrap}
-.ps tr.zone td{border-top:3px solid #000;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px}
-.ps .tick{display:inline-block;width:15px;height:15px;border:2px solid #000;vertical-align:middle}
-.ps td.ini{width:52px}
-.ps td.note{width:16%}
-.ps .hold{border:3px double #000;padding:8px 10px;margin-top:12px;break-inside:avoid}
-.ps .hold h2{font-size:14px;margin:0 0 2px;text-transform:uppercase;letter-spacing:.04em;border:0}
-.ps .hold p{margin:0 0 6px;font-size:12px}
-.ps .lines{margin-top:10px;font-size:12px}
-.ps .lines span{display:inline-block;border-bottom:1px solid #000;width:70%;height:16px}
+.ps th,.ps td{border:1px solid #555;padding:5px;text-align:left;vertical-align:middle;
+font-size:13px;line-height:1.2;color:black;background:white}
+.ps th{font-size:12px;font-weight:700;background:#eee;border-bottom:2px solid black}
+.ps th:first-child,.ps td:first-child:not([colspan]){text-align:center;width:45px}
+.ps td.loc,.ps td.rack,.ps td.qty{font-size:17px;font-weight:750;white-space:nowrap}
+.ps td.qty,.ps th:nth-child(3){text-align:right}
+.ps td.out{width:20%;white-space:normal}
+.ps td:nth-child(5){white-space:nowrap}
+.ps tr.zone td{border-top:2px solid black;font-weight:700;font-size:12px;letter-spacing:.08em;
+text-transform:uppercase;padding:3px 5px}
+.ps .tick{display:inline-block;width:18px;height:18px;border:1.6px solid black;vertical-align:middle}
+.ps td.ini{width:55px}
+.ps td.note{width:12%;border-radius:0}
+.ps .hold{border:3px double black;padding:10px 12px 12px;margin-top:18px;break-inside:avoid}
+.ps .hold h2{font-size:17px;margin:0 0 3px;text-transform:uppercase;letter-spacing:.04em;color:black}
+.ps .hold h3{font-size:15px;margin:12px 0 3px;color:black}
+.ps .hold p{margin:0 0 8px;font-size:13px;color:black}
+.ps .hold td:nth-child(2){width:14%}
+.ps .hold td:nth-child(3){width:13%}
+.ps .hold td.ini{width:13%}
+.ps .lines{display:flex;align-items:end;gap:10px;margin:15px 0 0;font-size:13px}
+.ps .lines span{flex:1;border-bottom:1px solid black;height:22px}
+@media print{
+  .ps{min-width:0}
+  .ps th,.ps td{padding:5px 4px}
+}
 """
 
 
 def sheet_html(day, pull_rows, hold_rows, printed, label_rows=()):
     """One page for the warehouse lead. pull_rows and hold_rows are lists of dicts."""
     cases = sum(r["cases"] for r in pull_rows)
-    out = [f"<div class='ps'><h1>Warehouse pull sheet: {esc(day)}</h1>",
-           f"<p class='sub'>Printed {esc(printed)}. {len(pull_rows)} approved lines, {cases} cases. "
-           "Every line below was accepted by the partner and approved by a staff member.</p>"]
+    lines = len(pull_rows)
+    total = f"{lines} approved line{'s' if lines != 1 else ''}, {cases} case{'s' if cases != 1 else ''}"
+    out = [f"<div class='ps'><h1>Warehouse pull sheet for {esc(day)}</h1>",
+           f"<p class='sub'><b>{total}.</b> Printed {esc(printed)}. "
+           "Pull only the quantities accepted by partners and approved by staff.</p>"]
     if pull_rows:
-        out.append("<table><tr><th>Done</th><th>Location</th><th>Cases</th><th>Item</th><th>Pallet</th>"
-                   "<th>For partner</th><th>Goes out with</th><th>Initials</th><th>Notes</th></tr>")
+        out.append("<table><thead><tr><th>Done</th><th>Location</th><th>Cases</th><th>Item</th><th>Pallet</th>"
+                   "<th>Partner</th><th>Goes out with</th><th>Initials</th><th>Notes</th></tr></thead><tbody>")
         zone = None
         for r in pull_rows:
             z = zone_key(r["loc"])[0]
@@ -664,27 +735,33 @@ def sheet_html(day, pull_rows, hold_rows, printed, label_rows=()):
                        f"<td class='qty'>{r['cases']}</td><td>{esc(r['item'])}</td><td>{esc(r['pallet'])}</td>"
                        f"<td><b>{esc(r['partner'])}</b></td><td class='out'>{esc(r['handoff'])}</td>"
                        "<td class='ini'></td><td class='note'></td></tr>")
-        out.append("</table>")
+        out.append("</tbody></table>")
     else:
-        out.append("<p><b>No approved pulls yet.</b> Nothing moves for a same-day offer until staff approve it.</p>")
-    out.append("<div class='hold'><h2>Do not load until checked</h2><p>Past the date on record, with cases "
-               "already on open orders. A staff member checks each one and initials before it is loaded.</p>")
+        out.append("<p class='empty-pulls'><b>No approved pulls yet.</b> Nothing moves for a same-day offer until staff approve it.</p>")
+    out.append("<div class='hold'><h2>Do not load until checked</h2>"
+               "<p>These cases are on open orders. Staff must check each pallet and initial the row before loading.</p>"
+               "<h3>Past the date on record</h3>")
     if hold_rows:
-        out.append("<table><tr><th>Checked</th><th>Location</th><th>Cases on orders</th><th>Item</th>"
-                   "<th>Pallet</th><th>Date on record</th><th>Staff initials</th></tr>")
+        out.append("<table><thead><tr><th>Checked</th><th>Location</th><th>Cases on orders</th><th>Item</th>"
+                   "<th>Pallet</th><th>Date basis</th><th>Staff initials</th></tr></thead><tbody>")
         for r in hold_rows:
             out.append(f"<tr><td><span class='tick'></span></td><td class='loc'>{esc(r['loc'])}</td>"
                        f"<td class='qty'>{r['cases']}</td><td>{esc(r['item'])}</td><td>{esc(r['pallet'])}</td>"
                        f"<td>{esc(r['basis'])}</td><td class='ini'></td></tr>")
-        out.append("</table>")
+        out.append("</tbody></table>")
     else:
         out.append("<p>None today.</p>")
     if label_rows:
-        where = ", ".join(f"<b>{esc(r['loc'])}</b> {esc(r['item'])} ({r['cases']})" for r in label_rows)
-        out.append("<p style='margin-top:8px'><b>Frozen, no label date on record, cases on open orders.</b> "
-                   "Frozen food with no label cannot be passed out. Confirm a label is on the product "
-                   f"before loading: {where}.</p>")
-    out.append("</div><p class='lines'>Exceptions or changes: <span></span></p></div>")
+        out.append("<h3>Frozen food with no label date on record</h3>"
+                   "<p>Confirm a label is on each product. Frozen food with no label cannot be passed out.</p>"
+                   "<table><thead><tr><th>Checked</th><th>Location</th><th>Cases on orders</th><th>Item</th>"
+                   "<th>Pallet</th><th>Staff initials</th></tr></thead><tbody>")
+        for r in label_rows:
+            out.append(f"<tr><td><span class='tick'></span></td><td class='rack'>{esc(r['loc'])}</td>"
+                       f"<td class='qty'>{r['cases']}</td><td>{esc(r['item'])}</td><td>{esc(r['pallet'])}</td>"
+                       "<td class='ini'></td></tr>")
+        out.append("</tbody></table>")
+    out.append("</div><p class='lines'>Exceptions or changes <span></span></p></div>")
     return "".join(out)
 
 
@@ -705,9 +782,15 @@ def write_pull_sheet(plan, pulls, path):
     rows = [{"loc": p["location"], "pallet": p["pallet_id"], "item": p["item"], "cases": o["accepted"],
              "partner": o["partner_id"], "handoff": o["handoff_short"]} for p, o in pulls]
     printed = dt.datetime.now().strftime("%b %d, %I:%M %p").replace(" 0", " ")
-    page = (f"<!doctype html><meta charset='utf-8'><title>Pull sheet {today}</title>"
-            f"<style>body{{margin:10mm}}{SHEET_CSS}</style>"
-            + sheet_html(nice(today), rows, hold_rows(plan), printed, label_rows(plan)))
+    page = (f"<!doctype html><html lang='en'><meta charset='utf-8'><title>Pull sheet {today}</title>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            f"<style>{SHEET_CSS}"
+            "@page{size:letter;margin:10mm;"
+            '@bottom-right{content:"Warehouse pull sheet     " counter(page) " / " counter(pages);'
+            'font:9pt "Segoe UI",sans-serif}} body{margin:0}'
+            "@media screen{body{background:#f8f7f2;padding:24px}.ps{max-width:860px;margin:auto;padding:32px}}"
+            "</style><body>" + sheet_html(nice(today), rows, hold_rows(plan), printed, label_rows(plan))
+            + "</body></html>")
     with open(path, "w", encoding="utf-8") as f:
         f.write(page)
 
@@ -744,76 +827,91 @@ def write_report(plan, path):
     today, s = plan["today"], summary(plan)
     place = sorted((p for p in plan["pallets"] if p["group"] == "to_place"),
                    key=lambda p: (p["last_distribution"] or p["deadline"], p["deadline"], p["pallet_id"]))
-    page = [f"<!doctype html><meta charset='utf-8'><title>Morning Move {today}</title><style>{CSS}</style>",
-            f"<h1>Morning Move: {nice(today)}</h1>",
-            f"<p class='note'>{s['pallets']} pallets on the export. {s['to_place']} short-life pallets "
-            f"to place ({s['to_place_cases']} cases, about {s['to_place_lbs']:,} lb). "
-            f"{s['check_first']} past the date on record. {s['promised']} already fully promised. "
-            "Suggestions only: staff make every food safety and placement decision.</p>"]
+    page = ["<!doctype html><html lang='en'><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            f"<title>Morning Move report for {today}</title><style>{CSS}</style><body><main>",
+            "<header><div><small>Morning Move &nbsp; / &nbsp; Internal report</small>"
+            f"<h1>{today.strftime('%A, %B %d, %Y').replace(' 0', ' ')}</h1></div>"
+            "<div class='actions'><button onclick='window.print()'>Print report</button>"
+            "<a href='approval_desk.html'>Open approval desk</a></div></header>",
+            f"<p>Of {s['pallets']} pallets on the export, <b>{s['to_place']} short-life pallets need placement</b> "
+            f"({s['to_place_cases']:,} available cases, about {s['to_place_lbs']:,} lb). "
+            f"{s['check_first']} are past the date on record. {s['promised']} in the planning window are fully promised.</p>",
+            "<p class='note'>This snapshot excludes replies and approvals. Use the approval desk to record "
+            "decisions and print the warehouse sheet. Staff decide food safety and destination.</p>"]
     if s["early"]:
         cases = sum(p["balance"] for p in s["early"])
-        page.append(f"<p><b>Calendar gap:</b> {len(s['early'])} pallets ({cases} cases) have a last "
-                    "distribution day earlier than their last good day, because no partner distributes "
-                    "in between. The list below is ranked by the last distribution, not the date.</p>")
+        page.append(f"<p class='gap'><b>{len(s['early'])} pallets ({cases:,} cases) need an earlier handoff.</b> "
+                    "Their last available partner distribution falls before the estimated deadline.</p>")
 
-    page.append("<h2>1. Staff check first</h2><p class='note'>Past the date on record. Kept out of all "
-                "offers. Rows marked with cases on open orders need a look before today's loading.</p>")
-    rows = [[p["location"], p["pallet_id"], p["item"], p["days_left"], p["basis"], p["balance"],
-             p["promised"] or "", " | ".join(p["flags"])]
+    page.append("<nav aria-label='Report sections'><a href='#checks'>Staff checks</a>"
+                "<a href='#place'>Pallets to place</a>"
+                + ("<a href='#markets'>Mobile markets</a>" if plan["markets"] else "")
+                + ("<a href='#requests'>Order requests</a>" if plan["requests"] else "")
+                + ("<a href='#grace'>Grace periods</a>" if any(p["in_grace"] for p in plan["pallets"]) else "")
+                + "</nav>")
+    page.append("<h2 id='checks'>Staff check first</h2><p class='note'>These pallets are past the date on "
+                "record and excluded from offers. Check cases on open orders before loading.</p>")
+    rows = [[p["location"], p["pallet_id"], p["item"], p["promised"], p["balance"],
+             p["days_left"], p["basis"], "\n".join(p["flags"])]
             for p in sorted((p for p in plan["pallets"] if p["group"] == "check_first"),
                             key=lambda p: (-p["promised"], p["days_left"]))]
-    page.append(table(["Location", "Pallet", "Item", "Days left", "Date basis", "Cases free",
-                       "Cases on open orders", "Flags"], rows))
+    page.append(table(["Location", "Pallet", "Item", "On order", "Cases free", "Days left", "Date basis",
+                       "Staff notes"], rows))
 
     need = sorted((p for p in plan["pallets"] if p["group"] == "label_needed"),
                   key=lambda p: (-p["promised"], zone_key(p["location"])))
     if need:
-        page.append("<h2>Frozen, no label date on record</h2><p class='note'>Staff rule: frozen food with "
-                    "no label cannot be passed out. Confirm a label is on the product. Kept out of all "
-                    "offers.</p>")
-        page.append(table(["Location", "Pallet", "Item", "Source", "Cases", "Cases on open orders"],
+        page.append("<h3>Frozen food with no label date on record</h3><p class='note'>Check each product for a "
+                    "label. Frozen food with no label cannot be passed out. These pallets are excluded from offers.</p>")
+        page.append(table(["Location", "Pallet", "Item", "Source", "Cases", "On order"],
                           [[p["location"], p["pallet_id"], p["item"], p["source"], p["on_hand"],
-                            p["promised"] or ""] for p in need]))
+                            p["promised"]] for p in need]))
 
-    page.append("<h2>2. To place</h2><p class='note'>First choices have cases reserved. Backups have "
-                "nothing reserved and are only called if a first choice passes.</p>")
+    page.append("<h2 id='place'>Pallets to place</h2><p class='note'>Sorted by the last available distribution. "
+                "Totals exclude open orders. Only unmatched cases are free for new offers. "
+                "Call a backup if a first choice passes.</p>")
     rows = []
     for p in place:
-        first = "; ".join(
-            f"{o['partner_id']}: {o['cases']} cases. {o['handoff']}. Distributes "
+        first = "\n\n".join(
+            f"{o['partner_id']} ({o['cases']} cases)\n{o['handoff']}. Distributes "
             f"{nice(o['distribution']['date'])} {o['distribution']['start']}"
             + (f" ({', '.join(o['notes'])})" if o["notes"] else "") for o in p["offers"]) or "No match"
-        backup = "; ".join(f"{b['partner_id']} ({b['handoff'].split(',')[0].lower()})" for b in p["backups"])
-        rows.append([nice(p["last_distribution"]) or "none in time", nice(p["deadline"]), p["location"],
-                     p["pallet_id"], p["item"], p["balance"], "yes" if p["can_split"] else "no",
-                     first, backup, p["unplaced"] or "", p["basis"], " | ".join(p["flags"])])
-    page.append(table(["Last distribution", "Last good day", "Location", "Pallet", "Item", "Cases free",
-                       "Split?", "First choice", "Backups", "No match yet", "Date basis", "Flags"], rows))
+        backup = "\n\n".join(f"{b['partner_id']}\n{b['handoff'].split(',')[0]}" for b in p["backups"])
+        timing = nice(p["last_distribution"]) or "None in time"
+        split = "Can split" if p["can_split"] else "Keep together"
+        rows.append([f"{p['item']}\n{p['pallet_id']}\n{p['location']}",
+                     f"{timing}\nDeadline\n{nice(p['deadline'])}",
+                     f"{p['balance']} total\n{split}\n{p['unplaced']} unmatched",
+                     first, backup or "None", "\n\n".join([p["basis"], *p["flags"]])])
+    page.append(table(["Item and rack", "Last distribution", "Cases", "First choice", "Backups",
+                       "Date basis and notes"], rows, "plans"))
 
     if plan["markets"]:
-        page.append("<h2>3. Option for Programs: mobile markets</h2><p class='note'>Not matched "
-                    "automatically. Planned pallets say nothing about spare room on the truck.</p>")
+        page.append("<h2 id='markets'>Mobile markets for Programs to review</h2><p class='note'>These stops "
+                    "are excluded from automatic matches. Confirm spare room on the truck with Transportation.</p>")
         page.append(table(["Date", "Host", "Truck drop", "Doors", "Households", "Pallets planned"],
                           [[nice(m["date"]), m["partner_id"], m["drop"], m["start"], m["households"],
                             m["pallets_planned"]] for m in plan["markets"]]))
 
     if plan["requests"]:
-        page.append("<h2>4. Requests already in the queue</h2><p class='note'>Partners typed these on "
-                    "open orders and no line has been added. No offer is drafted from them: staff decide.</p>")
+        page.append("<h2 id='requests'>Requests on open orders</h2><p class='note'>These orders have no "
+                    "line marked as an addition or placeholder. Check whether the request was already handled. "
+                    "No offer was drafted from a comment.</p>")
         page.append(table(["Order", "Partner", "For", "Status", "What they wrote", "Claude's reading",
                            "Same-day flag", "Short-life pallets that fit"],
                           [[r["order_no"], r["partner_id"], f"{r['kind']} {nice(r['date'])}", r["status"],
-                            r["comment"], r.get("reading", ""), r["same_day"],
-                            "; ".join(f"{pid} {item} ({bal} free, {loc})" for pid, item, bal, loc in r["pallets"])]
+                            r["comment"], r.get("reading") or "—", r["same_day"] or "Unknown",
+                            "\n".join(f"{pid} {item} ({loc})" for pid, item, _, loc in r["pallets"])]
                            for r in plan["requests"]]))
 
     grace = sorted((p for p in plan["pallets"] if p["in_grace"]), key=lambda p: p["deadline"])
     if grace:
-        page.append("<h2>Past the label date, inside the MCFB grace period</h2><p class='note'>"
-                    "The printed date has passed, but the food bank's own guide still allows these. "
-                    "Listed so they are not written off by mistake.</p>")
-        page.append(table(["Location", "Pallet", "Item", "Cases", "Good through", "Date basis"],
-                          [[p["location"], p["pallet_id"], p["item"], p["on_hand"], nice(p["deadline"]),
+        page.append("<h2 id='grace'>Past the label date, inside the mapped grace period</h2><p class='note'>"
+                    "The selected MCFB guide rule extends the date. Staff confirm the rule and decide whether "
+                    "the food can go out.</p>")
+        page.append(table(["Location", "Pallet", "Item", "Cases", "Guide window ends", "Date basis"],
+                          [[p["location"], p["pallet_id"], p["item"], p["on_hand"], p["deadline"].isoformat(),
                             p["basis"]] for p in grace]))
 
     no_date = [p for p in plan["pallets"] if p["group"] == "no_date"]
@@ -821,6 +919,7 @@ def write_report(plan, path):
         page.append("<h2>No date on record</h2>")
         page.append(table(["Location", "Pallet", "Item", "Cases"],
                           [[p["location"], p["pallet_id"], p["item"], p["on_hand"]] for p in no_date]))
+    page.append("</main></body></html>")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(page))
 
@@ -899,7 +998,7 @@ def write_desk(plan, path, template_path, drafts=None):
             "id": p["pallet_id"], "item": p["item"], "loc": p["location"], "storage": p["storage"],
             "onHand": p["on_hand"], "promised": p["promised"],
             "balance": p["balance"], "canSplit": p["can_split"], "deadline": nice(p["deadline"]),
-            "lastDist": nice(p["last_distribution"]),
+            "lastDist": nice(p["last_distribution"]), "gap": p in gap,
             "lastIso": p["last_distribution"].isoformat() if p["last_distribution"] else "",
             "basis": p["basis"], "flags": p["flags"], "conf": p["confidence"], "calc": p["calc"],
             "unmatched": p["unplaced"], "freeze": p["freeze_option"],
@@ -920,7 +1019,7 @@ def write_desk(plan, path, template_path, drafts=None):
                                         key=lambda p: (-p["promised"], zone_key(p["location"])))],
         "checkFirst": [past(p) for p in check],
         "grace": [{"loc": p["location"], "id": p["pallet_id"], "item": p["item"],
-                   "cases": p["on_hand"], "deadline": nice(p["deadline"]), "basis": p["basis"],
+                   "cases": p["on_hand"], "deadline": p["deadline"].strftime("%b %d, %Y"), "basis": p["basis"],
                    "conf": p["confidence"], "calc": p["calc"]}
                   for p in sorted((p for p in plan["pallets"] if p["in_grace"]),
                                   key=lambda p: p["deadline"])],
@@ -931,20 +1030,22 @@ def write_desk(plan, path, template_path, drafts=None):
                       "when": f"{r['kind']} {nice(r['date'])}", "status": r["status"],
                       "comment": r["comment"], "reading": r.get("reading", ""),
                       "sameDay": r["same_day"],
-                      "pallets": "; ".join(f"{pid} {item} ({bal} free, {loc})"
-                                           for pid, item, bal, loc in r["pallets"])}
+                      "palletIds": [pid for pid, *_ in r["pallets"]]}
                      for r in plan["requests"]],
-        "drafts": [{"partner": pid, "items": len(groups[pid]),
+        # The ranked screen order differs from the numbered lines in a partner's draft.
+        "drafts": [{"partner": pid, "offerIds": [o["offer_id"] for _, o in groups[pid]],
                     "text": (drafts or {}).get(pid) or draft_text(pid, groups[pid], today)}
                    for pid in sorted(groups)],
     }
     with open(template_path, encoding="utf-8") as f:
         page = f.read()
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    for marker in ("/*DATA*/null", "/*SHEET_CSS*/"):
+    for marker in ("/*DATA*/null", "/*SHEET_CSS*/", "<!--WAREHOUSE-->"):
         assert marker in page, f"desk template is missing {marker}"
     with open(path, "w", encoding="utf-8") as f:
-        f.write(page.replace("/*SHEET_CSS*/", SHEET_CSS).replace("/*DATA*/null", blob))
+        sheet = sheet_html(nice(today), [], hold_rows(plan), "", label_rows(plan))
+        f.write(page.replace("/*SHEET_CSS*/", SHEET_CSS).replace("<!--WAREHOUSE-->", sheet)
+                .replace("/*DATA*/null", blob))
 
 
 # ---------------------------------------------------------------- commands

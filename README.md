@@ -18,13 +18,16 @@ The **warehouse lead** gets one printed page, sorted by rack. No screen needed.
 
 ## What it does
 
-The approval page opens on a short morning briefing and three work queues:
+The approval desk opens on one offer at a time. Use the greeting to check any pallets on open orders first.
 
-1. **Check before loading.** Pallets past the date on record, and frozen pallets with no label date, are kept out of every offer. The ones with cases already on open orders are listed first.
-2. **Make offers.** Each short-life pallet is ranked by the last partner distribution it can still reach, not just by its date. Every suggested partner comes with its reasons: storage on record, same-day answer, whether a pickup or delivery is already on file or an additional trip is required, and when it distributes. Staff record the reply as accept all, accept some, or pass. A "Still needs a home" list shows what is free for a new offer, separate from cases reserved in open offers.
-3. **Confirm and print.** Only what a partner accepted and a staff member approved is printed, on one page sorted by rack.
+| Area | What to do |
+|---|---|
+| **Loading checks** | Review pallets that need a date or label check. Open orders come first. These cases stay out of new offers. |
+| **Offers** | Search by partner, item, pallet or rack. Check the trip and distribution time, open **Pallet details** for the date rule, then review the draft. Staff send messages themselves. |
+| **Unplaced** | See which cases are free for another offer, review backups or ask Programs about a mobile market. Cases waiting for replies stay reserved. |
+| **Pull sheet** | Approve the cases partners accepted. Print the rack-sorted pulls and the separate checks for the warehouse lead. |
 
-Every calculated date shows where it came from: the printed date, the guide rule applied, and whether staff have confirmed that rule mapping.
+On a phone, tap an offer to see its details and use **All offers** to return. On a computer, use the arrow keys in the queue and press Enter to open the selected offer.
 
 ### Guide-based prototype results
 
@@ -55,18 +58,23 @@ Three things to know about how we applied these:
 
 ## How to try it
 
-You need Python 3.10 or newer. Nothing else to install.
+**Try the sample without installing anything.** Download and unzip the project, then open [outputs/approval_desk.html](outputs/approval_desk.html) in a browser. The file works offline.
 
-1. Open a terminal in this folder.
-2. Make the morning plan from the sample exports:
-   ```
-   python morning_move.py plan --today 2026-12-11
-   ```
-3. Open `outputs/approval_desk.html` in a browser. On the first card (mixed produce boxes, 11 cases suggested for P-040), enter 8 under **Accept some**, tick **Staff approve for the pull sheet**, and press **Print pull sheet** in section 3.
+1. Choose **Mixed produce box** for **P-040**. Open **Review draft**, read the suggestion and close it. No message goes out.
+2. Choose **Yes, some**, enter **8** of the 11 suggested cases and select **Save reply**. Three cases return to **Unplaced**. The other eight cases proposed to P-009 stay reserved.
+3. Select **Approve 8 cases for pull sheet**. Open **Pull sheet** and choose **Print pull sheet**. To correct an approved quantity, undo approval first, then clear the reply.
+
+Use one browser tab. Replies and approvals are local to this browser and plan. Under **More options** (…), download decisions before switching computers or resetting the demo. The **Morning summary** shows the case breakdown and the weekend distribution gap.
+
+To regenerate the sample from six exports, run this command in the project folder with Python 3.10 or newer. The planner needs no additional packages.
+
+```
+python morning_move.py plan --today 2026-12-11
+```
 
 Without the browser page, the same steps work in a spreadsheet: fill in the `reply` and `staff_approved` columns of `outputs/decisions.csv`, then run `python morning_move.py sheet --today 2026-12-11` to get `outputs/pull_sheet.html`.
 
-To run the checks: `python -m unittest`
+Run the core checks with `python -m unittest`. Developers with Playwright and Chromium installed can also run `python check_desk.py` to exercise the approval desk offline.
 
 ## What's real and what's faked
 
@@ -75,7 +83,7 @@ To run the checks: `python -m unittest`
 - Reading the six exports and the rules table, and producing the ranked list, offers, drafts, approval page and pull sheet
 - The reply loop: a pass releases the cases, a partial yes releases the difference, a reply above the offer is rejected, and nothing prints without staff approval
 - Cases reserved in an open offer are never shown as free for another partner
-- Decisions are saved in the browser and survive a refresh. If the exports change, saved decisions are set aside instead of being applied to a different plan
+- Decisions survive a refresh. Changing the plan date, offer IDs or suggested case counts starts a separate set of decisions. Recheck any changes to timing or rules that leave the offers unchanged.
 - Dates worked out from the food bank's own shelf-life guide, with the rule and its confirmation status shown on every pallet
 - The pull sheet was checked by printing to PDF: 28 approved lines print on two pages with no row split, and a lighter morning fits on one
 - 38 automated checks, including the staff rules, that no partner name ever appears in an output, and that the same inputs always give the same offers

@@ -79,6 +79,7 @@ class PlanChecks(unittest.TestCase):
         os.makedirs(out, exist_ok=True)
         mm.write_move_list(self.plan, os.path.join(out, "move_list.csv"))
         mm.write_report(self.plan, os.path.join(out, "morning_report.html"))
+        mm.write_desk(self.plan, os.path.join(out, "approval_desk.html"), os.path.join(HERE, "desk_template.html"))
         mm.write_drafts(self.plan, os.path.join(out, "offer_drafts.md"))
         mm.write_decisions(self.plan, os.path.join(out, "decisions.csv"))
         labels = {info["label"] for info in self.data["partners"].values()}
@@ -234,7 +235,7 @@ class Regression(unittest.TestCase):
         mm.write_pull_sheet(plan, pulls, path)
         with open(path, encoding="utf-8") as f:
             page = f.read()
-        self.assertIn("1 approved lines", page)
+        self.assertIn("1 approved line,", page)
         self.assertIn(offers[0]["partner_id"], page)
         self.assertEqual(page.count("class='loc'"), 1 + len(mm.holds(plan)))
         self.assertIn("Do not load until checked", page)

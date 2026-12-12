@@ -3,357 +3,1145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Morning Move</title>
+<title>Morning Move · Partner offers</title>
 <style>
-:root{--ink:#16211c;--muted:#56655e;--line:#d5ddd8;--bg:#f4f6f3;--card:#fff;--go:#1d6b45;--go-bg:#e3f2ea;--wait:#7a5200;--wait-bg:#fff3d6;--stop:#9b2c2c;--stop-bg:#fde8e8}
-*{box-sizing:border-box}
-html{scroll-padding-top:64px}
-body{margin:0;font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg)}
-header{background:var(--ink);color:#fff;padding:14px 24px}
-header h1{margin:0;font-size:20px;font-weight:600}
-header p{margin:2px 0 0;color:#c4d0ca;font-size:13px}
-nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:8px 24px;display:flex;gap:8px;flex-wrap:wrap}
-nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:5px 10px;background:#fafbfa}
-nav a:hover{background:#eef2ef}
-nav a b{font-variant-numeric:tabular-nums}
-nav a span{color:var(--muted);font-weight:400}
-main{max-width:1180px;margin:0 auto;padding:18px 24px 60px}
-h2{font-size:18px;margin:34px 0 4px}
-h3{font-size:15px;margin:22px 0 4px}
-.lede{color:var(--muted);margin:0 0 10px;max-width:86ch}
-.brief{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ink);border-radius:8px;padding:12px 16px;margin-top:6px}
-.brief h2{margin:0 0 4px;font-size:18px}
-.brief p{margin:0;max-width:92ch;font-size:15px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
-a.tile{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--ink);text-decoration:none}
-a.tile:hover{border-color:var(--ink)}
-.tile small{display:block;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
-.tile b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.tile span{color:var(--muted);font-size:12.5px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:10px 0;overflow:hidden}
-.card > .top{padding:10px 12px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.pid{font-weight:700}
-.meta{color:var(--muted);font-size:13px}
-.when{font-size:12px;font-weight:700;border-radius:4px;padding:2px 7px;background:var(--wait-bg);color:var(--wait)}
-.when.today{background:var(--stop-bg);color:var(--stop)}
-.counts{padding:8px 12px 0;font-size:13px}
-.basis{padding:4px 12px 8px;color:var(--muted);font-size:12.5px}
-.badge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:4px;padding:1px 6px;border:1px solid var(--line);background:#fafbfa;color:var(--ink);white-space:nowrap}
-.badge.confirmed{background:var(--go-bg);border-color:#9fcdb4;color:var(--go)}
-.badge.proposed{background:var(--wait-bg);border-color:#e6c77a;color:var(--wait)}
-.badge.estimate{background:#eef1ef;color:var(--muted)}
-.flag{display:inline-block;margin:4px 6px 0 0;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:#fafbfa;color:var(--ink)}
-details.how{display:inline-block;vertical-align:top;margin:0;padding:0;border:0;background:none}
-details.how summary{font-weight:600;font-size:12.5px;color:var(--ink);text-decoration:underline;cursor:pointer}
-details.how table{margin-top:4px;width:auto;border:1px solid var(--line)}
-details.how td{font-size:12.5px;padding:3px 8px}
-.offer{border-top:1px solid var(--line);padding:10px 12px;display:grid;grid-template-columns:minmax(260px,1fr) minmax(280px,360px);gap:14px}
-.offer.alt{background:#fbfcfb}
-.role{font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
-.who{font-size:16px;font-weight:700;margin:1px 0}
-.amt{font-size:13px}
-.tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:4px;padding:1px 6px;background:var(--wait-bg);color:var(--wait);margin-left:6px;vertical-align:middle}
-ul.why{list-style:none;margin:6px 0 4px;padding:0;font-size:13px}
-ul.why li{display:flex;gap:7px;align-items:baseline;padding:1px 0}
-ul.why .mk{display:inline-block;width:16px;text-align:center;font-weight:700}
-ul.why li.ok .mk{color:var(--go)}
-ul.why li.warn{font-weight:600}
-ul.why li.warn .mk{color:var(--wait)}
-ul.why li.unknown .mk{color:var(--muted)}
-.caution{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
-.act{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
-.reply{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.reply input[type=number]{width:62px;padding:4px 6px;border:1px solid #aab5af;border-radius:5px;font:inherit}
-button{font:inherit;font-size:12.5px;padding:4px 9px;border:1px solid #aab5af;border-radius:5px;background:#fff;cursor:pointer;color:var(--ink)}
-button:hover{background:#eef2ef}
-button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-button.primary{background:var(--go);border-color:var(--go);color:#fff;font-weight:600}
-button.link{border:0;background:none;padding:0;text-decoration:underline;font-weight:600}
-.status{font-size:12px;font-weight:700;border-radius:4px;padding:2px 7px}
-.s-pending{background:#eef1ef;color:var(--muted)}
-.s-accepted{background:var(--wait-bg);color:var(--wait)}
-.s-approved{background:var(--go-bg);color:var(--go)}
-.s-passed{background:var(--stop-bg);color:var(--stop)}
-.msg{font-size:13px;font-weight:600}
-label.ok{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600}
-.foot{padding:8px 12px;background:#fafbfa;border-top:1px solid var(--line);font-size:13px}
-.foot b{font-variant-numeric:tabular-nums}
-details.alts{border-top:1px solid var(--line);padding:8px 12px;font-size:13px}
-details.alts summary{cursor:pointer;font-weight:600}
-table{border-collapse:collapse;width:100%}
-th,td{text-align:left;padding:6px 10px;border-top:1px solid var(--line);vertical-align:top;font-size:13px}
-th{font-size:12px;color:var(--muted);font-weight:600;border-top:0;background:#fafbfa}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-.split{display:flex;gap:18px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
-.split b{font-size:18px;display:block;font-variant-numeric:tabular-nums}
-.note{background:var(--wait-bg);border:1px solid #e6c77a;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13px;max-width:92ch}
-details.draft{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:8px 12px}
-details.draft summary{cursor:pointer;font-weight:600}
-pre{white-space:pre-wrap;font:13px/1.45 Consolas,monospace;margin:8px 0}
-.toolbar{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
-.paper{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px}
+:root {
+  --ink:#1c332b; --sub:#54665f; --faint:#677670; --green:#146043; --leaf:#20734e;
+  --mint:#e6f3e9; --pale:#f4f8f3; --bg:#f6f7f3; --line:#dce3db; --amber:#8a4c12;
+  --shadow:0 2px 5px #14372006,0 6px 20px #14372003;
+}
+* {box-sizing:border-box}
+body {margin:0;color:var(--ink);background:var(--bg);font:15px/1.48 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; font-variant-numeric:tabular-nums}
+h1,h2,h3,h4,p,dl,dd {margin:0}
+h1,h2,h3,h4 {line-height:1.22;text-wrap:balance}
+h1 {letter-spacing:-.035em;font-size:32px}
+h2 {font-size:21px;letter-spacing:-.025em}
+h3 {font-size:17px;letter-spacing:-.012em}
+button,input,textarea,select {font:inherit;color:inherit}
+button,select,summary {cursor:pointer}
+button,a {touch-action:manipulation}
+button {padding:0;border:0;background:none}
+a {color:var(--green);text-decoration:none}
+button:disabled {cursor:default;opacity:.45}
+button,a,input,select,textarea,summary {outline-offset:3px}
+:focus-visible {outline:3px solid #b36220}
+[hidden] {display:none!important}
+svg {display:block}
+.icon {width:19px;height:19px;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+small,.small {font-size:13px;color:var(--sub)}
+.sub {color:var(--sub);font-size:14px}
+.muted {color:var(--sub)}
+.row,.between,.btn,.link,.tag,.cluster,.icon-btn {display:flex;align-items:center;gap:8px}
+.between {justify-content:space-between;gap:14px}
+.cluster {flex-wrap:wrap}
+.stack {display:grid;gap:16px;align-content:start}
+.row>* {min-width:0}
+.space {margin-top:18px}
+.spacer {flex:1}
+.sr-only {position:absolute;overflow:hidden;clip-path:inset(50%);height:1px;width:1px;white-space:nowrap}
+.wrap {width:min(1192px,92%);margin-inline:auto}
+.btn,.icon-btn,.link {display:inline-flex;justify-content:center;font-weight:620;font-size:14px;color:var(--green);transition:background .15s,border-color .15s}
+.btn,.icon-btn {min-height:40px;line-height:1.3;border-radius:9px;padding:9px 15px;border:1px solid #c9d6ce;background:white}
+.btn:hover:not(:disabled),.icon-btn:hover:not(:disabled) {background:var(--pale);border-color:#91b09c}
+.btn.primary {background:var(--green);border-color:var(--green);color:white}
+.btn.primary:hover:not(:disabled) {background:#0d4f37}
+.btn.danger {color:#a12d21}
+.btn.compact {min-height:35px;padding:7px 12px;font-size:13px}
+.icon-btn {width:38px;min-height:38px;flex:none;padding:0;color:var(--sub)}
+.icon-btn.bare {background:none;border-color:transparent}
+.link {gap:5px;text-align:left;line-height:1.45}
+.link:hover {text-decoration:underline;text-underline-offset:3px}
+.link .icon,.compact .icon {width:16px;height:16px}
+.btn:active:not(:disabled) {transform:translateY(1px)}
+.tag,.count {display:inline-flex;background:#eef1ed;color:var(--sub);font-size:12.5px;border-radius:30px;font-weight:635;gap:6px;padding:4px 10px;line-height:1.4;vertical-align:middle}
+.count {padding:2px 8px;font-size:13px}
+.tag i {width:7px;height:7px;background:currentColor;border-radius:50%}
+.pending,.amber,.proposed {color:var(--amber);background:#fff2db}
+.pending i {background:#d7942d}
+.approved,.confirmed {background:#e1f3e8;color:#116341}
+.accepted {color:#235792;background:#e6efff}
+.passed,.estimate {color:#4a5c65;background:#eef1f4}
+.top {background:white;border-bottom:1px solid #d8e0d7}
+.bar {display:flex;align-items:center;gap:clamp(22px,4.3vw,76px);min-height:70px}
+.brand {display:inline-flex;align-items:center;font-size:22px;line-height:1;font-weight:760;color:#133f30;letter-spacing:-.045em;gap:10px;white-space:nowrap}
+.brand svg {width:42px}
+nav {align-self:stretch;display:flex;gap:clamp(18px,2.4vw,36px)}
+nav a {display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:615;position:relative;color:var(--sub);white-space:nowrap}
+nav a[aria-current],nav a:hover {color:var(--green)}
+nav a[aria-current]:after {content:"";position:absolute;height:3px;border-radius:3px;background:var(--leaf);inset:auto 0 0}
+nav .count {font-size:12px;padding-inline:7px}
+.utilities {margin-left:auto;gap:5px;white-space:nowrap}
+#saved {display:flex;align-items:center;margin-right:10px;gap:6px;color:var(--sub);font-size:13px}
+#saved .icon {width:16px;color:var(--leaf)}
+.hero {background:#edf4e8;overflow:hidden;border-bottom:1px solid #dde7d7}
+.hero .wrap {display:flex;align-items:center;min-height:152px;position:relative;padding-block:20px}
+.hero-copy {position:relative;z-index:1}
+.hero-copy h1 {font:normal 40px/1.1 Georgia,serif;letter-spacing:-.035em;color:#163d2a;margin:7px 0 10px}
+.overline {text-transform:uppercase;letter-spacing:.095em;font-size:11.5px;font-weight:700;color:var(--sub)}
+#date {font-weight:620;font-size:14px;color:#476350}
+#date .icon {width:16px;height:16px}
+#briefing {font-size:15px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#30493c}
+#briefing .link {font-size:inherit}
+.landscape {position:absolute;bottom:0;right:-1.4%;width:min(54%,606px);pointer-events:none}
+.landscape svg {width:100%;height:auto}
+.panel {background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);border-radius:17px;min-width:0}
+.space-above {margin:26px auto 20px}
+.desk {display:grid;grid-template-columns:minmax(310px,.94fr) minmax(0,2fr);gap:22px}
+.queue {overflow:hidden;display:flex;flex-direction:column;min-height:535px}
+.queue-head {padding:18px 18px 14px;border-bottom:1px solid var(--line)}
+.queue-head h2 {font-size:19px;display:flex;gap:9px;align-items:center}
+.filter {position:relative;display:inline-flex;align-items:center}
+.filter select {appearance:none;background:none;border:1px solid var(--line);font-size:13px;font-weight:580;border-radius:8px;padding:7px 28px 7px 11px;color:#34493f;max-width:132px}
+.filter .icon {width:15px;position:absolute;right:8px;top:50%;transform:translateY(-50%);pointer-events:none}
+.search {display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fafbf9;padding:0 12px;border-radius:9px;color:var(--faint);margin-top:14px}
+.search:focus-within {border-color:var(--leaf);box-shadow:0 0 0 2px #267a4920}
+.search input {background:none;border:0;outline:none;min-width:0;width:100%;height:39px;font-size:14px;color:var(--ink)}
+.search input::placeholder {color:#68766e}
+.entries {overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cdd9ce transparent;flex:1;min-height:0;height:0}
+.entry {display:flex;align-items:center;gap:13px;text-align:left;width:100%;padding:14px 18px;min-height:79px;position:relative;border-bottom:1px solid #e7ece6}
+.entry:hover,.entry:focus-visible {background:#f6f9f5}
+.entry:focus-visible {outline-offset:-4px}
+.entry[aria-current] {background:#e7f3e9;box-shadow:inset 4px 0 var(--leaf)}
+.entry[aria-current] strong,.entry[aria-current]>.icon {color:var(--green)}
+.entry .icon {width:17px;color:#839188}
+.entry strong {font-size:15px;display:block;font-weight:650;letter-spacing:-.012em}
+.entry small {margin-top:3px;display:block;font-size:13.5px}
+.entry .tag {padding:3px 6px;font-size:11.5px}
+.thumb {border-radius:12px;background:var(--tint);display:grid;place-items:center;flex:none;width:46px;height:46px}
+.thumb svg {width:80%;height:80%}
+.detail {padding:22px 28px 0;overflow:hidden;display:flex;flex-direction:column}
+.pager,.pager span {font-size:13px;color:var(--sub);gap:6px}
+.pager span {margin-right:6px}
+.pager .icon-btn {min-height:32px;width:32px;border-radius:8px}
+.pager .icon {width:17px}
+.item-top {display:flex;align-items:center;gap:16px;margin:15px 0 20px}
+.item-top .thumb {width:68px;height:68px;border-radius:16px}
+.item-top h2 {font-size:27px;line-height:1.15;letter-spacing:-.035em;margin-bottom:5px}
+.item-top .link {margin-left:auto;flex:none}
+.meta {font-size:14px;color:var(--sub);display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
+.meta span+span:before {content:"·";margin-right:10px;color:#8e9e95}
+.recommend {border:1px solid #dce8dc;background:#f4f8f2;padding:19px 20px 16px;border-radius:13px}
+.recommend h3 {font-size:20px;letter-spacing:-.025em;text-wrap:wrap}
+.recommend .partner {white-space:nowrap;font:inherit;color:inherit}
+.recommend h3 b {color:var(--green);font-weight:690;white-space:nowrap}
+.recommend h3 span {display:inline-block;font-size:14px;color:var(--sub);font-weight:480;letter-spacing:0;white-space:nowrap}
+.recommend .overline {margin-bottom:5px;color:#496854}
+.why {display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:17px 0 0;padding:15px 0 0;border-top:1px solid #dbe6da;list-style:none}
+.why li {display:flex;align-items:flex-start;font-size:14px;gap:8px;color:#2c483b;line-height:1.42}
+.why .icon {width:17px;height:17px;color:var(--leaf);margin-top:2px}
+.why .warn,.why .warn .icon {color:var(--amber);font-weight:615}
+.hint {font-size:13.5px;display:flex;align-items:flex-start;gap:8px;color:var(--sub);margin-top:13px}
+.hint .icon {width:16px;height:16px;margin-top:2px}
+.decision {padding:22px 0}
+.decision h3 {margin-bottom:13px}
+.decision .btn {min-height:44px;font-size:15px;padding-inline:18px}
+.decision .group {gap:10px;display:flex;align-items:center;flex-wrap:wrap}
+.decision p {margin-bottom:12px;font-size:14px}
+.decision .hint {margin:10px 0 0}
+.decision input {border:1px solid #92af9e;border-radius:9px;padding:9px 11px;width:92px;font-size:16px}
+.decision:focus,.detail:focus {outline:none}
+.error {color:#a3351d;font-size:14px;font-weight:600}
+.detail-foot {border-top:1px solid var(--line);margin:auto -28px 0;padding:15px 28px;gap:8px 16px;flex-wrap:wrap;font-size:13.5px}
+.detail-foot .icon {width:17px}
+.detail-foot .link {font-size:13.5px}
+.detail-foot .cluster {gap:14px}
+.detail-foot .link + .link {border-left:1px solid var(--line);padding-left:14px}
+.phone-only {display:none}
+footer {margin:20px auto 24px;font-size:13px;color:var(--sub)}
+footer .link {font-size:13px}
+.section-head {padding:12px 0 24px}
+.section-head p {margin-top:7px;color:var(--sub);max-width:76ch}
+.sheet-preview {margin-top:20px;padding:22px}
+.pad {padding:22px 24px}
+.list-panel {overflow:hidden}
+.group-head {padding:19px 22px}
+.group-head p,.pad h2+p,.pad h3+p {margin-top:5px}
+.line {padding:15px 22px;border-top:1px solid #e4e9e3;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.line .line-name {flex:1 1 160px}
+.checks .line {display:grid;grid-template-columns:42px 1fr 1.1fr 150px}
+.checks .line .link {display:flex;margin-top:4px;font-size:13px}
+.checks .amount {text-align:right}
+.line .explain {flex:1 1 210px}
+.line .btn {min-width:100px}
+.line .sub,.line small {display:block;margin-top:3px}
+.line .thumb {width:40px;height:40px}
+.line h3 {font-size:15.5px}
+.notes {padding:14px 16px;background:var(--pale);border-radius:10px;font-size:14px;overflow-wrap:anywhere}
+.notes.warn {background:#fff5e6;color:#78420f}
+.stats {display:grid;grid-template-columns:repeat(4,1fr);gap:15px;padding:20px 0}
+.stats>div {padding-inline:22px;border-left:1px solid var(--line)}
+.stats>div:first-child {border-left:none}
+.stats b {font-size:26px;display:block;letter-spacing:-.035em}
+.stats span {font-size:14px;color:var(--sub)}
+summary {font-size:16px;font-weight:620;padding:17px 22px}
+summary::marker {color:var(--leaf)}
+details[open]>summary {background:var(--pale)}
+details[open]>summary+.sub {padding:14px 22px}
+.empty {padding:34px 20px;color:var(--sub);text-align:center}
+.empty>.icon {margin:0 auto 10px;color:var(--leaf);width:30px;height:30px}
+.empty p {margin:6px auto 14px;max-width:55ch}
+dialog {color:var(--ink);max-height:90dvh;max-width:min(92vw,610px);width:100%;border:none;border-radius:18px;padding:0;box-shadow:0 30px 80px #132c2330}
+dialog::backdrop {background:#162c2466;backdrop-filter:blur(3px)}
+body:has(dialog[open]) {overflow:hidden}
+.dialog-head {padding:17px 20px 17px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:white;z-index:2}
+.dialog-body {padding:22px 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;overflow-wrap:anywhere}
+.dialog-body h3 {margin-bottom:5px}
+.dialog-body .stack {gap:10px}
+.dialog-body dl {display:grid;grid-template-columns:38% 1fr;font-size:14px;gap:10px}
+.dialog-body dt {color:var(--sub)}
+.dialog-body dd {font-weight:590}
+.dialog-body textarea {resize:vertical;min-height:240px;width:100%;padding:13px;border:1px solid #a7b9aa;background:#fcfdfa;border-radius:10px;line-height:1.5;font-size:14px}
+.dialog-body .line {padding:12px 0}
+.dialog-body .draft-items {border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.draft-items summary {padding:12px;font-size:14px}
+.draft-items .line {padding:12px}
+.dialog-body .stats {grid-template-columns:repeat(2,1fr);padding:0;box-shadow:none;border:none}
+.dialog-body .stats>div {padding-inline:12px;border-left:3px solid #cbdccc}
+.dialog-body .stats b {font-size:21px}
+.links button,.links a {display:flex;align-items:center;gap:12px;font-weight:600;width:100%;padding:13px;text-align:left;border-radius:9px;color:var(--ink)}
+.links :is(button,a):hover {background:var(--pale)}
+.links .reset {color:#983021}
+.links .icon {color:var(--green)}
+#storage-warning {padding:8px 4%;font-size:14px;color:var(--amber);background:#fff4d8}
+#toast {position:fixed;bottom:20px;left:50%;transform:translateX(-50%);box-shadow:0 6px 22px #0a301b30;background:#18382b;border-radius:10px;color:#fff;padding:12px 20px;z-index:4;pointer-events:none;max-width:94vw}
+#toast:empty {display:none}
+@media screen {
+  #sheet {overflow-x:auto}
+}
+@media(min-width:801px) {
+  .entries {contain:size}
+}
+@media(max-width:1120px){
+  .wrap {width:94%}
+  .bar {gap:32px}
+  #saved {font-size:0;gap:0;margin:0}
+  #saved .icon {width:20px}
+  .desk {gap:16px;grid-template-columns:minmax(300px,34%) 1fr}
+  .queue-head,.entry {padding-inline:14px}
+  .detail {padding:18px 20px 0}
+  .detail-foot {margin-inline:-20px;padding:14px 20px}
+  .item-top {gap:12px}
+  .item-top h2 {font-size:23px}
+  .item-top .thumb {width:56px;height:56px}
+  .recommend {padding:15px}
+  .landscape {right:-4%;width:51%}
+  #briefing {max-width:48vw}
+}
+@media(max-width:960px){
+  .bar {gap:18px}
+  .brand {font-size:20px;gap:6px}
+  .brand svg {width:36px}
+  nav {gap:18px}
+  nav a {font-size:14px;gap:5px}
+  nav .icon {display:none}
+  #saved {display:none}
+  .utilities {gap:0}
+  .hero .wrap {min-height:138px}
+  .hero-copy h1 {font-size:34px}
+  .landscape {right:-5%;width:53%}
+  .item-top .thumb {display:none}
+  .item-top .link {flex:none}
+  .recommend h3 span {display:block}
+  .why {grid-template-columns:1fr;gap:8px}
+  .decision .btn {font-size:14px;padding-inline:12px}
+  .entry {gap:10px}
+  .entry .thumb {width:39px;height:39px}
+}
+@media(min-width:801px) and (max-height:815px){
+  .bar {min-height:60px}
+  .hero .wrap {min-height:120px;padding-block:12px}
+  .hero-copy h1 {font-size:34px;margin:3px 0 6px}
+  .landscape {max-width:478px}
+  .space-above {margin-block:18px}
+  .queue {min-height:480px}
+  .entry {min-height:69px;padding-block:10px}
+  .detail {padding-top:14px}
+  .item-top {margin:9px 0 14px}
+  .item-top .thumb {width:58px;height:58px}
+  .recommend {padding-block:14px}
+  .why {padding-top:10px;margin-top:12px;row-gap:7px}
+  .decision {padding:14px 0 16px}
+  .decision h3,.decision p {margin-bottom:9px}
+  .detail-foot {padding-block:12px}
+}
+@media(max-width:800px){
+  .wrap {width:93%}
+  .bar {min-height:0;flex-wrap:wrap;gap:0;padding-top:9px}
+  .brand {font-size:21px}
+  .brand svg {width:35px}
+  #saved {display:flex}
+  nav {order:3;display:flex;justify-content:space-between;width:100%;gap:0;min-height:48px;overflow:auto}
+  nav a {padding:0 3px;font-size:13.5px}
+  nav .count {padding:1px 5px}
+  .hero .wrap {padding-block:18px;min-height:126px}
+  .hero-copy h1 {font-size:32px;margin-block:5px 8px}
+  #date,#briefing {font-size:14px}
+  #briefing {max-width:48vw}
+  #briefing {gap:2px 8px}
+  .landscape {width:59%;right:-9%}
+  .space-above {margin:16px auto}
+  .desk {display:block}
+  .desk:not(.reading) .detail,.desk.reading .queue {display:none}
+  .desk.reading .detail {display:block}
+  .phone-only {display:inline-flex}
+  .reading .position .tag {display:none}
+  .phone-status {margin-bottom:8px}
+  .queue {min-height:0}
+  .queue-head {position:sticky;top:0;background:white;z-index:1;border-bottom:1px solid var(--line);border-radius:16px 16px 0 0}
+  .panel.queue {overflow:visible}
+  .entries {overflow:visible;height:auto}
+  .entry {min-height:70px}
+  .entry[aria-current] {background:white;box-shadow:none}
+  .entry:last-child {border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+  .item-top .thumb {display:grid}
+  .recommend h3 span {display:inline}
+  .section-head,.group-head,.sheet-preview>.between {align-items:flex-start;flex-wrap:wrap}
+  .section-head {padding:6px 0 16px}
+  .section-head h1 {font-size:27px}
+  .stats {grid-template-columns:1fr 1fr;gap:12px}
+  .stats>div {padding-inline:16px}
+  .stats>div:nth-child(odd) {border:none}
+  .line,.group-head,.pad,.sheet-preview {padding:16px}
+  .line {gap:10px}
+  .checks .line {grid-template-columns:42px 1fr auto}
+  .checks .explain {grid-area:2/2/3/4;font-size:14px}
+  .checks .amount {font-size:13px;max-width:88px}
+  .line .explain {flex:1 1 100%}
+  .line .btn {min-width:0}
+  .dialog-head,.dialog-body {padding:16px}
+  .detail-foot {gap:12px}
+  footer {flex-wrap:wrap}
+  .search input,.decision input,.dialog-body textarea {font-size:16px}
+}
+@media(max-width:570px){
+  .hero .wrap {min-height:138px}
+  .hero-copy {max-width:68%}
+  .hero-copy h1 {font-size:29px}
+  .hero-copy #briefing {font-size:13px;max-width:26ch}
+  .landscape {width:300px;right:-70px;mask-image:linear-gradient(to right,transparent 12%,#000 47%)}
+  .desk.reading .item-top {flex-wrap:wrap}
+  .item-top .link {margin-left:0}
+  .item-top .thumb {display:none}
+  .item-top {margin:10px 0 14px;gap:6px}
+  .recommend .between {align-items:flex-start;flex-direction:column;gap:12px}
+  .recommend .btn {width:100%}
+  .recommend h3 {font-size:18px}
+  .detail {padding:14px 16px 0}
+  .detail-foot {margin-inline:-16px;padding:14px 16px}
+  .decision {padding:17px 0}
+  .decision .group {gap:7px}
+  .decision .btn {padding:10px;font-size:14px;flex:auto}
+  .decision .btn .icon {width:16px;height:16px}
+  .decision .btn.some .icon {display:none}
+  .stats b {font-size:22px}
+  .line .line-name {flex-basis:108px}
+  .dialog-body .why {margin-top:10px}
+  .meta {font-size:13px}
+}
+@media(max-width:390px){
+  nav a {font-size:12.5px;gap:3px;padding-inline:1px}
+  .hero-copy {max-width:65%}
+  .hero-copy h1 {font-size:26px}
+  .landscape {right:-94px}
+  .decision .btn .icon {display:none}
+  .queue-head h2 {font-size:17px}
+  #saved {display:none}
+}
 /*SHEET_CSS*/
-@media (max-width:760px){.offer{grid-template-columns:1fr}}
-@media print{
-  header,nav,.no-print{display:none!important}
-  body{background:#fff}
-  main{padding:0;max-width:none}
-  .paper{border:0;padding:0}
-  @page{margin:10mm}
+@page {
+  size:letter;margin:10mm;
+  @bottom-right {content:"Warehouse pull sheet     " counter(page) " / " counter(pages);font:9pt "Segoe UI",sans-serif}
+}
+@media print {
+  body {color:black;background:white;overflow:visible!important}
+  body>*:not(#print-area),#print-area>.no-print,dialog,dialog::backdrop {display:none!important}
+  #print-area,#sheet {display:block!important;overflow:visible;border:none;box-shadow:none;max-width:none;width:100%;padding:0;margin:0}
 }
 </style>
 </head>
 <body>
-<header class="no-print">
-  <h1>Morning Move</h1>
-  <p><span id="day"></span> · from the morning inventory export. Suggestions for staff: nothing is sent, nothing is written to Primarius, and staff make every food safety and placement decision.</p>
-</header>
-<nav class="no-print" aria-label="Work queues">
-  <a href="#check">1. Check before loading <span>(<b id="n-check">0</b> pallets)</span></a>
-  <a href="#offers">2. Make offers <span>(<b id="n-open">0</b> without a reply)</span></a>
-  <a href="#confirm">3. Confirm and print <span>(<b id="n-wait">0</b> to approve, <b id="n-appr">0</b> cases approved)</span></a>
-</nav>
-<main>
-  <section class="no-print" id="brief">
-    <div class="brief"><h2>Good morning. Here is what needs moving today.</h2><p id="briefing"></p></div>
-    <div class="tiles" id="tiles"></div>
-  </section>
-
-  <section class="no-print" id="check">
-    <h2>1. Check before loading</h2>
-    <p class="lede">These pallets are past the date on record. They are kept out of every offer. The first table matters most: cases from these pallets are already on open orders.</p>
-    <h3>On open orders: check before today's loading</h3>
-    <div class="card" id="holdlist"></div>
-    <h3>Past the date on record, not on any order</h3>
-    <div class="card" id="pastlist"></div>
-    <h3>Frozen, no label date on record</h3>
-    <p class="lede">Staff rule: frozen food with no label cannot be passed out. The export has no label date for these pallets, so they are kept out of every offer. Confirm a label is on the product. Pallets with cases on open orders are listed first. <span class="badge confirmed">Staff-confirmed mapping</span></p>
-    <div class="card" id="labellist"></div>
-    <h3>Past the printed date, inside the mapped guide window</h3>
-    <p class="lede">Sorting by printed date alone would write these off. The food bank's guide allows more time for these products. This is a guide-based result, not a safety decision: staff decide.</p>
-    <div class="card" id="grace"></div>
-  </section>
-
-  <section class="no-print" id="offers">
-    <h2>2. Make offers</h2>
-    <p class="lede">Ranked by the last distribution each pallet can still reach. Record what the partner says, then approve it. A reply alone never reaches the warehouse.</p>
-    <div class="note" id="assumptions"></div>
-    <div id="cards"></div>
-
-    <h3 id="home">Still needs a home</h3>
-    <p class="lede">Cases that are free for a new offer right now. Cases reserved in an open offer are not listed as free until that partner answers.</p>
-    <div class="split" id="splitline"></div>
-    <div class="card" id="homelist"></div>
-    <h3>Programs opportunity: mobile markets</h3>
-    <p class="lede">Not matched automatically. Planned pallets say nothing about spare room on the truck: confirm with Programs.</p>
-    <div class="card" id="markets"></div>
-    <h3>Requests already in the queue</h3>
-    <p class="lede">Partners typed these on open orders and no line has been added. A comment alone does not show the request is still unfilled, so no offer is drafted from it.</p>
-    <div class="card" id="requests"></div>
-
-    <h3 id="drafts">Message drafts</h3>
-    <p class="lede">One draft per partner ID. Review, edit and send it yourself from the channel you already use.</p>
-    <div id="draftlist"></div>
-  </section>
-
-  <section id="confirm">
-    <div class="no-print">
-      <h2>3. Confirm and print</h2>
-      <p class="lede">Only what a partner accepted and a staff member approved is printed.</p>
-      <h3>Accepted, waiting for staff approval</h3>
-      <div class="card" id="waitlist"></div>
-      <div class="toolbar">
-        <button class="primary" onclick="window.print()">Print pull sheet</button>
-        <button onclick="exportCsv()">Save decisions.csv</button>
-        <button onclick="resetAll()">Start the morning over</button>
-      </div>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#offers">
+      <svg viewBox="0 0 48 44" aria-hidden="true">
+        <g fill="none" stroke="#e78538" stroke-width="2.8" stroke-linecap="round">
+          <path d="M24 3v4m-10 3-2-3m24 0-2 3M6 16l3 1m30 0 3-1"/>
+        </g>
+        <path fill="#f19b3f" d="M13 23a11 11 0 0 1 22 0Z"/>
+        <path fill="#196449" d="M2 21q23-2 34 16-23 10-34-16"/>
+        <path fill="#6e984b" d="M25 25q9-6 21-4-1 9-9 15-5-8-12-11"/>
+        <path d="M9 25q14 3 20 13" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>Morning Move
+    </a>
+    <nav aria-label="Work areas" id="nav"></nav>
+    <div class="row utilities">
+      <span id="saved" title="Replies and approvals are saved in this browser"></span>
+      <button data-action="help" class="icon-btn bare" aria-label="How to use Morning Move" title="How to use Morning Move" data-icon="help"></button>
+      <button data-action="menu" class="icon-btn" aria-label="More options" title="More options" data-icon="more"></button>
     </div>
-    <div class="paper" id="sheet"></div>
-  </section>
-</main>
+  </div>
+</header>
+<div id="storage-warning" hidden role="alert">This browser can't save changes. Keep this tab open and download your decisions before closing.</div>
+<div class="hero" id="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <div class="row" id="date"></div>
+      <h1>Good morning</h1>
+      <div id="briefing"></div>
+    </div>
+    <div class="landscape" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 152" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="mm-haze">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".22" stop-color="white"/>
+      <stop offset=".83" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="mm-fade"><path fill="url(#mm-haze)" d="M0 0h620v152H0z"/></mask>
+    <g id="mm-tree">
+      <path fill="currentColor" d="M0 0c-17 1-9-38-1-38S15-1 0 0Z"/>
+      <path fill="none" stroke="#598675" stroke-width="1.7" stroke-linecap="round" d="M0 6v-30m0 11-5-6M0-8l5-6"/>
+    </g>
+    <g id="mm-leaf">
+      <path fill="currentColor" d="M0 0C-2-11-19-13-16-25q-10-8-4-17c-9-19 3-24 8-23 2-12 20-14 22 1 10-6 18 4 12 14 9 7 2 18-2 20 3 13-15 18-20 30Z"/>
+      <path fill="none" stroke="#deeb8e" stroke-width="2" stroke-linecap="round" stroke-opacity=".68" d="M0-2Q5-28-2-60m4 30-13-13M1-44l10-13M1-19l12-13"/>
+    </g>
+    <g id="mm-root">
+      <path fill="#37884f" d="M0 4C-26-9-18-21-13-16l8 9C-18-37 3-37-1-8 6-39 21-21 6-6 28-23 26-6 0 4Z"/>
+      <path fill="#ff9626" d="M-13 11C-15-3 14-5 14 11Q13 33 1 67C-3 72-11 34-13 11Z"/>
+      <path fill="#e76a1a" d="M1 67q9-47 5-57-2-6-11-7 19-5 19 8Q13 33 1 67Z"/>
+      <path stroke="#ffc34e" stroke-linecap="round" stroke-width="3" fill="none" d="M-8 12q1-5 6-5m-5 12h6m-1 17h5"/>
+      <path stroke="#cc591c" stroke-linecap="round" stroke-width="2" d="M4 24h7m-18 5h4M0 46h4"/>
+    </g>
+    <g id="mm-tomato">
+      <path fill="#eb4928" d="M0-14c-23-11-31 24-10 30C23 27 27-23 0-14Z"/>
+      <path fill="#c2381b" d="M12-12C24 5-1 26-17 12 4 33 32-1 12-12Z"/>
+      <path fill="none" stroke="#ff9162" stroke-linecap="round" stroke-width="3" d="M-13-3q1-4 4-5"/>
+      <path fill="#185c40" d="M-1-14q-7-6-15 0l11 1-6 7 11-5 8 5-4-8 10-1-12-2 2-7-4 1Z"/>
+    </g>
+  </defs>
 
+  <g mask="url(#mm-fade)">
+    <!-- Sunrise and the far ridge -->
+    <circle cx="175" cy="71" r="38" fill="#ffda77"/>
+    <path fill="none" stroke="#f6c45f" stroke-width="2.8" stroke-linecap="round"
+      d="M175 24V13m-16 13-3-8m-11 17-8-9m-3 20-10-5m5 19-8-1m73-31 4-10m10 18 9-10"/>
+    <path fill="#fffefa" d="M37 62q2-7 15-7c2-19 28-21 35-6q12-8 20 5 14 0 16 8Zm195-30q1-5 9-5c3-9 16-13 22-4q11-4 14 4 8 0 10 5Zm276 26q1-6 13-7c0-15 21-24 30-9q12-6 20 8 18-1 19 8Z"/>
+    <path fill="none" stroke="#568b77" stroke-width="2.2" stroke-linecap="round" d="M236 15q6-1 9 5 2-6 8-7m-38-1q5-1 8 3 0-4 5-6M519 22q7-1 10 6 1-6 8-8"/>
+    <path fill="#c7dec6" d="M0 91Q55 50 116 70C194 106 211 37 279 58Q385 80 458 65T620 69V152H0Z"/>
+    <path fill="#accfb1" d="M0 100Q63 52 152 81C260 112 247 62 314 68S448 98 524 71Q577 51 620 77V152H0Z"/>
+    <g color="#90bba0">
+      <use href="#mm-tree" transform="translate(210 88) scale(.66)"/>
+      <use href="#mm-tree" transform="translate(297 76) scale(1.25)"/>
+      <use href="#mm-tree" transform="translate(315 78) scale(.87)"/>
+      <use href="#mm-tree" transform="translate(561 87) scale(.9)"/>
+      <use href="#mm-tree" transform="translate(573 85) scale(.58)"/>
+    </g>
+    <!-- Silo and barn -->
+    <path fill="#a3c6b3" d="M221 83V53a9 9 0 0 1 18 0v30Z"/>
+    <path fill="#d3e3c7" d="M222 53h9v28h-9z"/>
+    <path fill="#699f8d" d="M219 54a11 11 0 0 1 22 0zm37 4h27v24h-27z"/>
+    <path fill="#8fbaa3" d="m229 67 15-16 17 16v17h-32z"/>
+    <path fill="#5b8e7b" d="m226 69 5-12 13-8h26l12 8 5 12h-26l-5-11-12-7-11 7-5 11Z"/>
+    <path fill="#527f70" d="M269 72h7v6h-7zM237 70h16v14h-16zm5-12h5v6h-5z"/>
+    <path fill="none" stroke="#edf4d9" stroke-width="1.5" d="m227 69 5-11 12-8 13 8 5 11m-25 15V70h16v14m-16-14 16 14m0-14-16 14"/>
+    <path fill="#cbdc91" d="M0 125Q194 65 336 83T620 84V152H0Z"/>
+    <path fill="#92bb70" d="M245 83q-69 2-141 38l-40 6q100-44 181-44Zm9 1q-34 4-111 47l18 1q53-35 93-48Zm7 1-48 52 18-2Z"/>
+    <path fill="#f6e5a0" d="M245 83q-69 22 16 21c59-1-20 37-96 48h51c90-22 108-54 48-53-39 1-53-2-19-16Z"/>
+    <path fill="#94bd8b" d="M0 93Q103 71 237 121L166 152H0Zm620-5q-90-12-184 42v22h184Z"/>
+    <g color="#639e81">
+      <use href="#mm-tree" transform="translate(102 99) scale(.84)"/>
+      <use href="#mm-tree" transform="translate(121 104) scale(1.27)"/>
+      <use href="#mm-tree" transform="translate(140 105) scale(.9)"/>
+      <use href="#mm-tree" transform="translate(536 94) scale(1.3)"/>
+      <use href="#mm-tree" transform="translate(554 90) scale(.85)"/>
+    </g>
+    <path fill="#72a983" d="M0 103Q105 79 223 128l-28 10q-71-39-195-35Zm0 13q98-13 174 27l-15 9Q93 118 0 116Zm620-19q-37-4-120 32l19 2q64-30 101-34Z"/>
+    <path fill="#87b57b" d="M0 147Q103 113 186 139C291 170 403 73 620 112v40H0Z"/>
+    <path fill="#a8c873" d="M147 152c112-39 317-42 473-20v20Z"/>
+    <ellipse fill="#609650" cx="407" cy="141" rx="153" ry="10"/>
+  </g>
+  <!-- Leafy greens, carrots and tomatoes -->
+  <path fill="#915224" d="m306 81 40-16 170 2-40 22z"/>
+  <use href="#mm-leaf" color="#175e42" transform="translate(351 89) rotate(-58) scale(.81)"/>
+  <use href="#mm-leaf" color="#2d8750" transform="translate(353 86) rotate(-24) scale(1.06)"/>
+  <use href="#mm-leaf" color="#166441" transform="translate(364 82) rotate(12)"/>
+  <use href="#mm-leaf" color="#196440" transform="translate(445 87) rotate(47) scale(1.22)"/>
+  <use href="#mm-leaf" color="#509745" transform="translate(449 88) rotate(72) scale(1.02)"/>
+  <use href="#mm-root" transform="translate(440 39) rotate(38) scale(.98)"/>
+  <use href="#mm-root" transform="translate(402 37) rotate(24) scale(1.04)"/>
+  <use href="#mm-leaf" color="#83ba3f" transform="translate(360 94) rotate(-40) scale(.81)"/>
+  <use href="#mm-leaf" color="#429b45" transform="translate(357 92) rotate(9) scale(.8)"/>
+  <use href="#mm-tomato" transform="translate(471 62) rotate(14) scale(1.18)"/>
+  <use href="#mm-tomato" transform="translate(435 75) rotate(-15) scale(1.27)"/>
+  <!-- Slatted crate -->
+  <path fill="#8f4a21" d="m308 82 166 4 40-18-6 59-36 18-155-6Z"/>
+  <path fill="#c47832" d="m475 86 41-19-2 18-40 18zm-1 21 39-18-2 17-37 18zm-1 21 37-18-2 17-36 18z"/>
+  <path fill="#edaa51" d="m306 80 170 5-1 18-167-5zm4 22 165 5-1 17-162-5zm4 21 160 5-1 17-157-6z"/>
+  <path stroke="#ffd27b" stroke-width="2" d="m307 81 168 5m-164 17 163 5m-159 16 158 5"/>
+  <path fill="#78451f" d="m374 88 36 1a3.5 3.5 0 0 1 0 7l-36-1a3.5 3.5 0 0 1 0-7Z"/>
+  <path fill="none" stroke="#db8b39" stroke-width="2" stroke-linecap="round" d="m341 89 15 1m66 6h21m-105 14q25-3 37 1m-23 3 9 1m41-2q25-4 43 1m-19 3 11 1m-93 13 25 1m32 4 18 1m-30-2h3"/>
+  <path fill="none" stroke="#aa582a" stroke-width="1.8" stroke-linecap="round" d="m483 91 11-5m-8 23 18-9"/>
+  <path fill="#f7be66" d="m317 79 16 1 5 61-16-1zm135 4 16 1-3 62h-16Z"/>
+  <path fill="none" stroke="#965223" stroke-linecap="round" stroke-width="4" d="M326 88h.1m3 44h.1M460 92h.1m-2 46h.1"/>
+  <!-- Loose produce at the base -->
+  <path fill="#237044" d="M294 143q-45-2-45-30 16 0 30 16-16-29 0-39 13 17 9 38 2-16 18-17Z"/>
+  <path fill="none" stroke="#83b65a" stroke-width="2" d="m284 133-4-30m1 37-23-20"/>
+  <use href="#mm-tomato" transform="translate(300 126) rotate(-15) scale(1.12)"/>
+  <path fill="#387f47" d="M509 143q-16-19 13-46 9 18-2 33 21-20 40-13-11 28-51 26Z"/>
+  <path stroke="#a1c962" stroke-width="2" d="m516 139 31-17m-35 17 8-30"/>
+  <path fill="#fac037" d="M498 114c7-7 22-4 21 10 0 13-9 25-17 20q-8 7-15 0c-12 3-19-36 2-30Z"/>
+  <path fill="#ed8b1d" d="M506 112c16-2 15 34-4 32q-9 7-15 0c-6 1-9-7-10-15 6 17 20 11 22-9q4 14-2 23 15-8 9-31Z"/>
+  <path fill="#277248" d="M487 118q3-4 6-4-3-10 3-13l3 3q-3 6-1 9l7 4q-7-1-10 4-3-5-8-3Z"/>
+  <path fill="none" stroke="#ffef9e" stroke-linecap="round" stroke-width="3" d="M482 127q-1-6 3-7m6 6-1 5"/>
+  <path stroke-width="2" stroke="#669f51" stroke-linecap="round" d="m232 132-2-4m7 4 2-6m-9 17h15m-41 3h7m339-5h14m-28 6h6"/>
+</svg></div>
+  </div>
+</div>
+<main class="wrap space-above" id="main">
+  <section id="offers" class="desk">
+    <aside class="panel queue" aria-label="Offer queue">
+      <div class="queue-head">
+        <div class="between">
+          <h2>Offer queue <span class="count" id="total"></span></h2>
+          <label class="filter">
+            <select id="filter" aria-label="Filter offers">
+              <option value="all">All offers</option><option value="pending">Needs reply</option>
+              <option value="accepted">To approve</option><option value="approved">Approved</option>
+              <option value="passed">Passed</option><option value="extra">Extra trip</option>
+            </select>
+            <span data-icon="down"></span>
+          </label>
+        </div>
+        <label class="search"><span data-icon="search"></span><input type="search" id="search" aria-label="Find an item, partner, pallet or rack" placeholder="Find food, partner or pallet"></label>
+      </div>
+      <div class="entries" id="entries"></div>
+    </aside>
+    <article class="panel detail" id="detail" aria-label="Selected offer"></article>
+  </section>
+  <section id="other" hidden></section>
+</main>
+<section id="print-area" class="wrap panel sheet-preview" hidden>
+  <div id="sheet"><!--WAREHOUSE--></div>
+</section>
+<footer class="wrap between"><div>Sample data · Staff review all offers. Nothing is sent automatically.</div>
+  <button class="link" data-action="summary">Morning summary <span data-icon="right"></span></button>
+</footer>
+<dialog id="modal" aria-labelledby="dialog-title"></dialog>
+<div id="toast" role="status"></div>
+<noscript>This page needs JavaScript to record replies. Open the morning report or use decisions.csv if JavaScript is unavailable.</noscript>
 <script>
 const DATA = /*DATA*/null;
-// The key includes a fingerprint of the offers, so decisions saved for one plan are never
-// applied to a different one.
-const KEY = "morning-move-" + DATA.iso + "-" + DATA.fingerprint;
-let decisions = {};
-try { decisions = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const dec = id => decisions[id] || (decisions[id] = {reply: "", approved: false});
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(decisions)); } catch (e) {} };
-const MARK = {ok: "✓", warn: "!", unknown: "?"};
-const ZONES = {0: "Dock", 1: "Cooler", 2: "Dry racks", 3: "Freezer", 9: "Other"};
-const zoneOf = loc => loc.toUpperCase().startsWith("DOCK") ? 0 : ({C: 1, D: 2, F: 3}[loc[0].toUpperCase()] ?? 9);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
+const paths = {
+  right:"M9 6l6 6-6 6", left:"M15 6l-6 6 6 6", down:"M6 9l6 6 6-6",
+  arrow:"M4 12h16m-6-6 6 6-6 6", back:"M20 12H4m6-6-6 6 6 6", close:"M6 6l12 12M6 18 18 6",
+  check:"M5 12l4 4L19 6", tick:"M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9ZM8 12l3 3 5-6",
+  partial:"M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9Zm-9-9v18M8 4v16m-3-3V7",
+  box:"M12 2l9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7m4.5-2.5 9 5",
+  calendar:"M7 3v4m10-4v4M3 10h18M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Z",
+  tray:"M3 14 6 5h12l3 9v5H3v-5h5l2 2h4l2-2h5",
+  inspect:"M9 5H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7a2 2 0 0 0-2-2h-3M9 3h6v4H9ZM8 14l3 3 5-6",
+  print:"M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6Zm11-3h1",
+  help:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2m0 3h.01",
+  info:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.25",
+  more:"M5 12h.3m6.7 0h.3m6.7 0h.3", search:"M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2 5.5 5 5",
+  mail:"M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Zm-2 2 10 7L22 7",
+  time:"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2",
+  warn:"M11 4q1-2 2 0l9 15q1 1-2 1H4q-3 0-2-1L11 4Zm1 5v5m0 3h.01",
+  download:"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+  copy:"M9 9h12v12H9zM5 15H3V3h12v2", reset:"M4 5v6h6M4 11a8 8 0 1 1 1 6",
+  list:"M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1",
+  truck:"M3 16V5h12v11H9m-4 0H3m12-8h4l3 5v3h-2m-4 0h-1m-6 1a2 2 0 1 0-4 0 2 2 0 1 0 4 0Zm11 0a2 2 0 1 0-4 0 2 2 0 1 0 4 0Z",
+  cart:"M3 4h2l3 12h11l3-9H6M8 20h1m9 0h1",
+  chat:"M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8M8 13h5",
+  fork:"M12 21V11M5 3v6q0 3 3 3h8q3 0 3-3V3M2 6l3-3 3 3m8 0 3-3 3 3"
+};
+const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}" ${name==="more" ? 'stroke-width="3.5"' : ""}/></svg>`;
+document.querySelectorAll("[data-icon]").forEach(el => el.innerHTML=icon(el.dataset.icon));
 
-// Same rules as apply_decisions() in morning_move.py.
-function state(pallet, offer) {
-  const d = dec(offer.id), r = (d.reply || "").trim().toUpperCase();
-  if (r === "") return {s: "pending", n: 0};
-  if (r === "PASS") return {s: "passed", n: 0};
-  const m = r.match(/^YES(?:\s+(\d+))?$/);
-  if (!m) return {s: "pending", n: 0, err: "Reply must be yes, yes with a number, or pass"};
-  const n = m[1] ? parseInt(m[1], 10) : offer.cases;
-  if (n > offer.cases) return {s: "pending", n: 0, err: "More than the " + offer.cases + " cases offered"};
-  if (n === 0) return {s: "passed", n: 0};
-  if (n < offer.cases && !pallet.canSplit) return {s: "pending", n: 0, err: "This pallet cannot be split: all or pass"};
-  return {s: d.approved ? "approved" : "accepted", n};
+// Small, self-contained illustrations make it possible to scan a queue by food type.
+const food = [
+  [/produce|veg/i,"#e1efde",`<path fill="#386f42" d="M27 34Q11 31 11 18 4 6 17 8q7-9 11 5 9 1 4 13m6 9Q26 13 43 11q12-13 13 1 10 3-4 17"/>
+  <path d="M14 12q8 0 14 14m24-14L39 30" fill="none" stroke="#90ba69" stroke-width="3"/>
+  <circle fill="#d44831" cx="15" cy="30" r="11"/><path d="m9 22 5-2 4-5 1 6 5 1-6 2-4 4-1-5" fill="#30724c"/>
+  <path fill="#f49328" d="M31 39Q11 16 28 14q10 1 12 26"/>
+  <circle fill="#77ae39" cx="46" cy="31" r="12"/><path fill="#a5cb59" d="M34 33q3-11 13-8l-5 14Z"/>
+  <path fill="#ae632b" d="M6 30h52l-4 26H11Z"/><path fill="#eaad55" d="M4 29h56v8H4Zm4 11h48v6H8Zm2 9h44v7H10Z"/>
+  <path fill="#c67e34" d="M10 29h5v27h-5Zm39 0h5v27h-5Z"/>`],
+  [/salad mix|cabbage/i,"#e7f1d7",`<path fill="#337941" d="M32 56Q8 51 8 38-2 28 11 22q-2-14 12-10Q35-3 43 14q17-4 14 12 12 11-6 17Q44 59 32 56"/>
+  <path fill="#75af44" d="M30 54Q8 21 26 21q11-11 15 5 13 1-5 28"/><path fill="#92bd4a" d="M32 56Q5 49 5 28q21 6 27 28"/><path fill="#539934" d="M32 56Q55 54 60 25 39 30 32 56"/>
+  <path d="M31 57 29 28m2 27L13 37m21 17 17-17" fill="none" stroke="#d4e7a4" stroke-width="3" stroke-linecap="round"/>`],
+  [/milk|yogurt/i,"#e6f0fa",`<path d="M16 18 26 7h18l5 12v35L35 58l-19-4Z" fill="#f7fbfe" stroke="#80a6bc" stroke-width="1.7"/>
+  <path fill="#83bce7" d="M16 18 26 7h18L35 21Z"/><path fill="#3478ae" d="M25 4h20v5H25zM16 27l19 3 14-4v21l-14 4-19-4Z"/><path fill="#549ed6" d="m16 27 19 3v21l-19-4Z"/><path fill="#fff" d="M26 33q-9 9 0 12 9-1 0-12"/><path fill="#b3d2e4" d="m35 21 14-3v8l-14 4Zm0 30 14-4v7l-14 4Z"/>`],
+  [/bread|pastry/i,"#faedd7",`<g transform="rotate(-30 32 32)"><path fill="#bb6729" d="M4 37C2 11 61 4 60 36 59 48 8 54 4 37"/><path fill="#eca74a" d="M4 35C2 13 57 4 60 33 49 40 5 47 4 35"/><path d="M15 20q8 1 9 11m1-16q9 2 10 12m1-12q6 2 9 8" fill="none" stroke="#ffe1a0" stroke-width="5" stroke-linecap="round"/></g>`],
+  [/deli|sandwich|meal/i,"#fae8d9",`<path d="M5 26 25 8q4-4 8-2l26 13-19 19Z" fill="#ffd182"/><path fill="#df8830" d="M5 26 40 36l19-17v7L40 44 5 33Z"/><path fill="#5b9a42" d="M5 33 40 44l19-18q6 8-2 10l-15 15L5 40q-9-5 0-7Z"/><path d="M5 39 40 49l19-16v6L40 56 5 46" fill="#d95335"/><path fill="#e9a144" d="m5 45 35 10 19-17v6L40 60 5 51Z"/>`],
+  [/cheese/i,"#fff2d3",`<path fill="#dea03d" d="m6 31 31-17 21 14v20l-52 6Z"/><path fill="#ffdf78" d="M6 31 38 12q14 1 20 16Z"/><path fill="#ffc958" d="m6 31 51-3v19L6 54Z"/><path fill="#e09632" d="M16 41a5 5 0 1 0 .1 0M32 34a6 6 0 1 0 .1 0m14-2a4 4 0 1 0 .1 0"/>`],
+  [/berries/i,"#f6e7ef",`<g fill="#9d3258"><circle cx="21" cy="32" r="14"/><circle cx="39" cy="28" r="15"/><circle cx="31" cy="45" r="13"/></g><path fill="#418650" d="M30 24Q11 20 15 6q19 0 15 18Q37 4 51 8q-1 17-21 16"/><g fill="#dc6f8b"><circle cx="15" cy="30" r="4"/><circle cx="37" cy="27" r="5"/><circle cx="27" cy="42" r="4"/></g>`],
+  [/banana/i,"#fcf4cf",`<path fill="#e6a521" d="M10 16Q17 59 54 23q6 21-24 29Q6 56 8 15"/><path d="M6 36Q40 41 45 9l6 2Q52 61 6 39" fill="#ffd860"/><path fill="#694f2a" d="m43 10 2-6 8 3-2 6ZM4 34l5 2-2 5-4-2"/>`],
+  [/.*/,"#e5efe9",`<path fill="#bb874b" d="M5 20 32 8l27 12v26L32 58 5 46Z"/><path fill="#f1c985" d="M5 20 32 8l27 12-27 13Z"/><path fill="#d8a362" d="M5 20v26l27 12V33Z"/><path fill="#f7dfae" d="m14 16 8-4 27 13v10l-7 3V28Z"/>`]
+];
+function thumb(item) {
+  const [,tint,shapes] = food.find(([pattern])=>pattern.test(item));
+  return `<span class="thumb" aria-hidden="true" style="--tint:${tint}"><svg viewBox="0 0 64 64">${shapes}</svg></span>`;
+}
+const itemName = s => s.toLowerCase().replace(/^(.*) asst$/,"assorted $1").replace(/\basst\b/g,"assorted")
+  .replace(/\bfrz\b/g,"frozen").replace(/\btefap\b/g,"TEFAP").replace(/\brte\b/g,"ready to eat")
+  .replace("salad mix bagged","bagged salad mix").replace("milk 1/2 gal","milk, half gallon")
+  .replace(/^./,c=>c.toUpperCase());
+const title = p => esc(itemName(p.item));
+const number = n => n.toLocaleString("en-US");
+const count = (n,noun="case") => `${number(n)} ${noun}${n===1?"":"s"}`;
+const time = s => esc(s).replace(/\b(\d\d):(\d\d)\b/g,(_,h,m)=>`${+h%12||12}:${m} ${+h<12?"AM":"PM"}`);
+const btn = (act,text,ic="",cls="btn",args="") => `<button class="${cls}" data-action="${act}" ${args}>${ic?icon(ic):""}${text}</button>`;
+const buttonIcon = (act,ic,text,args="") => btn(act,"",ic,"icon-btn",`aria-label="${text}" title="${text}" ${args}`);
+const goTo = (href,txt) => `<a class="link" href="#${href}">${txt} ${icon("arrow")}</a>`;
+const empty = (message,action="") => `<div class="empty">${icon("tray")}<p>${message}</p>${action}</div>`;
+const labels = {pending:"Needs reply", accepted:"Needs approval", approved:"Approved", passed:"Passed"};
+const tag = state => `<span class="tag ${state}"><i></i>${labels[state]}</span>`;
+const conf = text => `<span class="tag ${{"Staff-confirmed mapping":"confirmed","Proposed mapping":"proposed"}[text]||"estimate"}">${esc(text)}</span>`;
+
+// Keep the original per-plan storage key and CSV contract. Only replies and approvals persist.
+const KEY = "morning-move-" + DATA.iso + "-" + DATA.fingerprint;
+const summary = DATA.summary;
+const checks = [...DATA.checkFirst, ...DATA.labelNeeded];
+const urgent = checks.filter(p=>p.promised);
+const offers = DATA.pallets.flatMap(p=>p.offers.map(o=>({p,o})));
+const drafts = new Map(DATA.drafts.map(d=>[d.partner,d]));
+const byId = new Map(offers.map((x,i)=>[x.o.id,i]));
+let decisions = {}, current = 0, reading = false, partial = false, queueY = 0;
+let snapshot, page, noticeTimer;
+const phone = matchMedia("(max-width:800px)");
+const modal = $("modal");
+function storageStatus(ok) {
+  $("storage-warning").hidden=ok;
+  $("saved").innerHTML=ok?icon("tick")+"Saved locally":"";
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY)||"{}");
+  if (saved && typeof saved==="object") decisions=saved;
+  storageStatus(true);
+} catch { storageStatus(false); }
+
+function state({p,o}) {
+  const d=decisions[o.id]||{};
+  const reply=String(d.reply||"").trim().toUpperCase();
+  const match=reply.match(/^YES(?:\s+(\d+))?$/);
+  const n=match ? Number(match[1]??o.cases) : 0;
+  if(reply==="PASS" || (match && n===0)) return {s:"passed",n:0};
+  if(!match || n>o.cases || (n<o.cases&&!p.canSplit)) return {s:"pending",n:0,invalid:!!reply};
+  return {s:d.approved===true?"approved":"accepted",n};
 }
 
-function setReply(id, reply) { const d = dec(id); d.reply = reply; if (!/^YES/.test(reply)) d.approved = false; save(); render(); }
-function setQty(id, value) { const n = parseInt(value, 10); setReply(id, Number.isFinite(n) ? "YES " + n : ""); }
-function setApproved(id, on) { dec(id).approved = on; save(); render(); }
-function resetAll() { if (confirm("Clear every reply and approval for this morning?")) { decisions = {}; save(); render(); } }
-function go(id) { const el = $(id); if (el) { if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({block: "start"}); } }
-
-function table(head, rows) {
-  if (!rows.length) return "<p style='padding:10px 12px;margin:0'>None today.</p>";
-  return "<table><tr>" + head.map(h => "<th" + (h.num ? " class='num'" : "") + ">" + esc(h.t || h) + "</th>").join("") + "</tr>" +
-    rows.map(r => "<tr>" + r.map((c, i) => "<td" + (head[i].num ? " class='num'" : "") + ">" + (c && c.html !== undefined ? c.html : esc(c)) + "</td>").join("") + "</tr>").join("") + "</table>";
+function tally() {
+  const pallets=new Map(DATA.pallets.map(p=>[p.id,{p,free:p.balance,pending:0,accepted:0,approved:0,why:[]}]));
+  const totals={pending:0,accepted:0,approved:0,free:0}, groups={pending:[],accepted:[],approved:[],passed:[]};
+  offers.forEach((entry,i)=>{
+    const {o,p}=entry, {s,n}=state(entry), balance=pallets.get(p.id);
+    groups[s].push(i);
+    if(s!=="passed"){
+      const held=s==="pending"?o.cases:n;
+      balance.free-=held;
+      balance[s]+=held;
+      totals[s]+=held;
+    }
+    if(s==="passed") balance.why.push(`${o.partner} passed`);
+    if(n && n<o.cases) balance.why.push(`${o.partner} accepted ${n} of ${o.cases}`);
+  });
+  const homes=[...pallets.values()].filter(x=>x.free>0);
+  totals.free=homes.reduce((sum,x)=>sum+x.free,0);
+  return {groups,totals,pallets,homes};
 }
-const badge = conf => conf ? "<span class='badge " + ({"Staff-confirmed mapping": "confirmed", "Proposed mapping": "proposed", "Export estimate": "estimate"}[conf] || "") + "'>" + esc(conf) + "</span>" : "";
-const how = c => "<details class='how'><summary>How was this calculated?</summary><table>" +
-  [["Printed date", c.printed], ["Store pickup or donation date", c.pickup], ["Guide rule applied", c.rule], ["Calculated last good day", c.result], ["Rule mapping", c.mapping], ["Final decision", "Staff"]]
-    .map(r => "<tr><td>" + r[0] + "</td><td><b>" + esc(r[1]) + "</b></td></tr>").join("") + "</table></details>";
-const whyList = why => "<ul class='why'>" + why.map(w => "<li class='" + w.mark + "'><span class='mk' aria-hidden='true'>" + MARK[w.mark] + "</span><span>" + esc(w.text) + "</span></li>").join("") + "</ul>";
-const LABEL = {pending: "Suggested: no reply recorded", accepted: "Partner said yes: needs staff approval", approved: "Approved: on the pull sheet", passed: "Passed: cases released"};
-
-function sheetHtml(pulls) {
-  const now = new Date().toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
-  const cases = pulls.reduce((a, x) => a + x.n, 0);
-  let h = "<div class='ps'><h1>Warehouse pull sheet: " + esc(DATA.today) + "</h1><p class='sub'>Printed " + esc(now) + ". " + pulls.length + " approved lines, " + cases + " cases. Every line below was accepted by the partner and approved by a staff member.</p>";
-  if (pulls.length) {
-    h += "<table><tr><th>Done</th><th>Location</th><th>Cases</th><th>Item</th><th>Pallet</th><th>For partner</th><th>Goes out with</th><th>Initials</th><th>Notes</th></tr>";
-    let zone = null;
-    pulls.forEach(x => {
-      const z = zoneOf(x.p.loc);
-      if (z !== zone) { zone = z; h += "<tr class='zone'><td colspan='9'>" + ZONES[z] + "</td></tr>"; }
-      h += "<tr><td><span class='tick'></span></td><td class='loc'>" + esc(x.p.loc) + "</td><td class='qty'>" + x.n + "</td><td>" + esc(x.p.item) + "</td><td>" + esc(x.p.id) + "</td><td><b>" + esc(x.o.partner) + "</b></td><td class='out'>" + esc(x.o.short) + "</td><td class='ini'></td><td class='note'></td></tr>";
-    });
-    h += "</table>";
-  } else h += "<p><b>No approved pulls yet.</b> Nothing moves for a same-day offer until staff approve it.</p>";
-  h += "<div class='hold'><h2>Do not load until checked</h2><p>Past the date on record, with cases already on open orders. A staff member checks each one and initials before it is loaded.</p>";
-  const labels = DATA.labelLine.length ? "<p style='margin-top:8px'><b>Frozen, no label date on record, cases on open orders.</b> Frozen food with no label cannot be passed out. Confirm a label is on the product before loading: " + DATA.labelLine.map(r => "<b>" + esc(r.loc) + "</b> " + esc(r.item) + " (" + r.cases + ")").join(", ") + ".</p>" : "";
-  if (DATA.holds.length) {
-    h += "<table><tr><th>Checked</th><th>Location</th><th>Cases on orders</th><th>Item</th><th>Pallet</th><th>Date on record</th><th>Staff initials</th></tr>";
-    DATA.holds.forEach(r => { h += "<tr><td><span class='tick'></span></td><td class='loc'>" + esc(r.loc) + "</td><td class='qty'>" + r.cases + "</td><td>" + esc(r.item) + "</td><td>" + esc(r.pallet) + "</td><td>" + esc(r.basis) + "</td><td class='ini'></td></tr>"; });
-    h += "</table>";
-  } else h += "<p>None today.</p>";
-  return h + labels + "</div><p class='lines'>Exceptions or changes: <span></span></p></div>";
+function notice(text) {
+  clearTimeout(noticeTimer);
+  $("toast").textContent=text;
+  noticeTimer=setTimeout(()=>$("toast").textContent="",3000);
 }
-
-function render() {
-  let nOpen = 0, nWait = 0, cFree = 0, cReserved = 0, cWaiting = 0, cApproved = 0;
-  const pulls = [], waiting = [], homes = [];
-  $("cards").innerHTML = DATA.pallets.map((p, pi) => {
-    let pending = 0, waitingCases = 0, approvedCases = 0;
-    const why = [];
-    const blocks = p.offers.map((o, oi) => {
-      const st = state(p, o), d = dec(o.id);
-      if (st.s === "pending") { pending += o.cases; nOpen++; }
-      if (st.s === "accepted") { waitingCases += st.n; nWait++; waiting.push({p, o, n: st.n}); }
-      if (st.s === "approved") { approvedCases += st.n; pulls.push({p, o, n: st.n}); }
-      if (st.s === "passed") why.push(o.partner + " passed");
-      if ((st.s === "accepted" || st.s === "approved") && st.n < o.cases) why.push(o.partner + " took " + st.n + " of " + o.cases);
-      const reply = d.reply.toUpperCase(), yesAll = reply === "YES" || reply === "YES " + o.cases;
-      const qty = st.n && !yesAll ? st.n : "";
-      const left = o.cases - st.n;
-      const partial = (st.s === "accepted" || st.s === "approved") && left > 0
-        ? "<div class='msg'>" + st.n + " cases accepted. " + left + " cases are free for another partner. <button class='link' onclick=\"go('alts-" + pi + "')\">Review next partner</button></div>" : "";
-      return "<div class='offer" + (oi ? " alt" : "") + "'><div>" +
-        "<div class='role'>" + (oi ? "Also suggested" : "Recommended first call") + "</div>" +
-        "<div class='who'>" + esc(o.partner) + (o.extra ? "<span class='tag'>Additional trip required</span>" : "") + "</div>" +
-        "<div class='amt'>Suggested offer: <b>" + o.cases + " cases</b>, about " + o.lbs + " lb</div>" +
-        whyList(o.why) + "<p class='caution'>" + esc(o.caution) + "</p></div>" +
-        "<div class='act'><span class='status s-" + st.s + "'>" + LABEL[st.s] + (st.n ? " (" + st.n + " cases)" : "") + "</span>" +
-        "<div class='reply' role='group' aria-label='What " + esc(o.partner) + " said'>" +
-          "<button class='" + (yesAll ? "on" : "") + "' onclick=\"setReply('" + o.id + "','YES')\">Accept all " + o.cases + "</button>" +
-          (p.canSplit ? "<label>Accept some <input type='number' min='1' max='" + o.cases + "' value='" + qty + "' onchange=\"setQty('" + o.id + "',this.value)\"></label>" : "") +
-          "<button class='" + (st.s === "passed" ? "on" : "") + "' onclick=\"setReply('" + o.id + "','PASS')\">Pass</button>" +
-          (d.reply ? "<button onclick=\"setReply('" + o.id + "','')\">Clear</button>" : "") + "</div>" +
-        (st.err ? "<span class='status s-passed'>" + esc(st.err) + "</span>" : "") + partial +
-        "<label class='ok'><input type='checkbox' " + (d.approved ? "checked " : "") + (st.s === "accepted" || st.s === "approved" ? "" : "disabled ") +
-          "onchange=\"setApproved('" + o.id + "',this.checked)\">Staff approve for the pull sheet</label>" +
-        "<button class='link' onclick=\"go('draft-" + esc(o.partner) + "')\">Review draft for " + esc(o.partner) + "</button></div></div>";
-    }).join("");
-    const free = p.balance - pending - waitingCases - approvedCases;
-    cFree += free; cReserved += pending; cWaiting += waitingCases; cApproved += approvedCases;
-    if (p.unmatched > 0) why.push("no further partner fit in the first round");
-    if (free > 0) homes.push({p, pi, free, pending, waitingCases, approvedCases, why});
-    const alts = p.backups.length ? "<details class='alts' id='alts-" + pi + "'><summary>Other partners to try (" + p.backups.length + "), nothing reserved</summary>" +
-      p.backups.map(b => "<div style='margin-top:8px'><b>" + esc(b.partner) + "</b>" + (b.extra ? "<span class='tag'>Additional trip required</span>" : "") + whyList(b.why) + "</div>").join("") + "</details>"
-      : "<details class='alts' id='alts-" + pi + "'><summary>No other partner on the list</summary><p>Ask Programs about the mobile market, or review surplus options.</p></details>";
-    return "<div class='card' id='p-" + pi + "'><div class='top'><span class='when" + (p.lastIso === DATA.iso ? " today" : "") + "'>Last distribution: " + esc(p.lastDist || "none in time") + "</span>" +
-      "<span class='pid'>" + esc(p.item) + "</span><span>" + esc(p.id) + "</span>" +
-      "<span class='meta'>Rack " + esc(p.loc) + " · " + esc(p.storage) + " · " + (p.canSplit ? "can be split" : "whole pallet only") + "</span></div>" +
-      "<div class='counts'><b>" + p.onHand + "</b> cases on hand · <b>" + p.promised + "</b> promised to orders · <b>" + p.balance + "</b> available</div>" +
-      "<div class='basis'>Last good day <b>" + esc(p.deadline) + "</b> " + badge(p.conf) + " " + how(p.calc) + p.flags.map(f => "<br><span class='flag'>" + esc(f) + "</span>").join("") + "</div>" +
-      (blocks || "<div class='offer'><div>No partner fits yet.</div></div>") + alts +
-      "<div class='foot'>Free for a new offer: <b>" + free + "</b> · reserved in open offers: <b>" + pending + "</b> · accepted, awaiting approval: <b>" + waitingCases + "</b> · approved: <b>" + approvedCases + "</b></div></div>";
-  }).join("");
-
-  $("n-open").textContent = nOpen; $("n-wait").textContent = nWait; $("n-appr").textContent = cApproved;
-  $("t-open").textContent = nOpen; $("t-appr").textContent = cApproved;
-  $("splitline").innerHTML = [[cFree, "free for a new offer"], [cReserved, "reserved in open offers"], [cWaiting, "accepted, awaiting approval"], [cApproved, "approved to pull"]]
-    .map(x => "<div><b>" + x[0] + "</b>" + x[1] + "</div>").join("");
-  $("homelist").innerHTML = homes.length ? table(["Item", "Pallet", "Rack", {t: "Free", num: 1}, {t: "Reserved", num: 1}, {t: "Awaiting approval", num: 1}, "Why unresolved", "Suggested next step"],
-    homes.map(h => [h.p.item, h.p.id, h.p.loc, h.free, h.pending, h.waitingCases, h.why.join("; ") || "not offered yet",
-      {html: h.p.backups.length ? "<button class='link' onclick=\"go('alts-" + h.pi + "')\">Call " + esc(h.p.backups[0].partner) + "</button>" + (h.p.backups[0].extra ? " (additional trip required)" : "") + (h.p.freeze ? ", or freeze it to extend its life" : "") : (h.p.freeze ? "Freeze it to extend its life, or ask Programs about the mobile market" : "Ask Programs about the mobile market, or review surplus options")}]))
-    : "<p style='padding:10px 12px;margin:0'>Every available case is either in an open offer or accepted.</p>";
-  $("waitlist").innerHTML = waiting.length ? table(["Item", "Pallet", "Rack", "Partner", {t: "Cases accepted", num: 1}, "Goes out with", ""],
-    waiting.map(x => [x.p.item, x.p.id, x.p.loc, x.o.partner, x.n, x.o.handoff, {html: "<button class='primary' onclick=\"setApproved('" + x.o.id + "',true)\">Approve</button>"}]))
-    : "<p style='padding:10px 12px;margin:0'>Nothing is waiting for approval.</p>";
-  pulls.sort((a, b) => zoneOf(a.p.loc) - zoneOf(b.p.loc) || a.p.loc.localeCompare(b.p.loc) || a.o.partner.localeCompare(b.o.partner));
-  $("sheet").innerHTML = sheetHtml(pulls);
+function persist() {
+  try {localStorage.setItem(KEY,JSON.stringify(decisions));storageStatus(true);}
+  catch { storageStatus(false); }
 }
-
+function change(i,reply,approved=false) {
+  const {o}=offers[i];
+  decisions[o.id]={reply,approved};
+  partial=false;
+  persist();
+  render(true);
+  // A second click must not hit the new approval button or the following row.
+  document.querySelectorAll('[data-action="approve"],[data-action="undo"]').forEach(button=>{
+    button.disabled=true;
+    setTimeout(()=>button.disabled=false,450);
+  });
+  if(page==="offers"){
+    // Recording a reply must never transfer an Enter keystroke to staff approval.
+    $("reply-area").focus({preventScroll:true});
+    revealCurrent();
+  }
+}
+function approve(i,on) {
+  const {s}=state(offers[i]);
+  if(!["accepted","approved"].includes(s)) return;
+  change(i,decisions[offers[i].o.id].reply,on);
+  notice(on?"Added to the pull sheet.":"Removed from the pull sheet.");
+}
 function exportCsv() {
-  const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
-  const lines = [["offer_id", "pallet_id", "location", "item", "partner_id", "cases_offered", "can_split", "handoff", "reply", "staff_approved"].join(",")];
-  DATA.pallets.forEach(p => p.offers.forEach(o => { const d = dec(o.id);
-    lines.push([o.id, p.id, p.loc, p.item, o.partner, o.cases, p.canSplit ? "yes" : "no", o.handoff, d.reply, d.approved ? "yes" : ""].map(q).join(",")); }));
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([lines.join("\r\n") + "\r\n"], {type: "text/csv"}));
-  a.download = "decisions.csv"; a.click();
+  const quote = value => /[",\r\n]/.test(String(value)) ? '"' + String(value).replace(/"/g, '""') + '"' : String(value);
+  const rows=[["offer_id","pallet_id","location","item","partner_id","cases_offered","can_split","handoff","reply","staff_approved"]];
+  for (const entry of offers) {
+    const {p,o}=entry, {s}=state(entry);
+    rows.push([o.id,p.id,p.loc,p.item,o.partner,o.cases,p.canSplit?"yes":"no",o.handoff,
+      s==="pending"?"":decisions[o.id].reply,s==="approved"?"yes":""]);
+  }
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(quote).join(",")).join("\r\n")+"\r\n"],{type:"text/csv"}));
+  a.download="decisions.csv";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function filtered() {
+  const q=$("search").value.trim().toLowerCase(), f=$("filter").value;
+  return offers.map((_,i)=>i).filter(i=>{
+    const {p,o}=offers[i];
+    const matches=f==="all" || (f==="extra"?o.extra:state(offers[i]).s===f);
+    return matches && `${p.item} ${itemName(p.item)} ${p.id} ${p.loc} ${o.partner} ${o.handoff}`.toLowerCase().includes(q);
+  });
+}
+function renderNav() {
+  const {groups,totals}=snapshot;
+  const areas=[
+    ["offers","tray","Offers"], ["home","box","Unplaced"],
+    ["check","inspect","Loading checks",urgent.length], ["confirm","print","Pull sheet",groups.accepted.length]
+  ];
+  $("nav").innerHTML=areas.map(([href,ic,name,num])=>
+    `<a href="#${href}" ${page===href?'aria-current="page"':""}>${icon(ic)}${name}${num?`<span class="count ${href==="check"?"amber":"accepted"}">${num}</span>`:""}</a>`).join("");
+  document.title="Morning Move · "+areas.find(a=>a[0]===page)[2];
+  $("date").innerHTML=icon("calendar")+esc(DATA.todayLong);
+  $("briefing").innerHTML=urgent.length
+    ? `<span>${count(urgent.length,"pallet")} on open orders need${urgent.length===1?"s":""} a check before loading.</span>${goTo("check","Review checks")}`
+    : `<span>${count(totals.approved)} approved for the warehouse.</span>${goTo("confirm","View pull sheet")}`;
+}
+function revealCurrent(){
+  const list=$("entries"), el=list.querySelector("[aria-current]");
+  if(!el) return;
+  const r=el.getBoundingClientRect(), b=list.getBoundingClientRect();
+  if(r.top<b.top) list.scrollTop+=r.top-b.top;
+  if(r.bottom>b.bottom) list.scrollTop+=r.bottom-b.bottom;
+}
+function renderList(keepDetail=false) {
+  const ids=filtered(), list=$("entries"), top=list.scrollTop;
+  if(!keepDetail && !ids.includes(current)) current=ids[0]??-1;
+  $("total").textContent=ids.length;
+  const firstTab=ids.includes(current)?current:ids[0];
+  list.innerHTML=ids.map(i=>{
+    const {o,p}=offers[i],{s,n}=state(offers[i]);
+    return `<button class="entry" data-action="pick" data-i="${i}" tabindex="${i===firstTab?0:-1}" ${i===current?'aria-current="true"':""}>
+      ${thumb(p.item)}<span><strong>${title(p)}</strong><small>${esc(o.partner)} &nbsp;·&nbsp; ${n&&n<o.cases?n+" of "+count(o.cases):count(o.cases)} &nbsp;·&nbsp; ${esc(p.loc)}</small></span>
+      <span class="spacer"></span>${s==="pending"?icon("right"):`<span class="tag ${s}">${s==="accepted"?"Review":labels[s]}</span>`}</button>`;
+  }).join("") || empty(offers.length?"No offers match this search or filter.":"No offers in this plan.",offers.length?btn("clear-search","Clear filters"):"");
+  list.scrollTop=top;
+  $("offers").classList.toggle("reading",reading);
+  detail(ids);
+}
+function reasons(o) {
+  return `<ul class="why">${o.why.map(w=>`<li class="${w.mark==="ok"?"":"warn"}">${icon(w.mark==="ok"?"tick":w.mark==="unknown"?"help":"warn")}<span>${time(w.text)}</span></li>`).join("")}</ul>`;
+}
+function detail(ids) {
+  const box=$("detail"), entry=offers[current];
+  if(!entry) {
+    box.innerHTML=empty("Choose an offer from the queue to review it here.",btn("clear-search","Show all offers"));
+    return;
+  }
+  const {p,o}=entry, {s}=state(entry), index=ids.indexOf(current);
+  const draft=drafts.get(o.partner);
+  const line=draft?.offerIds.indexOf(o.id)+1;
+  const remaining=snapshot.pallets.get(p.id);
+  const linked=p.offers.filter(a=>a.id!==o.id);
+  box.innerHTML=`
+    <div class="between position">
+      <button class="link phone-only" data-action="return">${icon("back")}All offers</button>
+      ${tag(s)}
+      <div class="row pager"><span>${index<0?"Updated":(index+1)+" of "+ids.length}</span>
+        ${buttonIcon("previous","left","Previous offer",ids.some(i=>i<current)?"":"disabled")}
+        ${buttonIcon("next","right","Next offer",ids.some(i=>i>current)?"":"disabled")}
+      </div>
+    </div>
+    <div class="item-top">
+      ${thumb(p.item)}
+      <div>
+        <div class="phone-only phone-status">${tag(s)}</div>
+        <h2>${title(p)}</h2>
+        <div class="meta"><span>${esc(p.id)}</span><span>Rack ${esc(p.loc)}</span><span>${esc(p.storage)}</span></div>
+      </div>
+      ${btn("pallet",`Pallet details ${icon("right")}`,"","link",`data-pid="${esc(p.id)}"`)}
+    </div>
+    <div class="recommend">
+      <div class="between">
+        <div>
+          <div class="overline">Suggested offer${draft?.offerIds.length>1?` · Draft item ${line} of ${draft.offerIds.length}`:""}</div>
+          <h3><b>${count(o.cases)}</b> for <strong class="partner">${esc(o.partner)}</strong> <span>· About ${number(o.lbs)} lb</span></h3>
+        </div>
+        ${draft?btn("draft","Review draft","mail",s==="pending"?"btn primary":"btn",`data-partner="${esc(o.partner)}"`):""}
+      </div>
+      ${reasons(o)}
+    </div>
+    ${s==="pending"?`<div class="hint">${icon("info")}<span>${o.extra?"Confirm the extra trip and storage space before offering.":"Confirm timing and space with the partner before offering."}</span></div>`:""}
+    <div id="reply-area" tabindex="-1" class="decision" role="region" aria-label="Partner reply" aria-live="polite">${decision(entry)}</div>
+    <div class="between detail-foot">
+      <div class="row">${icon("calendar")}<span>Last day to distribute <b>${esc(p.lastDist||"Not available")}</b></span></div>
+      <div class="cluster">
+        ${linked.length?btn("related",count(linked.length,"other offer"),"","link"):""}
+        ${btn("backups",remaining.free?`${count(remaining.free)} unplaced · See options`:"Backup partners","","link",`data-pid="${esc(p.id)}"`)}
+      </div>
+    </div>`;
+}
+function approvalReminder(p) {
+  const note=p.flags.find(f=>/prepared date|mixed pallet|past its label date/i.test(f));
+  return esc(note||"Check timing and space before approving.");
+}
+function decision(entry) {
+  const {o,p}=entry, {s,n,invalid}=state(entry);
+  const clear=btn("clear-reply","Clear reply","","link");
+  const nextLabel=filtered().some(i=>state(offers[i]).s==="pending")?"Next offer":snapshot.groups.pending.length?"All offers":"Pull sheet";
+  const next=btn("next-open",`${nextLabel} ${icon("arrow")}`,"","link");
+  if (s==="pending") {
+    return `<h3>What did ${esc(o.partner)} say?</h3>
+      ${invalid?`<p class="error">Check the saved reply. Enter a whole number up to ${o.cases}.</p>`:""}
+      ${partial?`<form id="quantity" novalidate>
+        <div class="group"><label for="qty">Cases accepted</label>
+        <input type="number" inputmode="numeric" id="qty" min="1" max="${o.cases}" step="1" required aria-describedby="qty-error">
+        <button class="btn primary" type="submit">Save reply</button>${btn("cancel-some","Cancel","","link",'type="button"')}</div>
+        <div id="qty-error" role="alert" class="error"></div></form>`:
+      `<div class="group">${btn("all",`Yes, all ${o.cases}`,"check")}
+       ${p.canSplit&&o.cases>1?btn("some","Yes, some","partial","btn some"):""}
+       ${btn("pass","Pass","close")}</div>${p.canSplit?"":'<div class="hint">Whole pallet only. This offer can’t be split.</div>'}`}`;
+  }
+  const released=o.cases-n;
+  const freeText=released?` ${count(released)} ${released===1?"is":"are"} free for another partner.`:"";
+  if(s==="passed"){
+    return `<h3>${esc(o.partner)} passed</h3><p>${freeText}</p><div class="group">${btn("backups","Review alternatives","fork","btn primary",`data-pid="${esc(p.id)}"`)}${clear}<span class="spacer"></span>${next}</div>`;
+  }
+  if(s==="accepted"){
+    return `<h3>${esc(o.partner)} accepted ${count(n)}</h3><p>${approvalReminder(p)}${freeText}</p>
+      <div class="group">${btn("approve",`Approve ${count(n)} for pull sheet`,"check","btn primary")}${clear}<span class="spacer"></span>${next}</div>`;
+  }
+  return `<h3>${count(n)} approved for ${esc(o.partner)}</h3><p>Added to the warehouse pull sheet.${freeText}</p>
+    <div class="group">${btn("next-open",`${nextLabel} ${icon("arrow")}`,"","btn primary")}${nextLabel==="Pull sheet"?"":goTo("confirm","View pull sheet")}<span class="spacer"></span>${btn("undo","Undo approval","","link")}</div>`;
 }
 
-function copyDraft(i, btn) {
-  const text = DATA.drafts[i].text;
-  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => { btn.textContent = "Copied"; }, () => { btn.textContent = "Select the text to copy"; });
+const sectionHead=(heading,sub,action="")=>`<div class="between section-head"><div><h1>${heading}</h1><p>${sub}</p></div>${action}</div>`;
+const groupHead=(heading,sub)=>`<div class="group-head"><h2>${heading}</h2>${sub?`<p class="sub">${sub}</p>`:""}</div>`;
+const panel=(header,body)=>`<section class="panel list-panel">${header}${body}</section>`;
+const folded=(heading,body)=>`<details class="panel list-panel"><summary>${heading}</summary>${body}</details>`;
+const lineName=p=>`${thumb(p.item)}<div class="line-name"><h3>${title(p)}</h3><small>${esc(p.id)} · Rack ${esc(p.loc)}</small></div>`;
+const fields=rows=>`<dl>${rows.map(([field,value])=>`<dt>${field}</dt><dd>${esc(value)}</dd>`).join("")}</dl>`;
+const reasonsHeader=p=>`${title(p)} · ${esc(p.loc)}`;
+const dataBtn=(action,label,p,cls="btn compact")=>btn(action,label,"",cls,`data-pid="${esc(p.id)}"`);
+function checkRow(p){
+  const past=!!p.daysPast, inGrace=!!p.deadline;
+  const reason=past?`${count(p.daysPast,"day")} past the date on record`:inGrace?`Guide window ends ${esc(p.deadline)}`:"Confirm the frozen food label";
+  return `<div class="line">${lineName(p)}
+    <div class="explain">${reason}${p.calc?dataBtn("date-info",esc(p.conf)+" · View details",p,"link"):`<small>No date entered · ${esc(p.source)}</small>`}</div>
+    <div class="amount">${p.promised?`<strong>${count(p.promised)}</strong> on orders`:`${count(p.cases??p.balance)} on hand`}</div></div>`;
+}
+function renderChecks(){
+  const others=checks.filter(p=>!p.promised);
+  const n=urgent.reduce((a,p)=>a+p.promised,0);
+  return sectionHead("Loading checks","Check open orders first. The warehouse lead can initial each row on the printed sheet.",
+    btn("print","Print pull sheet","print","btn primary"))+
+    `<div class="stack checks">
+      ${panel(groupHead(`On open orders · ${count(n)}`,"Keep these cases out of new offers. Check the date or confirm a label is present before loading."),
+        urgent.map(checkRow).join("")||empty("No checks on open orders."))}
+      ${folded(`Other checks · ${count(others.length,"pallet")}`,`<p class="sub">These pallets have no cases on open orders. They stay out of offers.</p>`+others.map(checkRow).join(""))}
+      ${folded(`Within a guide window · ${count(DATA.grace.length,"pallet")}`,`<p class="sub">The printed date has passed. Review the rule and the product with staff. These are separate from the loading checks above.</p>`+DATA.grace.map(checkRow).join(""))}
+    </div>`;
+}
+function totalsRow(){
+  const t=snapshot.totals;
+  return `<div class="panel stats">${[["Unplaced",t.free],["Reserved in offers",t.pending],["Awaiting approval",t.accepted],["Approved to pull",t.approved]].map(([label,n])=>`<div><b>${number(n)}</b><span>${label}</span></div>`).join("")}</div>`;
+}
+function renderHome(){
+  const {totals,homes}=snapshot;
+  const rows=homes.map(({p,free,why,pending})=>{
+    const reasons=[...why];
+    if(p.unmatched) reasons.push("No further match in the first round");
+    return `<div class="line">${lineName(p)}<div class="explain"><b>${count(free)} free</b>${pending?" · "+pending+" reserved":""}
+      <small>${esc(reasons.join(". "))}</small></div>${dataBtn("backups","Review options",p)}</div>`;
+  }).join("");
+  return sectionHead("Unplaced cases","Only cases without a reservation or acceptance can be offered again.",btn("requests","Order comments","chat"))+
+    `<div class="stack">${totalsRow()}
+      ${panel(groupHead(`${count(totals.free)} still need${totals.free===1?"s":""} a home`,""),rows||empty("All cases have been proposed or accepted.",goTo("offers","Back to offers")))}
+      ${panel(groupHead("Mobile markets","Ask Programs about time and space on the truck. These markets are never matched automatically."),
+        DATA.markets.map(m=>`<div class="line"><div class="line-name"><b>${esc(m.partner)}</b> · ${esc(m.date)}</div><div class="explain">Drop ${time(m.drop)} · Opens ${time(m.start)}</div><span>${m.households} households · ${esc(m.planned)} pallets planned</span></div>`).join("")||empty("No mobile markets listed."))}
+    </div>`;
+}
+function renderConfirm(){
+  const {groups,totals}=snapshot;
+  const waiting=groups.accepted.map(i=>{
+    const x=offers[i];
+    return `<div class="line">${lineName(x.p)}
+      <div class="explain"><b>${count(state(x).n)} for ${esc(x.o.partner)}</b><small>${time(x.o.handoff)}</small><small>${approvalReminder(x.p)}</small></div>
+      ${btn("pick","Review","","link",`data-i="${i}"`)}
+      ${btn("approve","Approve","check","btn primary",`data-i="${i}"`)}</div>`;
+  }).join("");
+  const printAction=btn("print","Print pull sheet","print","btn primary");
+  return sectionHead("Pull sheet",`${count(totals.approved)} approved. The printed sheet includes checks on open orders.`,
+    `<div class="cluster">${btn("export","Save decisions","download")}${printAction}</div>`)+
+    (waiting?panel(groupHead(`Awaiting approval · ${groups.accepted.length}`,""),waiting):"")+
+    (groups.approved.length?`<div class="space">${folded(`Review approved offers · ${groups.approved.length}`,groups.approved.map(i=>{
+      const x=offers[i];
+      return `<div class="line">${lineName(x.p)}<b>${count(state(x).n)} for ${esc(x.o.partner)}</b>${btn("undo","Undo approval","","btn compact",`data-i="${i}"`)}</div>`;
+    }).join(""))}</div>`:"");
+}
+const zones={0:"Dock",1:"Cooler",2:"Dry racks",3:"Freezer",9:"Other"};
+const zoneOf=loc=>loc.toUpperCase().startsWith("DOCK")?0:({C:1,D:2,F:3}[loc[0]?.toUpperCase()]??9);
+function updateSheet() {
+  const pulls=snapshot.groups.approved.map(i=>offers[i]).sort((a,b)=>
+    zoneOf(a.p.loc)-zoneOf(b.p.loc)||a.p.loc.localeCompare(b.p.loc)||a.o.partner.localeCompare(b.o.partner));
+  const now=new Date().toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  document.querySelector("#sheet .sub").innerHTML=`<b>${number(pulls.length)} approved ${pulls.length===1?"line":"lines"}, ${count(snapshot.totals.approved)}.</b> Printed ${esc(now)}. Pull only the quantities accepted by partners and approved by staff.`;
+  const emptyRow=document.querySelector("#sheet .empty-pulls");
+  $("pulls")?.remove();
+  emptyRow.hidden=pulls.length>0;
+  if(!pulls.length) return;
+  let zone;
+  const rows=pulls.map(x=>{
+    const {p,o}=x, z=zoneOf(p.loc);
+    const heading=z===zone?"":`<tr class="zone"><td colspan="9">${zones[z]}</td></tr>`;
+    zone=z;
+    return `${heading}<tr><td><span class="tick"></span></td><td class="loc">${esc(p.loc)}</td><td class="qty">${state(x).n}</td><td>${esc(p.item)}</td><td>${esc(p.id)}</td><td><b>${esc(o.partner)}</b></td><td class="out">${esc(o.short)}</td><td class="ini"></td><td class="note"></td></tr>`;
+  }).join("");
+  emptyRow.insertAdjacentHTML("beforebegin",`<table id="pulls"><thead><tr><th>Done</th><th>Location</th><th>Cases</th><th>Item</th><th>Pallet</th><th>Partner</th><th>Goes out with</th><th>Initials</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table>`);
+}
+window.addEventListener("beforeprint",updateSheet);
+
+function openDialog(heading,content) {
+  modal.innerHTML=`<div class="dialog-head between"><h2 id="dialog-title">${heading}</h2>${buttonIcon("dismiss","close","Close")}</div><div class="dialog-body">${content}</div>`;
+  if(!modal.open) modal.showModal();
+  modal.scrollTop=0;
+  modal.querySelector("[data-action=dismiss]").focus({preventScroll:true});
+}
+function dateBlock(p) {
+  const c=p.calc;
+  return `<div class="between"><h3>How the date was calculated</h3>${conf(p.conf)}</div>`+
+    fields([["Printed date",c.printed],["Pickup or donation",c.pickup],["Rule used",c.rule],["Calculated date",p.deadline||c.result]])+
+    `<p class="notes">Staff confirm the product date and decide whether and where the food can go.</p>`;
+}
+function offerLink(i,label) {
+  const x=offers[i], {s,n}=state(x);
+  return `<div class="line"><div class="line-name"><b>${label}</b><small>${count(x.o.cases)} suggested${n?` · ${n} accepted`:""}</small></div>
+    ${tag(s)}${btn("pick","Open","","link",`data-i="${i}"`)}</div>`;
+}
+function related(p) {
+  return `<div><h3>Offers for this pallet</h3>${p.offers.map(o=>offerLink(byId.get(o.id),esc(o.partner))).join("")}</div>`;
+}
+function palletInfo(p) {
+  const x=snapshot.pallets.get(p.id);
+  openDialog(reasonsHeader(p),`<p class="sub">${esc(p.id)} · ${esc(p.storage)} · ${p.canSplit?"Can be split":"Whole pallet only"}</p>`+
+    fields([["On hand",count(p.onHand)],["On open orders",count(p.promised)],["Reserved in offers",count(x.pending)],["Awaiting approval",count(x.accepted)],["Approved",count(x.approved)],["Free to offer",count(x.free)],["Last distribution",p.lastDist||"None in time"]])+
+    (p.gap?`<p class="notes warn">The calendar has no distribution on ${esc(p.deadline)}. The last distribution is ${esc(p.lastDist)}.</p>`:"")+
+    (p.flags.length?`<div class="notes">${p.flags.map(esc).join("<br>")}</div>`:"")+dateBlock(p)+related(p)+dataBtn("backups","Backup partners",p));
+}
+function backups(p) {
+  const x=snapshot.pallets.get(p.id);
+  openDialog("Other options",`<div><h3>${reasonsHeader(p)}</h3><p class="sub">${esc(p.id)} · ${count(x.free)} free to offer</p></div>`+
+    `<div class="notes ${x.free?"":"warn"}">${x.free?"Backups are suggestions only. Check availability with staff before making a separate offer.":"No cases are free right now. Wait for a reply before contacting a backup."}</div>`+
+    p.backups.map(b=>`<div><h3>${esc(b.partner)} ${b.extra?'<span class="tag amber">Extra trip</span>':""}</h3>${reasons(b)}</div>`).join("")+
+    `<p>${p.freeze?"Ask staff about freezing this item. ":""}${p.backups.length?"":"No further match. "}Check with Programs about a mobile market or other surplus options.</p>`+
+    goTo("home","View unplaced cases and markets")+dataBtn("pallet","Pallet details",p));
+}
+function showDraft(partner) {
+  const draft=drafts.get(partner), ids=draft.offerIds.map(id=>byId.get(id));
+  const answered=ids.some(i=>state(offers[i]).s!=="pending");
+  const text=draft.text.replace(/^## [^\n]*\n+Handoff:[^\n]*\n+/,"").trim();
+  const editable=`<textarea id="draft" aria-label="Edit copy of original message" spellcheck="false" rows="11">${esc(text)}</textarea>`;
+  openDialog(`Draft for ${esc(partner)}`,`<p class="sub">Review each item and confirm timing and space. Copy the message to your usual channel. This page sends nothing.</p>`+
+    (answered?`<div class="notes warn">This is the original draft. Some replies are already recorded. Remove answered items before copying.</div>`:"")+
+    `<details class="draft-items" ${ids.length===1?"open":""}><summary>Review ${count(ids.length,"item")} in this message</summary>${ids.map((i,j)=>offerLink(i,`${j+1}. ${title(offers[i].p)} · ${esc(offers[i].p.loc)}`)).join("")}</details>`+
+    editable+`<div class="between"><small>Edits apply to this copy only.</small>${btn("copy","Copy message","copy","btn primary")}</div>`);
+}
+function showDrafts(){
+  openDialog("Partner drafts",`<p class="sub">One original message per partner. Open a draft to review all its items.</p><div>${DATA.drafts.map(d=>
+    `<div class="line"><b class="line-name">${esc(d.partner)}</b><span>${count(d.offerIds.length,"item")}</span>${btn("draft","Review","mail","btn compact",`data-partner="${esc(d.partner)}"`)}</div>`).join("")||empty("No drafts in this plan.")}</div>`);
+}
+function showRequests(){
+  openDialog("Order comments",`<p class="notes">A comment may already have been handled. Check the order and the partner’s same-day preference before acting. These comments never create an offer.</p>`+
+    (DATA.requests.map(r=>`<div class="stack"><h3>${esc(r.partner)} · ${esc(r.order)}</h3>
+      <small>${esc(r.when)} · ${esc(r.status)} · Same-day offers: ${esc(r.sameDay||"unknown")}</small><p>“${esc(r.comment)}”</p>
+      ${r.reading?`<p class="sub">Claude’s note · ${esc(r.reading)}</p>`:""}
+      ${r.palletIds.map(pid=>snapshot.pallets.get(pid)).filter(Boolean).map(({p,free})=>dataBtn("pallet",`${reasonsHeader(p)} · ${count(free)} free`,p,"link")).join("")}</div>`).join("")||empty("No order comments to review.")));
+}
+function showSummary() {
+  const s=summary;
+  openDialog("Morning summary",`<div><h3>${esc(DATA.todayLong)}</h3><p class="sub">${count(s.to_place,"pallet")} · ${number(s.to_place_cases)} cases · About ${number(s.to_place_lbs)} lb</p></div>
+    ${totalsRow()}<div>${count(s.offers,"offer")} for ${count(s.partners_offered,"partner")}. ${count(snapshot.groups.pending.length,"offer")} without a reply.</div>
+    ${s.gap_pallets?`<p class="notes warn">${count(s.gap_cases)} on ${count(s.gap_pallets,"pallet")} have an earlier distribution deadline. No ${esc(s.gap_day)} distributions are listed. Plan for ${esc(s.gap_last)} or earlier.</p>`:""}
+    <div><h3>Loading checks</h3><p>${count(s.check_first,"pallet")} past the date on record and ${s.label_needed} frozen without a recorded label date. ${urgent.length} have cases on open orders.</p></div>
+    <div><h3>How dates were set</h3><p>${s.confirmed} staff-confirmed mappings, ${s.proposed} proposed mappings and ${s.estimate} export estimates.</p></div>
+    ${DATA.ask?`<p class="sub">Suggested amounts use ${DATA.ask} lb per expected household to spread offers. This is a prototype assumption. Verify space with the partner.</p>`:""}`);
+}
+function showMenu() {
+  openDialog("More options",`<div class="links">${btn("summary","Morning summary","calendar","")}${btn("drafts","Partner drafts","mail","")}
+    ${btn("requests","Order comments","chat","")}${btn("export","Download decisions.csv","download","")}
+    ${btn("help","How to use Morning Move","help","")}${btn("reset","Reset this morning","reset","reset")}</div>`);
+}
+function showHelp(){
+  openDialog("How to use Morning Move",`<div><h3>1. Check before loading</h3><p>Start with cases on open orders. The warehouse lead checks dates and labels on paper.</p></div>
+    <div><h3>2. Review a suggested offer</h3><p>Choose an item. Confirm the trip, timing and space. Review the partner’s draft, then send it yourself. Search by partner ID to find all their items.</p></div>
+    <div><h3>3. Record the reply</h3><p>Select all, some or pass. Only split cases when that option is available. Released cases appear under Unplaced.</p></div>
+    <div><h3>4. Approve and print</h3><p>Approve the accepted quantity to add it to the pull sheet. To correct it, undo approval and clear the reply first.</p></div>
+    <p class="notes">Keep one working tab. Decisions stay in this browser for this plan. Use More options to download a copy. Staff make all food safety and placement decisions.</p>`);
 }
 
-function once() {
-  const s = DATA.summary;
-  $("day").textContent = DATA.todayLong;
-  $("briefing").textContent = DATA.briefing;
-  $("n-check").textContent = s.check_first + s.label_needed;
-  $("tiles").innerHTML = [
-    ["#check", "Staff check first", (s.check_first + s.label_needed) + " pallets", s.check_first + " past the date on record, " + s.label_needed + " frozen with no label date; " + (s.holds + s.label_on_orders) + " have cases on open orders"],
-    ["#offers", "Available to place", s.to_place_cases.toLocaleString() + " cases", "across " + s.to_place + " pallets, about " + s.to_place_lbs.toLocaleString() + " lb"],
-    ["#offers", "Weekend deadline", s.gap_cases + " cases", s.gap_pallets ? "no " + s.gap_day + " distributions; included in the available total" : "no gap in the calendar"],
-    ["#offers", "Offers without a reply", {id: "t-open"}, "of " + s.offers + " suggested for " + s.partners_offered + " partners"],
-    ["#confirm", "Approved to pull", {id: "t-appr", unit: " cases"}, "accepted by a partner and approved by staff"],
-  ].map(t => "<a class='tile' href='" + t[0] + "'><small>" + esc(t[1]) + "</small><b>" + (t[2].id ? "<span id='" + t[2].id + "' style='color:inherit;font-size:inherit'>0</span>" + (t[2].unit || "") : esc(t[2])) + "</b><span>" + esc(t[3]) + "</span></a>").join("");
-  $("assumptions").innerHTML = "<b>Guide-based prototype results.</b> " + s.proposed + " of the pallets on this page get their date from a proposed rule mapping that staff have not confirmed yet, " + s.confirmed + " from a staff-confirmed mapping, and " + s.estimate + " from the estimate on the export. " +
-    (DATA.ask ? "Suggested amounts are sized at " + DATA.ask + " lb per expected household so offers are spread across partners. That is a prototype setting, not food bank policy, and it does not show spare room: change the amount in the draft if you want to offer something different." : "");
-  const pastRow = p => [p.loc, p.id, p.item, p.daysPast, {html: esc(p.basis) + "<br>" + badge(p.conf) + " " + how(p.calc)}, p.balance, p.promised || ""];
-  const pastHead = ["Rack", "Pallet", "Item", {t: "Days past", num: 1}, "Date on record", {t: "Cases free", num: 1}, {t: "On open orders", num: 1}];
-  $("holdlist").innerHTML = table(pastHead, DATA.checkFirst.filter(p => p.promised).map(pastRow));
-  $("pastlist").innerHTML = table(pastHead, DATA.checkFirst.filter(p => !p.promised).map(pastRow));
-  $("labellist").innerHTML = table(["Rack", "Pallet", "Item", "Source", {t: "Cases", num: 1}, {t: "On open orders", num: 1}],
-    DATA.labelNeeded.map(p => [p.loc, p.id, p.item, p.source, p.cases, p.promised || ""]));
-  $("grace").innerHTML = table(["Rack", "Pallet", "Item", {t: "Cases", num: 1}, "Mapped guide window ends", "How it was reached"],
-    DATA.grace.map(p => [p.loc, p.id, p.item, p.cases, p.deadline, {html: esc(p.basis) + "<br>" + badge(p.conf) + " " + how(p.calc)}]));
-  $("markets").innerHTML = table(["Date", "Host", "Truck drop", "Doors", {t: "Households", num: 1}, {t: "Pallets planned", num: 1}],
-    DATA.markets.map(m => [m.date, m.partner, m.drop, m.start, m.households, m.planned]));
-  const read = DATA.requests.some(r => r.reading);
-  $("requests").innerHTML = table(["Order", "Partner", "For", "Status", "What they wrote"].concat(read ? ["Claude's reading"] : [], ["Same-day flag", "Short-life pallets that fit"]),
-    DATA.requests.map(r => [r.order, r.partner, r.when, r.status, r.comment].concat(read ? [r.reading] : [], [r.sameDay, r.pallets])));
-  $("draftlist").innerHTML = DATA.drafts.map((d, i) => "<details class='draft' id='draft-" + esc(d.partner) + "'><summary>" + esc(d.partner) + " · " + d.items + (d.items === 1 ? " item" : " items") + "</summary><pre>" + esc(d.text) + "</pre><button onclick='copyDraft(" + i + ",this)'>Copy draft</button></details>").join("");
+function render(keepDetail=false) {
+  snapshot=tally();
+  renderNav();
+  const desk=page==="offers";
+  $("offers").hidden=!desk;
+  $("other").hidden=desk;
+  $("hero").hidden=!desk || (reading&&phone.matches);
+  $("print-area").hidden=page!=="confirm";
+  if(desk) renderList(keepDetail);
+  else $("other").innerHTML=({check:renderChecks,home:renderHome,confirm:renderConfirm})[page]();
+  updateSheet();
+}
+function navigate() {
+  $("toast").textContent="";
+  const name=location.hash.slice(1);
+  page=["home","check","confirm"].includes(name)?name:"offers";
+  reading=false;partial=false;
+  if(modal.open) modal.close();
+  render();
+  window.scrollTo(0,0);
+  if(name==="drafts") showDrafts();
+}
+function pick(i) {
+  if(!offers[i]) return;
+  if(modal.open) modal.close();
+  if(!reading) queueY=window.scrollY;
+  reading=true;
+  partial=false;
+  current=i;
+  if(!filtered().includes(i)) resetFilters();
+  if(page!=="offers") {
+    history.pushState(null,"","#offers");
+    page="offers";
+  }
+  render();
+  if(phone.matches) window.scrollTo(0,0);
+  else {
+    revealCurrent();
+    if($("detail").getBoundingClientRect().top<0) $("detail").scrollIntoView({block:"start"});
+  }
+  $("detail").setAttribute("tabindex","-1");
+  $("detail").focus({preventScroll:true});
+}
+function resetFilters() {
+  $("search").value="";
+  $("filter").value="all";
+}
+function searchChanged(){
+  reading=false;partial=false;current=-1;
+  $("entries").scrollTop=0;
   render();
 }
-once();
+$("search").addEventListener("input",searchChanged);
+$("filter").addEventListener("change",searchChanged);
+$("entries").addEventListener("keydown",event=>{
+  const direction={ArrowUp:-1,ArrowDown:1}[event.key];
+  if(!direction) return;
+  event.preventDefault();
+  const b=event.target.closest(".entry");
+  const next=direction===1?b?.nextElementSibling:b?.previousElementSibling;
+  if(next){b.tabIndex=-1;next.tabIndex=0;next.focus();}
+});
+document.addEventListener("keydown",event=>{
+  if(event.repeat && ["Enter"," "].includes(event.key) && event.target.tagName==="BUTTON") event.preventDefault();
+});
+$("detail").addEventListener("submit",event=>{
+  event.preventDefault();
+  const input=$("qty"), max=offers[current].o.cases;
+  if(!/^\d+$/.test(input.value)||Number(input.value)<1||Number(input.value)>max){
+    input.setAttribute("aria-invalid","true");
+    $("qty-error").textContent=`Enter a whole number from 1 to ${max} cases, or choose Pass.`;
+    input.focus();
+    return;
+  }
+  change(current,"YES "+Number(input.value));
+});
+document.addEventListener("click",event=>{
+  const anchor=event.target.closest('a[href^="#"]');
+  if(anchor){
+    event.preventDefault();
+    if(location.hash!==anchor.hash) history.pushState(null,"",anchor.hash);
+    navigate();
+    return;
+  }
+  const b=event.target.closest("button[data-action]");
+  if(!b) return;
+  const d=b.dataset, i=Number(d.i??current), p=snapshot.pallets.get(d.pid)?.p;
+  switch(d.action) {
+    case "pick": pick(i);break;
+    case "return":
+      reading=false;partial=false;render();window.scrollTo(0,queueY);
+      $("entries").querySelector("[aria-current]")?.focus({preventScroll:true});
+      break;
+    case "previous":case "next": {
+      const ids=filtered();
+      pick(d.action==="next"?ids.find(n=>n>i):ids.reverse().find(n=>n<i));
+      break;
+    }
+    case "next-open":{
+      const ids=filtered().filter(n=>state(offers[n]).s==="pending");
+      if(ids.length) pick(ids.find(n=>n>current)??ids[0]);
+      else if(snapshot.groups.pending.length) {resetFilters();pick(snapshot.groups.pending[0]);}
+      else {history.pushState(null,"","#confirm");navigate();}
+      break;
+    }
+    case "clear-search": resetFilters();searchChanged();break;
+    case "some":partial=true;detail(filtered());$("qty").focus();break;
+    case "cancel-some":partial=false;detail(filtered());$("reply-area").querySelector(".some").focus();break;
+    case "all":change(i,"YES");break;
+    case "pass":change(i,"PASS");break;
+    case "clear-reply":change(i,"");break;
+    case "approve":approve(i,true);break;
+    case "undo":approve(i,false);break;
+    case "help":showHelp();break;
+    case "summary":showSummary();break;
+    case "menu":showMenu();break;
+    case "pallet":palletInfo(p);break;
+    case "related":openDialog(title(offers[i].p),related(offers[i].p));break;
+    case "backups":backups(p);break;
+    case "date-info":{
+      const row=[...checks,...DATA.grace].find(r=>r.id===d.pid);
+      openDialog(reasonsHeader(row),dateBlock(row));break;
+    }
+    case "dismiss":modal.close();break;
+    case "draft":showDraft(d.partner);break;
+    case "drafts":showDrafts();break;
+    case "requests":showRequests();break;
+    case "copy":{
+      const field=$("draft");
+      (navigator.clipboard?.writeText(field.value)??Promise.reject()).then(()=>{
+        b.textContent="Copied";
+        field.addEventListener("input",()=>b.textContent="Copy message",{once:true});
+      },()=>{field.select();b.textContent="Text selected · Copy manually";});
+      break;
+    }
+    case "export":exportCsv();modal.close();break;
+    case "print":window.print();break;
+    case "reset":
+      openDialog("Reset this morning?",`<p>This clears all replies and staff approvals for ${esc(DATA.todayLong)} in this browser. Save a copy first if needed.</p>
+        <div class="between">${btn("dismiss","Cancel")}${btn("confirm-reset","Clear replies and approvals","","btn danger")}</div>`);
+      break;
+    case "confirm-reset":
+      decisions={};persist();modal.close();resetFilters();current=0;
+      history.pushState(null,"","#offers");navigate();notice("Replies and approvals cleared.");break;
+  }
+});
+window.addEventListener("hashchange",navigate);
+phone.addEventListener("change",()=>render(true));
+navigate();
 </script>
 </body>
 </html>

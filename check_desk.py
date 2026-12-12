@@ -1,0 +1,114 @@
+"""Optional developer checks. Run python check_desk.py with Playwright and Chromium installed."""
+import csv
+from pathlib import Path
+import tempfile
+import unittest
+
+from playwright.sync_api import sync_playwright
+
+import morning_move as mm
+from test_morning_move import fresh_plan
+
+
+class ApprovalDesk(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.file = Path(folder.name) / "desk.html"
+        _, plan = fresh_plan()
+        mm.write_desk(plan, cls.file, Path(__file__).with_name("desk_template.html"))
+        runtime = sync_playwright().start()
+        cls.addClassCleanup(runtime.stop)
+        cls.browser = runtime.chromium.launch()
+        cls.addClassCleanup(cls.browser.close)
+
+    def setUp(self):
+        self.page = self.browser.new_page(offline=True)
+        self.addCleanup(self.page.close)
+        self.errors = []
+        self.page.on("pageerror", lambda e: self.errors.append(str(e)))
+        self.page.set_default_timeout(3000)
+        self.page.goto(self.file.as_uri())
+
+    def tearDown(self):
+        self.assertEqual(self.errors, [])
+
+    def button(self, action):
+        return self.page.locator(f'button[data-action="{action}"]:visible').first
+
+    def area(self, name):
+        self.page.locator(f'nav a[href="#{name}"]').click()
+
+    def test_partial_reply_to_paper_and_spreadsheet(self):
+        p = self.page
+        self.button("some").click()
+        for value in ("0", "-1", "12", "4.5", "1e1"):
+            p.fill("#qty", value)
+            p.locator("#quantity button").first.click()
+            self.assertIn("whole number", p.inner_text("#qty-error"))
+        p.fill("#qty", "8")
+        p.keyboard.down("Enter")
+        p.keyboard.down("Enter")
+        p.keyboard.up("Enter")
+        self.assertEqual(p.locator("#pulls").count(), 0)
+        self.assertIn("accepted 8 cases", p.inner_text("#reply-area"))
+        self.button("approve").click()
+        p.reload()
+        self.area("home")
+        self.assertIn("3 cases free · 8 reserved", p.inner_text("#other"))
+        self.area("confirm")
+        self.assertEqual(p.inner_text("#pulls .qty"), "8")
+        self.assertEqual(p.locator("#sheet .hold td.qty").count(), 7)
+        with p.expect_download() as download:
+            self.button("export").click()
+        with open(download.value.path(), newline="", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        pulls, waiting, _, errors = mm.apply_decisions(fresh_plan()[1], rows)
+        self.assertEqual((errors, waiting), ([], []))
+        self.assertEqual([(o["partner_id"], o["accepted"]) for _, o in pulls], [("P-040", 8)])
+
+    def test_search_stays_on_partner_and_uses_original_draft_order(self):
+        p = self.page
+        p.fill("#search", "P-009")
+        p.select_option("#filter", "pending")
+        self.assertIn("Draft item 2", p.text_content("#detail"))
+        self.button("draft").click()
+        self.assertIn("2. MIXED PRODUCE BOX: 8 cases", p.input_value("#draft"))
+        p.keyboard.press("Escape")
+        self.button("pass").click()
+        self.button("next-open").click()
+        self.assertIn("P-009", p.inner_text("#reply-area"))
+        self.assertEqual(p.input_value("#filter"), "pending")
+        self.area("home")
+        self.assertIn("8 cases free · 11 reserved", p.inner_text("#other"))
+
+    def test_double_click_never_approves_an_extra_row(self):
+        p = self.page
+        self.button("all").dblclick(position={"x": 35, "y": 36})
+        self.assertEqual(p.locator("#pulls").count(), 0)
+        self.button("next").click()
+        self.button("all").click()
+        self.area("confirm")
+        self.button("approve").dblclick()
+        self.assertEqual(p.locator("#pulls td.qty").count(), 1)
+        self.assertEqual(p.inner_text("#pulls .qty"), "11")
+
+    def test_phone_can_reverse_a_reply_and_return_to_the_queue(self):
+        p = self.page
+        p.set_viewport_size({"width": 360, "height": 740})
+        self.button("pick").click()
+        self.button("all").click()
+        self.button("approve").click()
+        self.button("undo").click()
+        self.button("clear-reply").click()
+        self.button("return").click()
+        self.assertTrue(p.is_visible("#search"))
+        self.assertEqual(p.locator("#pulls").count(), 0)
+        for area in ("check", "offers", "home", "confirm"):
+            self.area(area)
+            self.assertLessEqual(p.evaluate("document.body.scrollWidth"), 360)
+
+
+if __name__ == "__main__":
+    unittest.main()
