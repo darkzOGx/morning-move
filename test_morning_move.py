@@ -260,19 +260,31 @@ class StaffRules(unittest.TestCase):
             if self.rows[p["pallet_id"]]["date_on_label"]:
                 self.assertNotEqual(p["group"], "label_needed", p["pallet_id"])
 
-    def test_a_label_date_always_wins_over_the_pickup_date(self):
+    def test_a_label_date_wins_over_the_pickup_date_except_for_prepared_food(self):
         for p in self.plan["pallets"]:
+            if p["item_code"] in ("L4001", "L4005"):
+                continue
             if self.rows[p["pallet_id"]]["date_on_label"] and p["deadline"]:
                 self.assertTrue(p["basis"].startswith("Label date"), p["pallet_id"])
 
-    def test_refrigerated_prepared_food_gets_three_days_from_its_best_by_date(self):
-        labeled = [p for p in self.plan["pallets"] if p["item_code"] in ("L4001", "L4005")
-                   and self.rows[p["pallet_id"]]["date_on_label"]]
-        self.assertTrue(labeled)
-        for p in labeled:
-            label = dt.date.fromisoformat(self.rows[p["pallet_id"]]["date_on_label"])
-            self.assertEqual(p["deadline"], label + dt.timedelta(days=3), p["pallet_id"])
+    def test_prepared_food_gets_three_days_counting_the_prepared_day_as_day_one(self):
+        # Staff: a meal prepared 12/11 can still go out 12/13. The pickup date stands in for the
+        # prepared date, and the provider's best-by date is not relied on.
+        prepared = [p for p in self.plan["pallets"] if p["item_code"] in ("L4001", "L4005")]
+        self.assertTrue(prepared)
+        self.assertTrue(any(self.rows[p["pallet_id"]]["date_on_label"] for p in prepared))
+        for p in prepared:
+            pickup = dt.date.fromisoformat(self.rows[p["pallet_id"]]["donation_date_on_record"])
+            self.assertEqual(p["deadline"], pickup + dt.timedelta(days=2), p["pallet_id"])
             self.assertEqual(p["confidence"], "Staff-confirmed mapping")
+            self.assertTrue(any("prepared date is not on the export" in f for f in p["flags"]))
+
+    def test_the_staff_example_meal_from_the_11th_goes_out_through_the_13th(self):
+        rule = self.data["rules"]["L4001"]
+        pallet = {"date_on_label": "2026-12-11", "donation_date_on_record": "2026-12-11",
+                  "received_date": "2026-12-11", "source": "Retail rescue", "est_days_left": ""}
+        calc = mm.date_calc(pallet, rule, dt.date(2026, 12, 11))
+        self.assertEqual(calc["deadline"], dt.date(2026, 12, 13))
 
     def test_unfrozen_bread_gets_no_extra_days_but_shows_the_freeze_option(self):
         bread = [p for p in self.plan["pallets"] if p["item_code"] in ("B3001", "B3005", "B3010")]

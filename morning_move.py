@@ -98,7 +98,16 @@ def date_calc(pallet, rule, today):
         return calc
     grace = rule.get("label_grace_days", "")
     window = rule.get("pickup_window_days", "")
-    options = []  # a label date always wins over the pickup date (staff)
+    if rule.get("pickup_rule_wins") == "yes" and window != "" and pickup:
+        # Prepared food: staff count from the prepared date and do not rely on the provider's
+        # best-by date. The export has no prepared date, so the pickup date stands in.
+        confirmed = rule.get("date_rule_confirmed", "") == "yes"
+        calc.update(deadline=pickup + dt.timedelta(days=int(window)), source="prepared",
+                    basis=f"Store pickup {pickup}, used as the prepared date. {rule['pickup_guide_line']}",
+                    rule=rule["pickup_guide_line"],
+                    confidence="Staff-confirmed mapping" if confirmed else "Proposed mapping")
+        return calc
+    options = []  # otherwise a label date always wins over the pickup date (staff)
     if label:
         if grace not in ("", "0"):
             options.append((label + dt.timedelta(days=int(grace)),
@@ -251,7 +260,13 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
             p["flags"].append("Mixed pallet: the date on each box decides. Check the boxes when pulling.")
         label = to_date(row["date_on_label"])
         p["in_grace"] = bool(label and deadline and label < today <= deadline)
-        if p["in_grace"]:
+        if calc["source"] == "prepared":
+            p["flags"].append("Counted from the store pickup date: the prepared date is not on the export. "
+                              "A prepared date on the box decides.")
+            if p["in_grace"]:
+                p["flags"].append(f"Past the provider's best-by date ({nice(label)}). "
+                                  "Staff count from the prepared date instead.")
+        elif p["in_grace"]:
             p["flags"].append(f"Past its label date ({nice(label)}) but inside the MCFB grace period")
         if p["needs_label"]:
             p["group"] = "label_needed"
