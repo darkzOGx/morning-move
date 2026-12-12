@@ -80,6 +80,15 @@ Without the browser page, the same steps work in a spreadsheet: fill in the `rep
 
 Run the core checks with `python -m unittest`. Developers with Playwright and Chromium installed can also run `python check_desk.py` to exercise the approval desk offline.
 
+### Ask Claude
+
+The approval page has an **Ask Claude** section where staff can ask about the morning's plan in plain words, or tap an example question to send it. It needs an API key and `pip install anthropic`.
+
+1. In the same terminal, set your key as an environment variable. In PowerShell: `$env:ANTHROPIC_API_KEY = "your key"`. Never put the key in a file.
+2. Run `python ask_claude.py --today 2026-12-11`. It opens the page at `http://127.0.0.1:8787/#ask`.
+
+The key stays in that terminal: the page only talks to this small helper on your own computer, and the helper talks to Claude. Claude reads the same plan data the page shows, by ID only. It cannot send anything or change a decision, and it is told never to say food is safe or unsafe. Opening `approval_desk.html` directly as a file still works for everything else; the Ask Claude section then explains how to start the helper.
+
 ## What's real and what's faked
 
 **Works today:**
@@ -100,6 +109,7 @@ Run the core checks with `python -m unittest`. Developers with Playwright and Ch
 - Offers are sized at 25 lb per expected household so one partner isn't offered everything. Staff told us there is no cap, so this number is our assumption and is one setting to change (`--ask`).
 - Which guide line applies to which item code is mostly our mapping. Staff confirmed the rules for frozen food with no label, refrigerated prepared food, bread, and that mixed produce boxes can be split. The rest are marked "proposed" on every pallet, and the rules table has `date_rule_confirmed` and `split_confirmed` columns for staff to fill in.
 - The Claude step was written and its safeguards are tested with stand-in replies, but it has **not been run against the live API**.
+- Ask Claude was built and tested the same way, with a stand-in for Claude. It has **not been run against the live API** either.
 - A partner's listed storage and a truck's planned pallets say nothing about spare room today. Staff confirm that on the call.
 
 **Data:** the food bank's invented sample files, copied into `data/`. No real partner, store, donor or neighbor is in them. Partners appear only by ID.
