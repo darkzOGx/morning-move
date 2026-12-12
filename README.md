@@ -6,7 +6,7 @@
 
 ## In one line
 
-Each morning, Morning Move tells the Retail Sourcing Coordinator which short-life pallets must move today, which partners could still hand them out in time, and what the warehouse should pull once a partner says yes.
+Each morning, Morning Move tells the Retail Sourcing Coordinator which short-dated pallets must move today, which partners could still hand them out in time, and what the warehouse should pull once a partner says yes.
 
 ## Who it's for
 
@@ -18,7 +18,7 @@ The **warehouse lead** gets one printed page, sorted by rack. No screen needed.
 
 ## What it does
 
-The approval desk opens on one offer at a time. Use the greeting to check any pallets on open orders first.
+The approval desk opens on one offer at a time. The line under the greeting says how many pallets on open orders need a check, so start there.
 
 | Area | What to do |
 |---|---|
@@ -31,19 +31,19 @@ Select a summary card or an underlined number to see the records behind it. Sear
 
 On a phone, tap an offer’s name to see its details and use **All offers** to return. On a computer, use the arrow keys in the queue and press Enter to open the selected offer.
 
-Select **Accessibility** (the person icon in the top bar) for larger text, higher contrast or more spacing. Changes apply immediately and stay in this browser when local storage is available. Press Escape or choose **Done** to close. **Reset display** leaves replies, approvals and the printed sheet unchanged.
+Select **Accessibility** (the person icon in the top bar) for larger text, higher contrast or more spacing. Changes show right away and stay in this browser when local storage is available. Press Escape or choose **Done** to close. **Reset display** leaves replies, approvals and the printed sheet unchanged.
 
-### Guide-based prototype results
+### Results on the sample data
 
 On the sample files for Friday, December 11, after applying the staff answers below:
 
-- 36 short-life pallets to place (1,254 cases, about 24,400 lb), with 53 offers suggested for 21 partners
+- 36 short-dated pallets to place (1,254 cases, about 24,400 lb), with 53 offers suggested for 21 partners
 - 16 pallets (540 cases) that are good through Sunday, when no partner distributes, so their last chance is Saturday
 - 5 pallets past the date on record, 1 of them with cases already on open orders
 - 17 frozen pallets with no label date on record, which staff cannot pass out; 6 of them have 35 cases on open orders
-- 5 pallets past the printed date but still inside the mapped guide window
+- 5 pallets past the printed date but still inside a grace period in the food bank's guide
 
-These figures depend on how item codes are mapped to the food bank's rules. Of the 41 dated pallets listed, 14 use a rule staff confirmed, 18 use a mapping staff have not confirmed yet, and 9 use the estimate on the export. They show the size of the opportunity. They are not food saved, and the software never decides that food is safe.
+These figures depend on how item codes are mapped to the food bank's rules. Of the 41 dated pallets listed, 14 use a rule staff confirmed, 18 use a mapping staff have not confirmed yet, and 9 use the estimate on the export. They show how much food is involved. They are not food saved, and the software never decides that food is safe.
 
 ### What staff told us on the day
 

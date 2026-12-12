@@ -72,7 +72,7 @@ Guide to the plan data:
 open orders, to check before loading.
 - "labelNeeded": frozen pallets with no label date on record. "labelLine": those with cases on \
 open orders.
-- "grace": pallets past the printed date but inside the mapped guide window.
+- "grace": pallets past the printed date but inside the grace period in the guide.
 - "markets": mobile markets, an option for Programs staff, never matched automatically.
 - "requests": comments partners typed on open orders that no order line answers yet.
 - "drafts": the offer message drafted for each partner.
