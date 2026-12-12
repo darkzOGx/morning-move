@@ -13,6 +13,7 @@
     { "source": "/", "destination": "/api/app?route=page" },
     { "source": "/login", "destination": "/api/app?route=login" },
     { "source": "/logout", "destination": "/api/app?route=logout" },
+    { "source": "/plan", "destination": "/api/app?route=plan" },
     { "source": "/ask", "destination": "/api/app?route=ask" },
     { "source": "/ask/status", "destination": "/api/app?route=status" }
   ],

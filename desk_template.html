@@ -192,6 +192,15 @@ footer .link {font-size:0.8125rem}
   nav a {gap:5px;font-size:0.84375rem}
   nav .icon {display:none}
 }
+.data-form {display:grid;gap:16px;padding:20px 22px}
+.data-form label {font-weight:620;font-size:0.875rem;display:grid;gap:6px;max-width:320px}
+.data-form input[type=date],.data-form input[type=file] {border:1px solid #c9d6ce;border-radius:9px;padding:9px 12px;background:white;min-height:44px;max-width:100%}
+.data-files {list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.data-files li {display:flex;gap:10px;align-items:baseline;font-size:0.9375rem}
+.data-files .mark {width:18px;font-weight:700;flex:none;text-align:center}
+.data-files .found .mark {color:var(--leaf)}
+.data-files .missing {color:var(--sub)}
+.data-files small {margin-left:4px}
 .ask-examples {display:flex;flex-wrap:wrap;gap:8px;padding:18px 18px 6px}
 .ask-examples p {flex-basis:100%;margin:0 0 2px}
 .bubble {border:1px solid #c9d6ce;background:var(--pale);color:var(--green);border-radius:22px;padding:8px 14px;min-height:40px;font-size:0.875rem;font-weight:580;text-align:left;line-height:1.35}
@@ -726,7 +735,16 @@ dialog {scroll-padding-top:76px}
 <input type="file" id="load-file" accept=".csv,text/csv" hidden aria-label="Load a saved decisions.csv">
 <noscript>This page needs JavaScript to record replies. Open the morning report or use decisions.csv if JavaScript is unavailable.</noscript>
 <script>
-const DATA = /*DATA*/null;
+const EMBEDDED = /*DATA*/null;
+// Exports uploaded through "Update the data" are planned by the server and kept in this browser.
+const UPLOAD_KEY = "morning-move-uploaded-plan";
+const uploaded = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(UPLOAD_KEY) || "null");
+    return saved && Array.isArray(saved.plan?.pallets) && saved.plan.iso && saved.plan.summary ? saved : null;
+  } catch { return null; }
+})();
+const DATA = uploaded ? uploaded.plan : EMBEDDED;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
 const paths = {
@@ -1024,7 +1042,7 @@ $("nav").innerHTML=areas.map(([href,ic,name,num])=>{
       `aria-label="${check?count(num,"pallet")+" to check on open orders":count(num,"offer")+" awaiting approval"}"`):"";
     return `<div class="nav-area"><a href="#${href}" ${page===href?'aria-current="page"':""}>${icon(ic)}${name}</a>${badge}</div>`;
   }).join("");
-  document.title="Morning Move · "+areas.find(a=>a[0]===page)[2];
+  document.title="Morning Move · "+(areas.find(a=>a[0]===page)?.[2]??"Update the data");
   $("date").innerHTML=icon("calendar")+esc(DATA.todayLong);
   $("briefing").innerHTML=urgent.length
     ? `<span>${metric("urgent",count(urgent.length,"pallet"))} on open orders need${urgent.length===1?"s":""} a check before loading.</span>${goTo("check","Review checks")}`
@@ -1501,6 +1519,7 @@ function showMenu() {
   openDialog("More options",`<div class="links">${btn("summary","Morning summary","calendar","")}${btn("drafts","Partner drafts","mail","")}
     ${btn("requests","Order comments","chat","")}${btn("export","Download decisions.csv","download","")}
     ${btn("load","Load decisions.csv","upload","")}
+    ${btn("data-page","Update the data from new exports","box","")}
     ${btn("help","How to use Morning Move","help","")}${btn("reset","Reset this morning","reset","reset")}</div>`);
 }
 function showHelp(){
@@ -1509,6 +1528,83 @@ function showHelp(){
     <div><h3>3. Record the reply</h3><p>Select all, some or pass. Only split cases when that option is available. Released cases appear under Unplaced.</p></div>
     <div><h3>4. Approve and print</h3><p>Approve the accepted quantity to add it to the pull sheet. To correct it, undo approval and clear the reply first.</p></div>
     <p class="notes">Keep one working tab. Decisions stay in this browser for this plan. Use More options to download a copy, or to load one saved on another device. Staff make all food safety and placement decisions.</p>`);
+}
+
+// ---- Update the data. Staff choose the six exports; the server plans them and keeps nothing.
+// Only the columns listed here leave this computer. Everything else, partner names included,
+// is removed in the browser before the upload. Keep in step with EXPORTS in plan_upload.py.
+const EXPORTS={
+  inventory:["Primarius inventory on hand","pallet_id",["pallet_id","item_code","item_description","category","storage","source","received_date","donation_date_on_record","sorted_on","date_on_label","cases_on_hand","lbs","location","posted_to_portal","cases_on_open_orders","est_days_left"]],
+  partners:["Airtable partner list","can_take_same_day_offer",["partner_id","type","gets_food_by","has_cooler","has_freezer","dry_storage_pallets","can_take_same_day_offer","cold_storage_pallets"]],
+  calendar:["Airtable distribution schedule","distribution_type",["date","partner_id","distribution_type","start_time","expected_households","cancelled","food_drop_time","pallets_planned"]],
+  delivery:["Delivery sheets for the day","stop_type",["date","stop_type","who","order_no","window_given"]],
+  orders:["Primarius orders","comment_box",["order_no","partner_id","requested_date","delivery_or_pickup","time_partner_chose","status","comment_box"]],
+  order_lines:["Primarius order lines","line_result",["order_no","line_result"]]
+};
+const localDay=()=>{const n=new Date();return new Date(n-n.getTimezoneOffset()*60000).toISOString().slice(0,10);};
+let dataFiles={}, dataNames={}, dataUnknown=[], dataDate=localDay(), dataBusy=false, dataError="";
+const csvCell=v=>/[",\n\r]/.test(v)?`"${v.replace(/"/g,'""')}"`:v;
+// Keep only the columns the planner reads, and say which export a file is by its columns.
+function trimExport(text){
+  const rows=parseCsv(text.replace(/^\uFEFF/,""));
+  const head=(rows[0]||[]).map(h=>h.trim());
+  const kind=Object.keys(EXPORTS).find(k=>head.includes(EXPORTS[k][1]));
+  if(!kind) return null;
+  const keep=EXPORTS[kind][2].map(c=>head.indexOf(c)).filter(i=>i>=0);
+  return {kind,rows:rows.length-1,csv:rows.map(r=>keep.map(i=>csvCell(r[i]??"")).join(",")).join("\n")+"\n"};
+}
+async function dataChosen(list){
+  dataError="";dataUnknown=[];
+  for(const file of list){
+    const found=trimExport(await file.text());
+    if(found){dataFiles[found.kind]=found.csv;dataNames[found.kind]=`${file.name} · ${number(found.rows)} rows`;}
+    else dataUnknown.push(file.name);
+  }
+  if(page==="data") render();
+}
+async function dataSend(){
+  if(dataBusy) return;
+  const missing=Object.keys(EXPORTS).filter(k=>!dataFiles[k]);
+  if(missing.length||!dataDate){dataError=!dataDate?"Choose the date of the inventory export.":"Add the exports marked as still needed.";render();return;}
+  dataBusy=true;dataError="";render();
+  try{
+    const res=await fetch("/plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({today:dataDate,files:dataFiles})});
+    const text=await res.text();
+    if(!res.ok) throw new Error(text||`The server answered ${res.status}.`);
+    const plan=JSON.parse(text).plan;
+    try{localStorage.setItem(UPLOAD_KEY,JSON.stringify({plan,at:new Date().toISOString(),files:dataNames}));}
+    catch{throw new Error("The plan was built, but this browser could not save it. Free some browser storage and try again.");}
+    history.replaceState(null,"","#offers");
+    location.reload();
+    return;
+  }catch(e){
+    dataError=e instanceof TypeError?"The server is not answering. Check your connection, or that the local helper is still running.":String(e.message||e);
+  }
+  dataBusy=false;render();
+}
+function renderData(){
+  const online=location.protocol.startsWith("http"), ready=Object.keys(EXPORTS).every(k=>dataFiles[k]);
+  const when=uploaded?new Date(uploaded.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
+  const now=uploaded
+    ? `<p class="notes ask-note">This page is showing the exports uploaded ${esc(when)}, planned for ${esc(DATA.todayLong)}. They are kept in this browser only. ${btn("data-sample","Go back to the sample plan","","link")}</p>`
+    : `<p class="notes ask-note">This page is showing the sample plan for ${esc(DATA.todayLong)}.</p>`;
+  const rows=Object.entries(EXPORTS).map(([k,[name]])=>dataFiles[k]
+    ? `<li class="found"><span class="mark" aria-hidden="true">✓</span><span><b>${esc(name)}</b><small>${esc(dataNames[k])}</small></span></li>`
+    : `<li class="missing"><span class="mark" aria-hidden="true">○</span><span>${esc(name)}<small>still needed</small></span></li>`).join("");
+  const off=!online||dataBusy?"disabled":"";
+  return sectionHead("Update the data","Choose this morning’s six exports and Morning Move rebuilds the plan from them. No script to run.")+
+    `<div class="stack"><section class="panel list-panel">${now}
+      ${online?"":`<p class="notes warn ask-note">Uploading needs the page to be opened from the hosted site or the local helper, not as a file.</p>`}
+      <form class="data-form" id="data-form">
+        <label>Date of the inventory export<input type="date" id="data-date" value="${esc(dataDate)}" required ${off}></label>
+        <label>The six export files (CSV)<input type="file" id="data-files" accept=".csv,text/csv" multiple ${off}></label>
+        <ul class="data-files" aria-label="Exports needed" aria-live="polite">${rows}</ul>
+        ${dataUnknown.length?`<p class="notes warn">Not recognised as one of the six exports: ${esc(dataUnknown.join(", "))}.</p>`:""}
+        ${dataError?`<p class="notes warn" role="alert">${esc(dataError)}</p>`:""}
+        <p class="sub">Files are recognised by their columns, so the names do not matter. Columns the plan does not use, partner names included, are removed here in your browser before anything is uploaded. The server builds the plan and keeps none of the files. Replies recorded on the current plan stay with that plan.</p>
+        <div><button class="btn primary" ${off} ${ready?"":'aria-disabled="true"'}>${dataBusy?"Building the plan…":"Build the plan from these exports"}</button></div>
+      </form>
+    </section></div>`;
 }
 
 // ---- Ask Claude. The page talks to the local helper (ask_claude.py); the API key never sits here.
@@ -1569,7 +1665,7 @@ async function askSend(text){
   asking=true;render();askScroll();
   try{
     const res=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({messages:history,state:askState()})});
+      body:JSON.stringify(Object.assign({messages:history,state:askState()},uploaded?{plan:DATA}:{}))});
     if(!res.ok) throw new Error((await res.text())||`The helper answered ${res.status}.`);
     const reader=res.body.getReader(), decoder=new TextDecoder();
     for(;;){
@@ -1599,13 +1695,13 @@ function render(keepDetail=false) {
   $("hero").hidden=!desk || (reading&&phone.matches);
   $("print-area").hidden=page!=="confirm";
   if(desk) renderList(keepDetail);
-  else $("other").innerHTML=({check:renderChecks,home:renderHome,confirm:renderConfirm,ask:renderAsk})[page]();
+  else $("other").innerHTML=({check:renderChecks,home:renderHome,confirm:renderConfirm,ask:renderAsk,data:renderData})[page]();
   updateSheet();
 }
 function navigate() {
   $("toast").textContent="";
   const name=location.hash.slice(1);
-  page=["home","check","confirm","ask"].includes(name)?name:"offers";
+  page=["home","check","confirm","ask","data"].includes(name)?name:"offers";
   reading=false;partial=false;
   if(modal.open) modal.close();
   render();
@@ -1743,6 +1839,10 @@ document.addEventListener("click",event=>{
       navigate();notice(`Loaded ${count(loaded,"decision")}.`);
       break;
     }
+    case "data-page":modal.close();history.pushState(null,"","#data");navigate();break;
+    case "data-sample":
+      try{localStorage.removeItem(UPLOAD_KEY);}catch{}
+      history.replaceState(null,"","#offers");location.reload();break;
     case "ask-example":askSend(askExamples()[i]);break;
     case "ask-clear":chat=[];render();$("ask-input")?.focus();break;
     case "print":window.print();break;
@@ -1755,7 +1855,12 @@ document.addEventListener("click",event=>{
       history.pushState(null,"","#offers");navigate();notice("Replies and approvals cleared.");break;
   }
 });
+document.addEventListener("change",event=>{
+  if(event.target.id==="data-files") dataChosen(event.target.files);
+  if(event.target.id==="data-date") dataDate=event.target.value;
+});
 document.addEventListener("submit",event=>{
+  if(event.target.id==="data-form"){event.preventDefault();dataSend();return;}
   if(event.target.id!=="ask-form") return;
   event.preventDefault();
   askSend($("ask-input").value);
@@ -1768,6 +1873,7 @@ document.addEventListener("keydown",event=>{
 });
 window.addEventListener("hashchange",navigate);
 phone.addEventListener("change",()=>render(true));
+if(uploaded) document.querySelector("footer div").textContent="Uploaded exports · Staff review all offers. Nothing is sent automatically.";
 navigate();
 </script>
 </body>

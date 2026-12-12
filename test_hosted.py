@@ -3,6 +3,7 @@
 They start the hosted handler on this computer with made-up sign-in details.
 """
 import http.client
+import json
 import os
 import sys
 import threading
@@ -121,6 +122,24 @@ class HostedSignIn(unittest.TestCase):
         res, _ = self.call("POST", "/ask", '{"messages":[{"role":"user","content":"hi"}]}',
                            {"Content-Type": "application/json", "Cookie": cookie})
         self.assertEqual(res.status, 503)
+
+    def test_uploading_exports_needs_a_sign_in_and_then_builds_a_plan(self):
+        import plan_upload
+        files = {}
+        for kind, (filename, *_rest) in plan_upload.EXPORTS.items():
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", filename), encoding="utf-8") as f:
+                files[kind] = f.read()
+        body = json.dumps({"today": "2026-12-11", "files": files})
+        res, text = self.call("POST", "/plan", body, {"Content-Type": "application/json"})
+        self.assertEqual(res.status, 401)
+        self.assertNotIn("pallets", text)
+        signed = {"Content-Type": "application/json", "Cookie": self.session()}
+        res, text = self.call("POST", "/plan", body, signed)
+        self.assertEqual(res.status, 200)
+        self.assertTrue(json.loads(text)["plan"]["pallets"])
+        res, text = self.call("POST", "/api/app?route=plan", json.dumps({"today": "2026-12-11", "files": {}}), signed)
+        self.assertEqual(res.status, 400)
+        self.assertIn("Primarius inventory on hand", text)
 
     def test_nobody_can_sign_in_when_the_site_is_not_configured(self):
         for missing in TEST_ENV:

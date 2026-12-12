@@ -7,6 +7,7 @@ Everything is served by this one function, so nothing is reachable without signi
     /logout       signs out
     /ask          Ask Claude, signed-in users only
     /ask/status   whether Ask Claude is ready, signed-in users only
+    /plan         builds a plan from uploaded exports, signed-in users only; nothing is kept
 
 Settings come from environment variables, never from this file, because the repository is public:
 
@@ -32,12 +33,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 import ask_claude  # noqa: E402  (needs ROOT on the path first)
+import plan_upload  # noqa: E402
 
 COOKIE = "mm_session"
 SESSION_SECONDS = 12 * 60 * 60
 MAX_FORM = 4_000
 ROUTES = {"/": "page", "/index.html": "page", "/login": "login", "/logout": "logout",
-          "/ask": "ask", "/ask/status": "status"}
+          "/ask": "ask", "/ask/status": "status", "/plan": "plan"}
 
 _page = {}
 
@@ -213,10 +215,17 @@ class handler(BaseHTTPRequestHandler):
                 return self.redirect("/", [self.cookie(new_session(), SESSION_SECONDS)])
             time.sleep(0.6)  # slow down guessing
             return self.redirect("/login?error=1")
-        if route != "ask":
+        if route not in ("ask", "plan"):
             return self.send_body(404, "Not found")
         if not self.signed_in():
             return self.send_body(401, "Your session has ended. Reload the page and sign in again.")
+        if route == "plan":
+            if "application/json" not in self.headers.get("Content-Type", ""):
+                return self.send_body(415, "Send JSON")
+            if not 0 < length <= plan_upload.MAX_UPLOAD:
+                return self.send_body(413, "Those files are too large to upload together.")
+            code, kind, text = plan_upload.handle_upload(self.rfile.read(length))
+            return self.send_body(code, text, kind)
         if "application/json" not in self.headers.get("Content-Type", ""):
             return self.send_body(415, "Send JSON")
         if not 0 < length <= ask_claude.MAX_BODY:
@@ -235,7 +244,8 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         try:
-            for chunk in ask_claude.stream_reply(desk()["context"], messages, state):
+            context = plan_upload.plan_text_from(body, desk()["context"])
+            for chunk in ask_claude.stream_reply(context, messages, state):
                 self.wfile.write(chunk.encode("utf-8"))
                 self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):

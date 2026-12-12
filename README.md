@@ -101,6 +101,18 @@ The approval page has an **Ask Claude** section where staff can ask about the mo
 
 The key stays in that terminal: the page only talks to this small helper on your own computer, and the helper talks to Claude. Claude reads the same plan data the page shows, by ID only. It cannot send anything or change a decision, and it is told never to say food is safe or unsafe. Opening `approval_desk.html` directly as a file still works for everything else; the Ask Claude section then explains how to start the helper.
 
+### Update the data from new exports
+
+Staff can load a new morning without running a script. In the page's **More options** menu, choose **Update the data from new exports**, pick the date of the inventory export, choose the six export files together, and press **Build the plan from these exports**.
+
+- The page works out which file is which from its columns, so file names do not matter, and it says which exports are still needed.
+- Before anything is uploaded, the browser removes every column the plan does not read, partner names included.
+- The server builds the plan with the same code as the script and keeps none of the files. The new plan is stored in that browser only, and **Go back to the sample plan** removes it.
+- Ask Claude then answers from the uploaded plan.
+- It works from the hosted site or the local helper (`python ask_claude.py`), not from the page opened as a file.
+
+On the hosted site the trimmed exports travel to the host to be planned. Before real exports are uploaded there, the food bank should agree that this fits its data rules. With the local helper, the files never leave the computer.
+
 ### Hosted version with a sign-in
 
 `api/app.py` serves the same approval page on Vercel behind one shared sign-in, so it can be opened from a link. Nothing is reachable without signing in: the page, Ask Claude and the plan data all go through that one function.
