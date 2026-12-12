@@ -1,6 +1,7 @@
 """Optional developer checks. Run python check_desk.py with Playwright and Chromium installed."""
 import csv
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 import tempfile
 import unittest
 
@@ -304,6 +305,69 @@ class ApprovalDesk(unittest.TestCase):
 
         self.load("pallet,cases\r\nPID1,4\r\n")
         self.assertIn("not a Morning Move decisions.csv", p.inner_text("#modal"))
+
+    def catch_links(self):
+        """Record the mail or text link the page opens, without leaving the page."""
+        self.page.evaluate("""document.addEventListener("click", e => {
+            const a = e.target.closest && e.target.closest('a[href^="mailto:"],a[href^="sms:"]');
+            if (a) { e.preventDefault(); window.opened = a.href; }
+        }, true)""")
+
+    def test_a_draft_opens_in_the_staff_members_own_email_with_no_address(self):
+        p = self.page
+        self.catch_links()
+        p.fill("#search", "P-040")
+        self.button("draft").click()
+        self.button("email").click()
+        link = urlsplit(p.evaluate("window.opened"))
+        self.assertEqual((link.scheme, link.path), ("mailto", ""))  # staff add the address themselves
+        sent = parse_qs(link.query)
+        self.assertEqual(sent["subject"], ["Same-day food offer for Fri Dec 11"])
+        body = sent["body"][0]
+        self.assertIn("1. MIXED PRODUCE BOX: 11 cases", body)
+        self.assertIn("1 YES 11", body)
+        for internal in ("Handoff:", "Subject:", "## P-040"):
+            self.assertNotIn(internal, body)
+        self.assertIn("send it yourself", p.text_content("#draft-status"))
+        self.assertEqual(self.button("sms").count(), 0)  # text messages are offered on touch devices only
+
+    def test_a_long_draft_is_not_cut_off_by_the_email_link(self):
+        p = self.page
+        self.catch_links()
+        p.fill("#search", "P-040")
+        self.button("draft").click()
+        p.fill("#draft", "Subject: Long offer\n\n" + "9. BREAD ASST: 12 cases, about 100 lb, dry.\n" * 80)
+        self.button("email").click()
+        self.assertEqual(p.evaluate("window.opened"), "mailto:?subject=Long%20offer")
+        p.wait_for_function("document.getElementById('draft-status').textContent.includes('too long')")
+
+    def test_a_second_language_copy_never_carries_the_internal_handoff_line(self):
+        p = self.page
+        extra = "\n\n--- Español ---\n\n## P-040\n\nHandoff: Add to dock pickup\n\nSubject: Oferta\n\nHola."
+        p.evaluate("extra => { drafts.get('P-040').text += extra; }", extra)
+        p.fill("#search", "P-040")
+        self.button("draft").click()
+        text = p.input_value("#draft")
+        self.assertIn("--- Español ---", text)
+        self.assertIn("Hola.", text)
+        self.assertNotIn("Handoff:", text)
+        self.assertNotIn("## P-040", text)
+
+    def test_text_messages_are_offered_on_a_touch_device(self):
+        tablet = self.browser.new_page(offline=True, has_touch=True, is_mobile=True,
+                                      viewport={"width": 1024, "height": 768})  # a tablet
+        self.addCleanup(tablet.close)
+        tablet.goto(self.file.as_uri())
+        self.page = tablet
+        self.catch_links()
+        tablet.set_default_timeout(3000)
+        tablet.fill("#search", "P-040")
+        self.button("draft").tap()
+        self.button("sms").tap()
+        link = tablet.evaluate("window.opened")
+        self.assertTrue(link.startswith("sms:?&body="), link)
+        self.assertIn("1%20YES%2011", link)
+        self.assertNotIn("Subject", link)
 
     def test_touch_controls_are_at_least_44_pixels_tall_on_a_phone(self):
         p = self.page

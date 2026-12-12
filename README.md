@@ -135,7 +135,8 @@ On the hosted site the trimmed exports travel to the host to be planned. Before 
 - The pull sheet was checked by printing to PDF: 28 approved lines print on two pages with no row split, and a lighter morning fits on one
 - Ask Claude on the hosted page: a team member signed in on December 12, 2026 and it answered questions about the plan using the live Claude API
 - The hosted sign-in: nothing on the site is reachable without it
-- 56 automated checks, including the staff rules, the sign-in, that no partner name ever appears in an output, and that the same inputs always give the same offers. A further 13 browser checks cover the approval page.
+- Each draft opens in the staff member's own email with the subject and message filled in and no address, so they add the partner and send it themselves. On a phone or tablet it can open as a text message instead. A message too long for an email link is copied for pasting, so nothing is cut off.
+- 69 automated checks, including the staff rules, the sign-in, the upload, that no partner name ever appears in an output, and that the same inputs always give the same offers. A further 17 browser checks cover the approval page.
 
 **Faked or stubbed for the demo:**
 
@@ -143,7 +144,7 @@ On the hosted site the trimmed exports travel to the host to be planned. Before 
 - The same-day flag on each partner is invented in the sample data. For a third of partners it is blank, and those are shown as unknown.
 - Offers are sized at 25 lb per expected household so one partner isn't offered everything. Staff told us there is no cap, so this number is our assumption and is one setting to change (`--ask`).
 - Which guide line applies to which item code is mostly our mapping. Staff confirmed the rules for frozen food with no label, refrigerated prepared food, bread, and that mixed produce boxes can be split. The rest are marked "proposed" on every pallet, and the rules table has `date_rule_confirmed` and `split_confirmed` columns for staff to fill in.
-- The optional `--use-claude` step, which reads comment boxes and words the drafts, was written and its safeguards are tested with stand-in replies, but it has **not been run against the live API**. The drafts on the page come from the fixed templates.
+- The optional `--use-claude` step ran against the live Claude API once, on December 12, 2026, on the sample files. It read all 12 order comments into short notes and worded all 21 drafts, adding a Spanish copy for 6 partners. We checked by script that every item line, case count, reply line, subject and handoff matched the fixed templates. Nobody fluent in Spanish has reviewed the Spanish wording, and one run is not a measure of reliability. Without the flag, drafts come from the fixed templates.
 - Ask Claude's automated checks use a stand-in for Claude. Its live answers were checked by hand on a few questions, not measured for accuracy.
 - A partner's listed storage and a truck's planned pallets say nothing about spare room today. Staff confirm that on the call.
 

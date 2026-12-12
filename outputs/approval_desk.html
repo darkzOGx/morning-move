@@ -33,6 +33,9 @@ small,.small {font-size:0.8125rem;color:var(--sub)}
 .muted {color:var(--sub)}
 .row,.between,.btn,.link,.tag,.cluster,.icon-btn {display:flex;align-items:center;gap:8px}
 .between {justify-content:space-between;gap:14px}
+.draft-actions {flex-wrap:wrap}
+.draft-buttons {display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#draft-status:empty {display:none}
 .cluster {flex-wrap:wrap}
 .stack {display:grid;gap:16px;align-content:start}
 .row>* {min-width:0}
@@ -1524,12 +1527,22 @@ function backups(p) {
 function showDraft(partner) {
   const draft=drafts.get(partner), ids=draft.offerIds.map(id=>byId.get(id));
   const answered=ids.some(i=>state(offers[i]).s!=="pending");
-  const text=draft.text.replace(/^## [^\n]*\n+Handoff:[^\n]*\n+/,"").trim();
+  const text=draft.text.replace(/^## [^\n]*\n+Handoff:[^\n]*\n+/gm,"").trim();
+  const sms=matchMedia("(pointer:coarse)").matches?btn("sms","Open in text message","chat","btn"):"";
   const editable=`<textarea id="draft" aria-label="Edit copy of original message" spellcheck="false" rows="11">${esc(text)}</textarea>`;
-  openDialog(`Draft for ${esc(partner)}`,`<p class="sub">Review each item and confirm timing and space. Copy the message to your usual channel. This page sends nothing.</p>`+
+  openDialog(`Draft for ${esc(partner)}`,`<p class="sub">Review each item and confirm timing and space. Copy the message, or open it in your own email to add the partner’s address and send it yourself. This page sends nothing.</p>`+
     (answered?`<div class="notes warn">This is the original draft. Some replies are already recorded. Remove answered items before copying.</div>`:"")+
     `<details class="draft-items" ${ids.length===1?"open":""}><summary>Review ${count(ids.length,"item")} in this message</summary>${ids.map((i,j)=>offerLink(i,`${j+1}. ${title(offers[i].p)} · ${esc(offers[i].p.loc)}`)).join("")}</details>`+
-    editable+`<div class="between"><small>Edits apply to this copy only.</small>${btn("copy","Copy message","copy","btn primary")}</div>`);
+    editable+`<div class="between draft-actions"><small>Edits apply to this copy only.</small><span class="draft-buttons">${sms}${btn("email","Open in email","mail","btn")}${btn("copy","Copy message","copy","btn primary")}</span></div><p id="draft-status" class="sub" role="status"></p>`);
+}
+function draftParts(){
+  const lines=$("draft").value.split("\n"), found=lines.find(l=>/^Subject:/i.test(l));
+  return {subject:found?found.replace(/^Subject:\s*/i,"").trim():"Same-day food offer",
+    body:lines.filter(l=>!/^Subject:/i.test(l)).join("\n").replace(/\n{3,}/g,"\n\n").trim()};
+}
+function openLink(url){
+  const a=document.createElement("a");
+  a.href=url;a.hidden=true;document.body.append(a);a.click();a.remove();
 }
 function showDrafts(){
   openDialog("Partner drafts",`<p class="sub">One original message per partner. Open a draft to review all its items.</p><div>${DATA.drafts.map(d=>
@@ -1864,6 +1877,28 @@ document.addEventListener("click",event=>{
         b.textContent="Copied";
         field.addEventListener("input",()=>b.textContent="Copy message",{once:true});
       },()=>{field.select();b.textContent="Text selected · Copy manually";});
+      break;
+    }
+    case "email":case "sms":{
+      // Opens the person's own mail or text program with the message filled in. They add the address and send.
+      const {subject,body}=draftParts(), enc=t=>encodeURIComponent(t.replace(/\n/g,"\r\n")), note=$("draft-status");
+      if(b.dataset.action==="sms"){
+        note.textContent="Opening your text messages. Add the partner’s number, check it, and send it yourself.";
+        openLink(`sms:?&body=${enc(body)}`);
+        break;
+      }
+      const full=`mailto:?subject=${enc(subject)}&body=${enc(body)}`;
+      if(full.length<=1800){
+        note.textContent="Opening your email. Add the partner’s address, check it, and send it yourself.";
+        openLink(full);
+        break;
+      }
+      // Mail programs cut off long links, so a long message travels on the clipboard instead.
+      const long="This message is too long to pass to email in one step. ";
+      (navigator.clipboard?.writeText(body)??Promise.reject()).then(
+        ()=>note.textContent=long+"It has been copied: paste it into the new email, add the address, and send it yourself.",
+        ()=>{$("draft").select();note.textContent=long+"Copy it from here and paste it into the new email.";});
+      openLink(`mailto:?subject=${enc(subject)}`);
       break;
     }
     case "export":exportCsv();modal.close();break;
