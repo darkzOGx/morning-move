@@ -5,6 +5,7 @@ They run against the sample exports in data/ for Friday, December 11, 2026.
 import datetime as dt
 import os
 import shutil
+import tempfile
 import unittest
 
 import claude_layer
@@ -163,6 +164,22 @@ class ReplyLoop(unittest.TestCase):
 
 class Regression(unittest.TestCase):
     """Guards added with the three-queue page: none of it may change who is offered what."""
+
+    def test_offer_ids_are_not_interpolated_into_inline_handlers(self):
+        _, plan = fresh_plan()
+        offer = next(o for _, o in mm.all_offers(plan))
+        offer_id = "P-040');alert(1);//"
+        offer["offer_id"] = offer_id
+        with tempfile.TemporaryDirectory() as out:
+            path = os.path.join(out, "approval_desk.html")
+            mm.write_desk(plan, path, os.path.join(HERE, "desk_template.html"))
+            with open(path, encoding="utf-8") as f:
+                page = f.read()
+
+        self.assertIn(offer_id, page)
+        self.assertIn("data-action=", page)
+        self.assertNotIn("onclick=", page)
+        self.assertNotIn("onchange=", page)
 
     def test_the_same_inputs_always_give_the_same_offers(self):
         first = [(o["offer_id"], o["cases"]) for _, o in mm.all_offers(fresh_plan()[1])]
