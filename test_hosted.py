@@ -127,6 +127,24 @@ class HostedSignIn(HostedServer):
                            {"Content-Type": "application/json", "Cookie": cookie})
         self.assertEqual(res.status, 503)
 
+    def test_uploading_exports_needs_a_sign_in_and_then_builds_a_plan(self):
+        import plan_upload
+        files = {}
+        for kind, (filename, *_rest) in plan_upload.EXPORTS.items():
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", filename), encoding="utf-8") as f:
+                files[kind] = f.read()
+        body = json.dumps({"today": "2026-12-11", "files": files})
+        res, text = self.call("POST", "/plan", body, {"Content-Type": "application/json"})
+        self.assertEqual(res.status, 401)
+        self.assertNotIn("pallets", text)
+        signed = {"Content-Type": "application/json", "Cookie": self.session()}
+        res, text = self.call("POST", "/plan", body, signed)
+        self.assertEqual(res.status, 200)
+        self.assertTrue(json.loads(text)["plan"]["pallets"])
+        res, text = self.call("POST", "/api/app?route=plan", json.dumps({"today": "2026-12-11", "files": {}}), signed)
+        self.assertEqual(res.status, 400)
+        self.assertIn("Primarius inventory on hand", text)
+
     def test_nobody_can_sign_in_when_the_site_is_not_configured(self):
         for missing in TEST_ENV:
             saved = os.environ.pop(missing)
@@ -258,6 +276,41 @@ class HostedDecisions(HostedServer):
             self.assertNotIn(name, os.environ)
         self.assertEqual(self.read()[0], 404)
         self.assertEqual(self.write()[0], 404)
+
+    def test_a_store_that_does_not_answer_gives_503_and_the_page_still_opens(self):
+        self.app._test_store[:] = [self.ds.RedisRestStore("http://127.0.0.1:9", "x", timeout=1)]
+        self.assertEqual(self.read()[0], 503)
+        status, body = self.write()
+        self.assertEqual(status, 503)
+        self.assertIn("Try again", body["error"])
+        res, text = self.call("GET", "/", headers={"Cookie": self.cookie})
+        self.assertEqual(res.status, 200)
+        self.assertIn("const EMBEDDED =", text)
+
+    def test_the_hosted_store_tries_a_failed_command_once_more(self):
+        from http.server import BaseHTTPRequestHandler
+        seen = []
+
+        class Flaky(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                seen.append(self.headers["Authorization"])
+                body = b'{"result":[]}' if len(seen) > 1 else b"busy"
+                self.send_response(200 if len(seen) > 1 else 502)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Flaky)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        store = self.ds.RedisRestStore(f"http://127.0.0.1:{server.server_address[1]}", "tok", timeout=2)
+        self.assertEqual(store.get_all(self.plan), {})
+        self.assertEqual(seen, ["Bearer tok", "Bearer tok"])
 
     def test_bad_requests_are_refused(self):
         headers = {"Content-Type": "application/json", "Cookie": self.cookie}

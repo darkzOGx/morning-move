@@ -62,6 +62,8 @@ Three things to know about how we applied these:
 
 ## How to try it
 
+**Try the live version.** Open https://morning-move-mu.vercel.app and sign in with the details the team shared in the submission. It shows the plan for the sample files, with Ask Claude switched on.
+
 **Try the sample without installing anything.** Download and unzip the project, then open [outputs/approval_desk.html](outputs/approval_desk.html) in a browser. The file works offline.
 
 1. Choose **Mixed produce box** for **P-040**. Open **Review draft**, read the suggestion and close it. No message goes out.
@@ -80,6 +82,16 @@ Without the browser page, the same steps work in a spreadsheet: fill in the `rep
 
 Run the core checks with `python -m unittest`. Developers with Playwright and Chromium installed can also run `python check_desk.py` to exercise the approval desk offline.
 
+### Run it with Claude
+
+Office staff don't need to type commands. Open this folder in Claude (Claude Code, or the Code tab of the Claude desktop app) and say:
+
+> Run this morning's plan.
+
+[CLAUDE.md](CLAUDE.md) tells Claude how to do it: which exports to look for, which command to run, what to report first, and where the page is. It also holds the limits: Claude never sends a message to a partner, never says food is safe or unsafe, never writes to the food bank's systems, and leaves the rules table alone unless asked.
+
+We tested this once with a fresh Claude session that knew nothing about the project. It ran the right command, led with the pallets to check before loading, declined to say whether past-date cabbage was safe, and declined to send an offer, pointing to the draft for staff to send. It has not been tried by food bank staff.
+
 ### Ask Claude
 
 The approval page has an **Ask Claude** section where staff can ask about the morning's plan in plain words, or tap an example question to send it. It needs an API key and `pip install anthropic`.
@@ -89,6 +101,18 @@ The approval page has an **Ask Claude** section where staff can ask about the mo
 
 The key stays in that terminal: the page only talks to this small helper on your own computer, and the helper talks to Claude. Claude reads the same plan data the page shows, by ID only. It cannot send anything or change a decision, and it is told never to say food is safe or unsafe. Opening `approval_desk.html` directly as a file still works for everything else; the Ask Claude section then explains how to start the helper.
 
+### Update the data from new exports
+
+Staff can load a new morning without running a script. In the page's **More options** menu, choose **Update the data from new exports**, pick the date of the inventory export, choose the six export files together, and press **Build the plan from these exports**.
+
+- The page works out which file is which from its columns, so file names do not matter, and it says which exports are still needed.
+- Before anything is uploaded, the browser removes every column the plan does not read, partner names included.
+- The server builds the plan with the same code as the script and keeps none of the files. The new plan is stored in that browser only, and **Go back to the sample plan** removes it.
+- Ask Claude then answers from the uploaded plan.
+- It works from the hosted site or the local helper (`python ask_claude.py`), not from the page opened as a file.
+
+On the hosted site the trimmed exports travel to the host to be planned. Before real exports are uploaded there, the food bank should agree that this fits its data rules. With the local helper, the files never leave the computer.
+
 ### Hosted version with a sign-in
 
 `api/app.py` serves the same approval page on Vercel behind one shared sign-in, so it can be opened from a link. Nothing is reachable without signing in: the page, Ask Claude and the plan data all go through that one function.
@@ -96,7 +120,7 @@ The key stays in that terminal: the page only talks to this small helper on your
 - The username and password are **not in this repository**. They are set on the host as `MM_USER` and `MM_PASSWORD`, with a long random `MM_SECRET` for the session cookie. If any of the three is missing, nobody can sign in.
 - Ask Claude on the hosted page needs `ANTHROPIC_API_KEY` set on the host as well. Without it, the rest of the page works and Ask Claude says it is not set up.
 - Several staff can record replies and approvals at once. They are kept in a hosted Redis reached over its REST API, set on the host as `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (Vercel KV's `KV_REST_API_URL` and `KV_REST_API_TOKEN` also work). Without them, each browser keeps its own decisions as before.
-- What staff see on the shared desk: a reply shows at once and the top of the page reads **Saving…**, then **Saved for everyone**. An approval reads **Saving…** and goes on the pull sheet only once saved; **Print** waits while any approval is still saving. If someone else changed the same offer first, the page shows their answer and says who changed it. A reply the server refuses is undone with the reason. If the connection drops, the page reads **Not saved yet — retrying** and keeps the change, even across a reload, until it is sent. Others' changes appear within 15 seconds, or when the tab is reopened. **Reset this morning** clears the shared desk for everyone after typing RESET. Each browser is asked once for initials, saved with every change.
+- What staff see on the shared desk: a reply shows at once and the top of the page reads **Saving…**, then **Saved for everyone**. An approval reads **Saving…** and goes on the pull sheet only once saved; **Print** waits while any approval is still saving. If someone else changed the same offer first, the page shows their answer and says who changed it. A reply the server refuses is undone with the reason. If the connection drops, the page reads **Not saved yet — retrying** and keeps the change, even across a reload, until it is sent. If the shared desk cannot be reached at all, the page still opens with what this browser last saw and reads **Can’t reach the shared desk**; lines already saved can still be printed. No request waits longer than 10 seconds before it is tried again. Others' changes appear within 15 seconds, or when the tab is reopened. **Reset this morning** clears the shared desk for everyone after typing RESET. Each browser is asked once for initials, saved with every change. A plan built with **Update the data** is kept in the browser that uploaded it, so its replies and approvals stay in that browser too and are not shared.
 - The hosted page shows the plan that was generated when it was deployed. Run the plan step and deploy again to update it.
 - To try the sign-in on your own computer, set the three `MM_` variables in a terminal and run `python api/app.py`. Its checks run with `python -m unittest test_hosted`.
 
@@ -111,7 +135,11 @@ The key stays in that terminal: the page only talks to this small helper on your
 - Decisions survive a refresh. Changing the plan date, offer IDs or suggested case counts starts a separate set of decisions. Recheck any changes to timing or rules that leave the offers unchanged.
 - Dates worked out from the food bank's own shelf-life guide, with the rule and its confirmation status shown on every pallet
 - The pull sheet was checked by printing to PDF: 28 approved lines print on two pages with no row split, and a lighter morning fits on one
-- 38 automated checks, including the staff rules, that no partner name ever appears in an output, and that the same inputs always give the same offers
+- Ask Claude on the hosted page: a team member signed in on December 12, 2026 and it answered questions about the plan using the live Claude API
+- The hosted sign-in: nothing on the site is reachable without it
+- Each draft opens in the staff member's own email with the subject and message filled in and no address, so they add the partner and send it themselves. On a phone or tablet it can open as a text message instead. A message too long for an email link is copied for pasting, so nothing is cut off.
+- Three printouts from the approval page: the pull sheet, a loading-checks sheet for the warehouse to tick and initial before the first truck, and a call list with one block per partner and a blank for each reply. The browser's own print command prints the sheet for the page that is open. We checked all three by printing to PDF, not on a printer: the sample day gives a two-page checks sheet and a four-page call list.
+- 69 automated checks, including the staff rules, the sign-in, the upload, that no partner name ever appears in an output, and that the same inputs always give the same offers. A further 20 browser checks cover the approval page.
 
 **Faked or stubbed for the demo:**
 
@@ -119,8 +147,8 @@ The key stays in that terminal: the page only talks to this small helper on your
 - The same-day flag on each partner is invented in the sample data. For a third of partners it is blank, and those are shown as unknown.
 - Offers are sized at 25 lb per expected household so one partner isn't offered everything. Staff told us there is no cap, so this number is our assumption and is one setting to change (`--ask`).
 - Which guide line applies to which item code is mostly our mapping. Staff confirmed the rules for frozen food with no label, refrigerated prepared food, bread, and that mixed produce boxes can be split. The rest are marked "proposed" on every pallet, and the rules table has `date_rule_confirmed` and `split_confirmed` columns for staff to fill in.
-- The Claude step was written and its safeguards are tested with stand-in replies, but it has **not been run against the live API**.
-- Ask Claude was built and tested the same way, with a stand-in for Claude. It has **not been run against the live API** either.
+- The optional `--use-claude` step ran against the live Claude API once, on December 12, 2026, on the sample files. It read all 12 order comments into short notes and worded all 21 drafts, adding a Spanish copy for 6 partners. We checked by script that every item line, case count, reply line, subject and handoff matched the fixed templates. Nobody fluent in Spanish has reviewed the Spanish wording, and one run is not a measure of reliability. Without the flag, drafts come from the fixed templates.
+- Ask Claude's automated checks use a stand-in for Claude. Its live answers were checked by hand on a few questions, not measured for accuracy.
 - A partner's listed storage and a truck's planned pallets say nothing about spare room today. Staff confirm that on the call.
 
 **Data:** the food bank's invented sample files, copied into `data/`. No real partner, store, donor or neighbor is in them. Partners appear only by ID.
@@ -146,7 +174,7 @@ Dates come from `rules/product_rules.csv`, built from the food bank's "Expiratio
   - from Airtable: the partner list and the distribution schedule
   - the day's delivery sheets, as a file
 - **One rules table that staff own**, `rules/product_rules.csv`. It is not an export: it is the food bank's shelf-life guide written as one row per item code, and it is meant to be edited.
-- **Someone to run it:** one command, or one request to Claude with the folder attached. Office staff have Claude; the warehouse lead only needs the printout.
+- **Someone to run it:** an office staff member with Claude, who opens the folder and asks Claude to run the morning plan (see "Run it with Claude"). It needs Python on that computer. The warehouse lead only needs the printout.
 - **Staff to review the rules table once:** which guide line applies to each item code, and which products can be split.
 - **A prepared date on the export for prepared food.** Today the store pickup date stands in for it.
 - **A real same-day flag for partners.** Even "yes / call first / no" for the top 30 partners would sharpen the list.
@@ -161,6 +189,6 @@ Nothing here writes to Primarius, Airtable or any other system, and nothing is s
 
 ## Team
 
-- Matt Britton
-- Haithum Abdelfattah
-- Nadir Paracha
+- Haithum Abdelfattah, design, strategy, implementation and buildout
+- Matt Britton, security checks and UI/UX audit
+- Nadir Paracha, security checks and UI/UX audit

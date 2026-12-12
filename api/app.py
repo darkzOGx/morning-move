@@ -7,6 +7,7 @@ Everything is served by this one function, so nothing is reachable without signi
     /logout       signs out
     /ask          Ask Claude, signed-in users only
     /ask/status   whether Ask Claude is ready, signed-in users only
+    /plan         builds a plan from uploaded exports, signed-in users only; nothing is kept
     /decisions    shared replies and approvals (GET to read, POST to change one), signed-in only
     /decisions/reset   clears this morning's shared replies and approvals, signed-in only
 
@@ -38,12 +39,13 @@ sys.path.insert(0, ROOT)
 
 import ask_claude  # noqa: E402  (needs ROOT on the path first)
 import decision_store  # noqa: E402
+import plan_upload  # noqa: E402
 
 COOKIE = "mm_session"
 SESSION_SECONDS = 12 * 60 * 60
 MAX_FORM = 4_000
 ROUTES = {"/": "page", "/index.html": "page", "/login": "login", "/logout": "logout",
-          "/ask": "ask", "/ask/status": "status",
+          "/ask": "ask", "/ask/status": "status", "/plan": "plan",
           "/decisions": "decisions", "/decisions/reset": "decisions_reset"}
 
 _page = {}
@@ -221,7 +223,7 @@ class handler(BaseHTTPRequestHandler):
             try:
                 return self.send_json(*decision_store.handle_get(store(), desk()["catalog"],
                                                                  (query.get("plan") or [""])[0]))
-            except (OSError, RuntimeError, ValueError):
+            except (OSError, RuntimeError, ValueError, TypeError):
                 return self.send_json(503, {"error": "The shared store did not answer. Try again."})
         return self.send_body(404, "Not found")
 
@@ -238,7 +240,7 @@ class handler(BaseHTTPRequestHandler):
         handle = decision_store.handle_post if route == "decisions" else decision_store.handle_reset
         try:
             return self.send_json(*handle(store(), desk()["catalog"], self.rfile.read(length)))
-        except (OSError, RuntimeError):
+        except (OSError, RuntimeError, ValueError, TypeError):
             return self.send_json(503, {"error": "The shared store did not answer. Try again."})
 
     def do_POST(self):
@@ -254,10 +256,19 @@ class handler(BaseHTTPRequestHandler):
             return self.redirect("/login?error=1")
         if route in ("decisions", "decisions_reset"):
             return self.decisions_post(route, length)
-        if route != "ask":
+        if route not in ("ask", "plan"):
             return self.send_body(404, "Not found")
         if not self.signed_in():
+            # Take what was sent before answering, so a large upload gets the 401 and not a dropped connection.
+            self.rfile.read(max(0, min(length, plan_upload.MAX_UPLOAD)))
             return self.send_body(401, "Your session has ended. Reload the page and sign in again.")
+        if route == "plan":
+            if "application/json" not in self.headers.get("Content-Type", ""):
+                return self.send_body(415, "Send JSON")
+            if not 0 < length <= plan_upload.MAX_UPLOAD:
+                return self.send_body(413, "Those files are too large to upload together.")
+            code, kind, text = plan_upload.handle_upload(self.rfile.read(length))
+            return self.send_body(code, text, kind)
         if "application/json" not in self.headers.get("Content-Type", ""):
             return self.send_body(415, "Send JSON")
         if not 0 < length <= ask_claude.MAX_BODY:
@@ -276,7 +287,8 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         try:
-            for chunk in ask_claude.stream_reply(desk()["context"], messages, state):
+            context = plan_upload.plan_text_from(body, desk()["context"])
+            for chunk in ask_claude.stream_reply(context, messages, state):
                 self.wfile.write(chunk.encode("utf-8"))
                 self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):

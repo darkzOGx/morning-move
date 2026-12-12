@@ -2,7 +2,9 @@
 import csv
 import json
 from http.server import ThreadingHTTPServer
+import re
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 import tempfile
 import threading
 import time
@@ -335,6 +337,129 @@ class ApprovalDesk(unittest.TestCase):
         # The file is read asynchronously, so wait for the dialog to change.
         expect(p.locator("#modal")).to_contain_text("not a Morning Move decisions.csv")
 
+    def catch_links(self):
+        """Record the mail or text link the page opens, without leaving the page."""
+        self.page.evaluate("""document.addEventListener("click", e => {
+            const a = e.target.closest && e.target.closest('a[href^="mailto:"],a[href^="sms:"]');
+            if (a) { e.preventDefault(); window.opened = a.href; }
+        }, true)""")
+
+    def test_a_draft_opens_in_the_staff_members_own_email_with_no_address(self):
+        p = self.page
+        self.catch_links()
+        p.fill("#search", "P-040")
+        self.button("draft").click()
+        self.button("email").click()
+        link = urlsplit(p.evaluate("window.opened"))
+        self.assertEqual((link.scheme, link.path), ("mailto", ""))  # staff add the address themselves
+        sent = parse_qs(link.query)
+        self.assertEqual(sent["subject"], ["Same-day food offer for Fri Dec 11"])
+        body = sent["body"][0]
+        self.assertIn("1. MIXED PRODUCE BOX: 11 cases", body)
+        self.assertIn("1 YES 11", body)
+        for internal in ("Handoff:", "Subject:", "## P-040"):
+            self.assertNotIn(internal, body)
+        self.assertIn("send it yourself", p.text_content("#draft-status"))
+        self.assertEqual(self.button("sms").count(), 0)  # text messages are offered on touch devices only
+
+    def test_a_long_draft_is_not_cut_off_by_the_email_link(self):
+        p = self.page
+        self.catch_links()
+        p.fill("#search", "P-040")
+        self.button("draft").click()
+        p.fill("#draft", "Subject: Long offer\n\n" + "9. BREAD ASST: 12 cases, about 100 lb, dry.\n" * 80)
+        self.button("email").click()
+        self.assertEqual(p.evaluate("window.opened"), "mailto:?subject=Long%20offer")
+        p.wait_for_function("document.getElementById('draft-status').textContent.includes('too long')")
+
+    def test_a_second_language_copy_never_carries_the_internal_handoff_line(self):
+        p = self.page
+        extra = "\n\n--- Español ---\n\n## P-040\n\nHandoff: Add to dock pickup\n\nSubject: Oferta\n\nHola."
+        p.evaluate("extra => { drafts.get('P-040').text += extra; }", extra)
+        p.fill("#search", "P-040")
+        self.button("draft").click()
+        text = p.input_value("#draft")
+        self.assertIn("--- Español ---", text)
+        self.assertIn("Hola.", text)
+        self.assertNotIn("Handoff:", text)
+        self.assertNotIn("## P-040", text)
+
+    def test_text_messages_are_offered_on_a_touch_device(self):
+        tablet = self.browser.new_page(offline=True, has_touch=True, is_mobile=True,
+                                      viewport={"width": 1024, "height": 768})  # a tablet
+        self.addCleanup(tablet.close)
+        tablet.goto(self.file.as_uri())
+        self.page = tablet
+        self.catch_links()
+        tablet.set_default_timeout(3000)
+        tablet.fill("#search", "P-040")
+        self.button("draft").tap()
+        self.button("sms").tap()
+        link = tablet.evaluate("window.opened")
+        self.assertTrue(link.startswith("sms:?&body="), link)
+        self.assertIn("1%20YES%2011", link)
+        self.assertNotIn("Subject", link)
+
+    def printout(self, action):
+        """Press a print button and return which printout was sent to the printer, with its text."""
+        self.page.evaluate("""window.print = () => { window.printed =
+            [document.body.dataset.print || "sheet", document.getElementById("print-extra").textContent]; }""")
+        self.button(action).click()
+        return self.page.evaluate("window.printed")
+
+    def pdf_pages(self):
+        return len(re.findall(rb"/Type\s*/Page\b", self.page.pdf(prefer_css_page_size=True)))
+
+    def test_the_loading_checks_print_as_their_own_sheet(self):
+        p = self.page
+        p.goto(self.file.as_uri() + "#check")
+        which, text = self.printout("print-checks")
+        self.assertEqual(which, "checks")
+        self.assertIn("Loading checks", text)
+        self.assertIn("Staff decide what happens to each pallet", text)
+        rows = p.locator("#print-extra tbody tr:not(.zone)")
+        self.assertEqual(rows.count(), 22)  # 5 past the date on record and 17 frozen with no label date
+        self.assertEqual(p.locator("#print-extra table").first.locator("tbody tr:not(.zone)").count(), 7)
+        first = p.locator("#print-extra table").first.locator("tbody tr:not(.zone)").first.text_content()
+        self.assertIn("C-14-4", first)  # sorted by rack: the cooler comes before the freezer
+        self.assertIn("3 days past the date on record", first)
+        for word in ("unsafe", "discard", "throw"):
+            self.assertNotIn(word, text.lower())
+        p.emulate_media(media="print")
+        self.assertTrue(p.locator("#print-extra").is_visible())
+        self.assertFalse(p.locator("#print-area").is_visible())
+        self.assertLessEqual(self.pdf_pages(), 2)
+
+    def test_the_call_list_prints_one_block_per_partner_by_id(self):
+        p = self.page
+        which, text = self.printout("print-calls")
+        self.assertEqual(which, "calls")
+        self.assertEqual(p.locator("#print-extra .who").count(), 21)
+        self.assertEqual(p.locator("#print-extra tbody tr").count(), 53)
+        self.assertTrue(p.locator("#print-extra .who h2").first.text_content().startswith("P-040"))
+        self.assertIn("YES ______", p.locator("#print-extra td.reply").first.text_content())
+        with open(Path(__file__).with_name("data") / "shared_partners.csv", newline="", encoding="utf-8") as f:
+            for partner in csv.DictReader(f):
+                self.assertNotIn(partner["label"], text)
+        p.evaluate("decisions[offers[0].o.id] = {reply: 'YES 8', approved: false}")
+        _, text = self.printout("print-calls")
+        self.assertIn("Yes, 8 (recorded)", p.locator("#print-extra td.reply").first.text_content())
+        self.assertIn("52 offers still to answer", text)
+
+    def test_the_browsers_own_print_command_prints_the_sheet_for_the_open_page(self):
+        p = self.page
+        mode = "() => { preparePrint(); return document.body.dataset.print || 'sheet'; }"
+        self.assertEqual(p.evaluate(mode), "calls")
+        p.goto(self.file.as_uri() + "#check")
+        self.assertEqual(p.evaluate(mode), "checks")
+        p.evaluate("window.dispatchEvent(new Event('afterprint'))")
+        self.assertIsNone(p.evaluate("document.body.dataset.print || null"))
+        p.goto(self.file.as_uri() + "#confirm")
+        self.assertEqual(p.evaluate(mode), "sheet")
+        p.emulate_media(media="print")
+        self.assertTrue(p.locator("#print-area").is_visible())
+        self.assertFalse(p.locator("#print-extra").is_visible())
+
     def test_touch_controls_are_at_least_44_pixels_tall_on_a_phone(self):
         p = self.page
         p.set_viewport_size({"width": 360, "height": 740})
@@ -607,6 +732,114 @@ class SharedDesk(unittest.TestCase):
         self.release()
         expect(other.locator("#toast")).to_contain_text("MB changed this first")
         expect(other.locator("#reply-area")).to_contain_text("passed")
+
+    def down(self, page, status=None):
+        """Make the shared desk unreachable (or answer every request with `status`)."""
+        page.route("**/decisions**", (lambda route: route.fulfill(
+            status=status, content_type="application/json", body='{"error":"x"}')) if status
+            else (lambda route: route.abort()))
+
+    def test_with_the_server_down_a_returning_browser_still_opens_and_keeps_changes(self):
+        p, offer = self.page, self.current()
+        self.button("pass").click()
+        self.saved_for_everyone()
+        self.down(p)
+        p.reload()
+        p.wait_for_function("sync === true")                    # from what this browser last knew
+        expect(p.locator("#reply-area")).to_contain_text("passed")
+        expect(p.locator("#saved")).to_have_text("Can’t reach the shared desk")
+        expect(p.get_by_role("dialog")).to_be_hidden()
+        self.button("next").click()
+        second = self.current()
+        self.button("all").click()
+        expect(p.locator("#reply-area")).to_contain_text("accepted")
+        expect(p.locator("#saved")).to_have_text("Not saved yet — retrying")
+        self.assertIsNone(self.stored(second))
+        p.unroute("**/decisions**")
+        p.evaluate("dispatchEvent(new Event('online'))")
+        self.saved_for_everyone()
+        self.assertEqual(self.stored(second)["reply"], "YES")
+
+    def test_a_store_that_is_down_at_first_load_is_retried_and_local_work_is_offered(self):
+        context = self.browser.new_context()
+        self.addCleanup(context.close)
+        context.add_init_script("localStorage.setItem('morning-move-initials', 'MB')")
+        p = context.new_page()
+        p.set_default_timeout(6000)
+        p.on("pageerror", lambda e: self.errors.append(str(e)))
+        self.down(p, 503)
+        p.goto(self.url)
+        expect(p.locator("#saved")).to_have_text("Saved in this browser only")
+        self.assertFalse(p.evaluate("sync"))
+        offer = self.current(p)
+        self.button("pass", p).click()
+        self.assertIsNone(self.stored(offer))
+        p.unroute("**/decisions**")
+        p.wait_for_function("sync === true")
+        expect(p.get_by_role("dialog", name="Load saved decisions?")).to_contain_text("1 decision")
+        self.button("confirm-load", p).click()
+        self.saved_for_everyone(p)
+        self.assertEqual(self.stored(offer)["reply"], "PASS")
+
+    def test_a_request_that_hangs_is_given_up_and_sent_again(self):
+        p, offer = self.page, self.current()
+        p.evaluate("SYNC_TIMEOUT = 300")
+        hung = []
+        p.route("**/decisions", lambda route: hung.append(route) if route.request.method == "POST" and not hung
+                else route.continue_())
+        self.button("pass").click()
+        self.saved_for_everyone()                               # the retry got through
+        self.assertEqual(len(hung), 1)
+        self.assertEqual((self.stored(offer)["reply"], self.stored(offer)["rev"]), ("PASS", 1))
+
+    def test_saved_lines_can_still_be_printed_while_the_server_is_down(self):
+        p = self.page
+        p.evaluate("() => { window.print = () => { window.printed = (window.printed || 0) + 1; }; }")
+        self.button("all").click()
+        self.saved_for_everyone()
+        self.down(p)
+        self.button("approve").click()
+        expect(p.locator("#saved")).to_have_text("Not saved yet — retrying")
+        p.locator('nav a[href="#confirm"]').click()
+        self.button("print").click()
+        dialog = p.get_by_role("dialog", name="Approvals are still saving")
+        expect(dialog).to_contain_text("not answering right now")
+        self.assertIsNone(p.evaluate("window.printed"))
+        self.button("print-saved").click()
+        self.assertEqual(p.evaluate("window.printed"), 1)
+        expect(p.locator("#saving-note")).to_contain_text("still saving")
+
+    def test_sharing_turned_off_on_the_server_falls_back_to_this_browser(self):
+        p, offer = self.page, self.current()
+        self.button("all").click()
+        self.saved_for_everyone()
+        self.down(p, 404)
+        self.button("approve").click()
+        expect(p.locator("#toast")).to_contain_text("saved in this browser only")
+        expect(p.locator("#saved")).to_have_text("Saved locally")
+        self.assertFalse(p.evaluate("sync"))
+        self.assertEqual(p.evaluate("id => JSON.parse(localStorage.getItem(KEY))[id]", offer),
+                         {"reply": "YES", "approved": True})
+        expect(p.locator("#pulls tbody tr:not(.zone)")).to_have_count(1)
+
+    def test_a_plan_built_from_uploaded_exports_stays_in_this_browser(self):
+        p = self.page
+        p.evaluate("""localStorage.setItem(UPLOAD_KEY, JSON.stringify(
+            {plan: {...EMBEDDED, fingerprint: 'uploaded01'}, at: new Date().toISOString(), files: {}}))""")
+        requests = []
+        p.on("request", lambda r: requests.append(r.url))
+        p.reload()
+        p.wait_for_function("typeof startSync === 'function' && document.title.length > 0")
+        p.wait_for_timeout(400)
+        self.assertFalse(p.evaluate("sync"))
+        offer = self.current()
+        self.button("pass").click()
+        expect(p.locator("#saved")).to_have_text("Saved locally")
+        expect(p.locator("#toast")).not_to_contain_text("older plan")
+        p.wait_for_timeout(300)
+        self.assertIsNone(self.stored(offer))
+        self.assertEqual(self.store.plans, {})
+        self.assertEqual([u for u in requests if "/decisions" in u], [])
 
     def test_decisions_from_before_sharing_are_offered_not_uploaded(self):
         key = f"morning-move-{self.plan}"

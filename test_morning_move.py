@@ -337,6 +337,22 @@ class StaffRules(unittest.TestCase):
         self.assertIn("cannot be passed out", page)
 
 
+class MissingExports(unittest.TestCase):
+    def test_a_missing_export_is_named_in_plain_words(self):
+        folder = os.path.join(HERE, "outputs_test", "partial")
+        os.makedirs(folder, exist_ok=True)
+        self.addCleanup(shutil.rmtree, os.path.join(HERE, "outputs_test"), True)
+        for name in mm.EXPORTS:
+            if name != "p3_orders.csv":
+                shutil.copy(os.path.join(HERE, "data", name), folder)
+        with self.assertRaises(SystemExit) as stop:
+            mm.load(folder, os.path.join(HERE, "rules", "product_rules.csv"))
+        message = str(stop.exception)
+        self.assertIn("p3_orders.csv: the Primarius orders", message)
+        self.assertNotIn("p3_order_lines.csv", message)
+        self.assertNotIn("Traceback", message)
+
+
 class ClaudeLayerGuards(unittest.TestCase):
     """The Claude step is tested with a stand-in reply, so no key or network is needed."""
 

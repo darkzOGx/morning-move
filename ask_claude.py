@@ -31,7 +31,7 @@ import morning_move as mm
 MODEL = "claude-opus-5-5"
 MAX_TURNS = 30          # messages kept from one chat
 MAX_CHARS = 4000        # per message
-MAX_BODY = 400_000      # bytes accepted from the page
+MAX_BODY = 700_000      # bytes accepted from the page for one question
 
 INSTRUCTIONS = """You are "Ask Claude", a helper inside Morning Move. Morning Move is a tool the \
 Montgomery County Food Bank's Retail Sourcing Coordinator uses each morning to place short-dated \
@@ -81,7 +81,7 @@ open orders.
 
 def plan_context(desk_html):
     """Pull the plan JSON back out of the generated approval page."""
-    match = re.search(r"^const DATA = (\{.*\});\s*$", desk_html, re.M)
+    match = re.search(r"^const (?:DATA|EMBEDDED) = (\{.*\});\s*$", desk_html, re.M)
     if not match:
         raise RuntimeError("The approval page has no plan data. Run the plan step again.")
     data = json.loads(match.group(1))
@@ -146,7 +146,7 @@ def readiness():
 def make_handler(desk_html, context, store=None):
     """store: where shared replies and approvals live (decision_store); None keeps them in each browser."""
     page = desk_html.encode("utf-8")
-    cat = decision_store.catalog(desk_html)
+    cat = decision_store.catalog(desk_html) if store else None
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):  # keep the terminal quiet
@@ -183,6 +183,15 @@ def make_handler(desk_html, context, store=None):
                 self.send_text(404, "Not found")
 
         def do_POST(self):
+            if self.path == "/plan":
+                import plan_upload  # here, because plan_upload imports this module
+                if "application/json" not in self.headers.get("Content-Type", ""):
+                    return self.send_text(415, "Send JSON")
+                size = int(self.headers.get("Content-Length") or 0)
+                if not 0 < size <= plan_upload.MAX_UPLOAD:
+                    return self.send_text(413, "Those files are too large to upload together.")
+                code, kind, text = plan_upload.handle_upload(self.rfile.read(size))
+                return self.send_text(code, text, kind)
             if self.path not in ("/ask", "/decisions", "/decisions/reset"):
                 return self.send_text(404, "Not found")
             # Only this page may ask: a JSON body from another site would need a preflight,
@@ -211,7 +220,8 @@ def make_handler(desk_html, context, store=None):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()  # no Content-Length: the answer streams until the connection closes
             try:
-                for chunk in stream_reply(context, messages, state):
+                import plan_upload
+                for chunk in stream_reply(plan_upload.plan_text_from(body, context), messages, state):
                     self.wfile.write(chunk.encode("utf-8"))
                     self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError):

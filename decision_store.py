@@ -45,7 +45,7 @@ class Refused(Exception):
 # ---------------------------------------------------------------- the plan the page shows
 def catalog(desk_html):
     """Plan key and offers (cases, can split) from the DATA blob of the approval page."""
-    match = re.search(r"^const DATA = (\{.*\});\s*$", desk_html, re.M)
+    match = re.search(r"^const (?:DATA|EMBEDDED) = (\{.*\});\s*$", desk_html, re.M)
     if not match:
         raise RuntimeError("The approval page has no plan data. Run the plan step again.")
     data = json.loads(match.group(1))
@@ -202,7 +202,7 @@ def _sig(record):
 
 
 class RedisRestStore:
-    def __init__(self, url, token, timeout=8):
+    def __init__(self, url, token, timeout=4):   # two tries stay inside the page's 10 second wait
         self.url, self.token, self.timeout = url.rstrip("/"), token, timeout
 
     @staticmethod
@@ -210,17 +210,31 @@ class RedisRestStore:
         return f"morning-move:decisions:{plan}"
 
     def command(self, *args):
-        req = urllib.request.Request(
-            self.url, data=json.dumps([str(a) for a in args]).encode("utf-8"), method="POST",
-            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                answer = json.loads(r.read())
-        except urllib.error.HTTPError as e:
-            with e:
-                answer = json.loads(e.read() or b"{}")
-        if "error" in answer:
-            raise RuntimeError(f"Shared store refused the request: {answer['error']}")
+        """One command. A dropped or slow connection is tried once more: every command here is
+        safe to repeat (a repeated write of the same value is accepted unchanged)."""
+        data = json.dumps([str(a) for a in args]).encode("utf-8")
+        for attempt in (1, 2):
+            req = urllib.request.Request(
+                self.url, data=data, method="POST",
+                headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    answer = json.loads(r.read())
+                break
+            except urllib.error.HTTPError as e:
+                with e:
+                    try:
+                        answer = json.loads(e.read() or b"{}")
+                    except ValueError:
+                        answer = {}
+                if e.code < 500 or attempt == 2:
+                    answer.setdefault("error", f"HTTP {e.code}")
+                    break
+            except (OSError, ValueError):
+                if attempt == 2:
+                    raise RuntimeError("The shared store did not answer.")
+        if not isinstance(answer, dict) or "error" in answer:
+            raise RuntimeError("Shared store refused the request.")
         return answer.get("result")
 
     @staticmethod
