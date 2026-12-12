@@ -1,0 +1,326 @@
+order_no,partner_id,placed_at,requested_date,delivery_or_pickup,time_partner_chose,status,comment_box,lines,total_cases_ordered,approx_lbs_ordered
+SO900143,P-035,2026-11-30 20:00,2026-12-07,Delivery,08:30,Confirmed,"Need 8 gallons of milk, 10 boxes produce",9,38,1872
+SO900146,P-068,2026-11-30 09:07,2026-12-02,Pickup,09:00,Confirmed,Need eggs,7,19,485
+SO900148,P-044,2026-11-30 12:22,2026-12-07,Pickup,08:30,Confirmed,Need eggs,6,18,407
+SO900149,P-052,2026-11-30 12:15,2026-12-07,Pickup,10:00,Confirmed,Any turkeys left for holiday distribution?,7,45,1200
+SO900150,P-067,2026-11-30 11:00,2026-12-07,Pickup,08:30,Confirmed,,11,37,1141
+SO900153,P-012,2026-11-30 10:15,2026-12-10,Pickup,11:00,Confirmed,how many boxes on the MIXED GOODS pallet?? whats in it,6,16,383
+SO900154,P-006,2026-11-30 12:34,2026-12-03,Pickup,08:30,Confirmed,eggs please if any came in,12,63,3568
+SO900156,P-028,2026-11-30 19:22,2026-12-07,Delivery,09:00,Confirmed,bread!! any kind,13,50,1463
+SO900159,P-005,2026-11-30 18:00,2026-12-02,Delivery,08:30,Confirmed,pls swap rice for pasta - we still have rice from last time,10,42,1116
+SO900160,P-055,2026-11-30 06:41,2026-12-07,Delivery,10:00,Confirmed,,12,44,1095
+SO900161,P-009,2026-11-30 20:15,2026-12-03,Pickup,08:00,Confirmed,,6,24,838
+SO900162,P-033,2026-11-30 15:22,2026-12-03,Delivery,08:30,Confirmed,,4,18,704
+SO900165,P-067,2026-11-30 11:15,2026-12-03,Pickup,08:30,Confirmed,Do you have eggs this week?,4,19,2300
+SO900167,P-054,2026-11-30 07:50,2026-12-07,Pickup,09:00,Confirmed,produce for 120 fam. whatever you have,6,24,678
+SO900169,P-039,2026-11-30 14:07,2026-12-07,Pickup,08:30,Confirmed,,5,16,467
+SO900172,P-044,2026-11-30 11:00,2026-12-03,Pickup,08:30,Confirmed,,8,27,776
+SO900174,P-014,2026-11-30 19:15,2026-12-07,Delivery,08:30,Confirmed,"8 gal milk, 10 produce boxes pls",8,23,2675
+SO900177,P-062,2026-11-30 16:34,2026-12-04,Pickup,08:30,Confirmed,Pasta instead of rice if possible,5,16,540
+SO900179,P-013,2026-11-30 16:22,2026-12-03,Delivery,08:30,Confirmed,milk x6 gal + produce x4 boxes,10,54,3632
+SO900182,P-044,2026-11-30 11:22,2026-12-03,Pickup,09:30,Confirmed,turkeys?? we have our holiday giveaway coming up,13,60,2428
+SO900183,P-045,2026-11-30 10:15,2026-12-10,Pickup,09:00,Picked,Are there any whole turkeys left,8,40,1372
+SO900184,P-061,2026-11-30 20:34,2026-12-03,Pickup,08:30,Confirmed,need turkeys for xmas distribution if any left,12,62,1741
+SO900185,P-071,2026-11-30 11:34,2026-12-08,Delivery,08:30,Confirmed,Milk - 8 gallons. Produce - 10 boxes. Thank you!,4,16,2202
+SO900188,P-067,2026-11-30 07:41,2026-12-03,Pickup,10:30,Confirmed,same order as last wk,11,46,1030
+SO900190,P-061,2026-11-30 10:34,2026-12-03,Pickup,09:00,Confirmed,"volunteers leave at 12, has to be before 11",10,43,968
+SO900192,P-072,2026-11-30 16:34,2026-12-07,Pickup,09:00,Confirmed,Any turkey? Even a few helps,5,10,300
+SO900195,P-051,2026-11-30 16:07,2026-12-08,Delivery,10:00,Confirmed,What size is the MIXED GOODS pallet? Our door is narrow,12,52,1305
+SO900196,P-008,2026-11-30 10:22,2026-12-07,Pickup,08:30,Confirmed,need milk (8 gal) and produce (10 boxes),5,15,397
+SO900198,P-055,2026-11-30 18:07,2026-12-08,Delivery,08:00,Confirmed,"can we get 8 gallons milk, also 10 boxes of produce",5,20,713
+SO900201,P-085,2026-11-30 07:22,2026-12-07,Delivery,08:30,Confirmed,6 galones de leche por favor,8,33,950
+SO900202,P-041,2026-11-30 14:34,2026-12-03,Delivery,08:30,Confirmed,eggs???,10,45,2592
+SO900203,P-065,2026-11-30 06:22,2026-12-04,Pickup,09:30,Confirmed,Necesitamos leche - 6 galones. Gracias!,5,26,458
+SO900204,P-027,2026-11-30 08:22,2026-12-07,Delivery,08:30,Confirmed,,11,49,1487
+SO900205,P-082,2026-11-30 11:34,2026-12-04,Pickup,09:00,Confirmed,diapers? any size,9,19,591
+SO900206,P-024,2026-11-30 13:34,2026-12-03,Pickup,10:30,Confirmed,call me first please,13,67,2007
+SO900207,P-082,2026-11-30 07:34,2026-12-07,Pickup,08:30,Confirmed,,4,9,1126
+SO900209,P-052,2026-11-30 11:00,2026-12-10,Pickup,08:00,Confirmed,Looking for diapers if you got them,11,42,812
+SO900211,P-055,2026-12-01 20:22,2026-12-07,Delivery,13:00,Confirmed,,9,37,949
+SO900213,P-045,2026-12-01 18:41,2026-12-07,Pickup,09:00,Confirmed,"6 gallons milk, 4 boxes produce",13,69,1963
+SO900215,P-020,2026-12-01 08:15,2026-12-08,Delivery,08:30,Confirmed,MILK 8 GAL / PRODUCE 10 BOXES,14,61,1372
+SO900217,P-060,2026-12-01 15:34,2026-12-08,Pickup,08:30,Confirmed,,5,25,707
+SO900218,P-086,2026-12-01 07:41,2026-12-11,Delivery,08:30,Picked,Need milk 6 gal and 4 produce boxes for seniors,10,60,1374
+SO900221,P-084,2026-12-01 10:15,2026-12-07,Pickup,10:30,Confirmed,take the oats off pls,6,10,370
+SO900222,P-036,2026-12-01 14:00,2026-12-04,Pickup,08:30,Confirmed,Add bread if there is any,9,23,634
+SO900223,P-034,2026-12-01 09:22,2026-12-07,Pickup,08:00,Confirmed,6 gal of milk + 4 bxs produce. thx,7,25,960
+SO900226,P-012,2026-12-01 07:00,2026-12-04,Pickup,13:00,Confirmed,Swap rice -> pasta,7,40,1348
+SO900228,P-029,2026-12-01 10:50,2026-12-04,Delivery,08:30,Confirmed,any turkeys left? for our holiday dist.,6,16,462
+SO900230,P-011,2026-12-01 14:15,2026-12-07,Pickup,08:30,Confirmed,Call before delivery!!,8,46,1189
+SO900231,P-070,2026-12-01 15:22,2026-12-14,Pickup,08:00,Reviewed,can you do pasta instead of the rice,7,28,904
+SO900232,P-040,2026-12-01 17:07,2026-12-07,Pickup,08:00,Confirmed,we need produce for about 120 families,14,79,2247
+SO900234,P-006,2026-12-01 10:50,2026-12-04,Pickup,09:00,Confirmed,,5,16,607
+SO900235,P-011,2026-12-01 20:22,2026-12-07,Pickup,09:00,Confirmed,Produce - 120 familias,13,60,5984
+SO900236,P-062,2026-12-01 19:41,2026-12-03,Pickup,08:30,Confirmed,leche 6 gal gracias,12,36,987
+SO900239,P-019,2026-12-01 17:41,2026-12-07,Pickup,08:00,Confirmed,"more protein please, ran out early last week",6,22,408
+SO900242,P-042,2026-12-01 18:22,2026-12-07,Pickup,10:00,Confirmed,,4,12,352
+SO900244,P-060,2026-12-01 07:15,2026-12-14,Pickup,08:30,Reviewed,Leche (6 galones) si tienen,5,19,570
+SO900245,P-084,2026-12-01 07:15,2026-12-04,Pickup,10:00,Confirmed,6 gallons milk / 6 galones leche,11,44,1104
+SO900247,P-047,2026-12-01 10:22,2026-12-09,Delivery,10:30,Confirmed,pls call when driver is on the way,4,10,290
+SO900250,P-060,2026-12-01 17:50,2026-12-11,Pickup,08:30,Picked,rice for pasta swap ok?,12,46,1371
+SO900251,P-018,2026-12-01 09:41,2026-12-03,Pickup,08:30,Confirmed,Turkeys for the holiday distribution??,10,25,1410
+SO900252,P-017,2026-12-01 20:50,2026-12-08,Pickup,09:00,Confirmed,,8,33,735
+SO900253,P-064,2026-12-01 19:41,2026-12-07,Pickup,10:30,Confirmed,do u still have turkeys,7,29,625
+SO900255,P-043,2026-12-01 11:15,2026-12-03,Pickup,09:00,Confirmed,Call me b4 delivery,12,66,1620
+SO900256,P-024,2026-12-01 09:34,2026-12-11,Pickup,10:30,Released,need eggs if available,9,52,1622
+SO900258,P-038,2026-12-01 06:15,2026-12-04,Delivery,08:30,Confirmed,,7,40,1336
+SO900261,P-054,2026-12-01 08:50,2026-12-04,Pickup,08:30,Confirmed,No rice this time - pasta instead please,14,54,1525
+SO900264,P-069,2026-12-01 08:50,2026-12-14,Pickup,08:30,Reviewed,How big is a mixed goods pallet? lbs?,12,54,5189
+SO900267,P-067,2026-12-01 06:07,2026-12-07,Pickup,09:00,Confirmed,bread if you have it please,5,25,564
+SO900268,P-009,2026-12-02 10:50,2026-12-15,Pickup,09:30,Reviewed,Same as last week please,4,21,4125
+SO900269,P-040,2026-12-02 18:50,2026-12-08,Pickup,08:30,Confirmed,Leche 6 galones. Muchas gracias,7,18,1447
+SO900270,P-010,2026-12-02 12:15,2026-12-15,Delivery,10:30,Reviewed,plz add bread,14,72,3708
+SO900271,P-083,2026-12-02 18:07,2026-12-04,Pickup,10:30,Confirmed,repeat last weeks order,13,54,1412
+SO900273,P-072,2026-12-02 12:07,2026-12-07,Pickup,09:00,Confirmed,More protein if you can. We ran out early last wk,5,23,429
+SO900275,P-072,2026-12-02 20:07,2026-12-09,Pickup,09:00,Confirmed,"milk 6 gal, produce 4 boxes",13,51,5239
+SO900278,P-039,2026-12-02 10:07,2026-12-08,Pickup,08:30,Confirmed,"ran out of protein early last week, more if possible",7,24,630
+SO900281,P-007,2026-12-02 08:07,2026-12-08,Pickup,08:30,Confirmed,Can the rice be swapped for pasta,12,39,2525
+SO900284,P-011,2026-12-02 16:22,2026-12-07,Pickup,13:00,Confirmed,leche - seis galones - gracias,7,25,604
+SO900286,P-083,2026-12-02 08:50,2026-12-07,Pickup,09:00,Confirmed,Any turkeys left for our holiday distribution,14,46,3371
+SO900288,P-034,2026-12-02 20:00,2026-12-04,Pickup,11:00,Confirmed,NO FREEZER SPACE this week,7,41,991
+SO900290,P-057,2026-12-02 11:50,2026-12-07,Pickup,10:00,Confirmed,Diapers?,11,56,1511
+SO900292,P-068,2026-12-02 10:50,2026-12-10,Pickup,09:00,Confirmed,Bread please if any is available,14,42,1025
+SO900295,P-055,2026-12-02 13:15,2026-12-14,Delivery,08:30,Reviewed,,11,44,1049
+SO900296,P-005,2026-12-02 08:22,2026-12-15,Delivery,08:00,Reviewed,,9,29,1770
+SO900298,P-024,2026-12-02 14:15,2026-12-10,Pickup,08:00,Confirmed,call first,14,43,1971
+SO900299,P-061,2026-12-02 18:07,2026-12-14,Pickup,11:00,Reviewed,6 galones leche,12,48,4387
+SO900300,P-088,2026-12-02 07:34,2026-12-10,Delivery,09:30,Confirmed,need 6 gallons of milk and 4 boxes of produce,8,29,750
+SO900301,P-005,2026-12-02 13:50,2026-12-14,Delivery,08:30,Entered,,10,50,2440
+SO900304,P-086,2026-12-02 07:15,2026-12-04,Delivery,08:30,Confirmed,protein!! we ran out early last week,10,43,1298
+SO900305,P-035,2026-12-02 07:15,2026-12-07,Delivery,08:30,Confirmed,,14,54,1497
+SO900308,P-036,2026-12-02 20:41,2026-12-08,Pickup,08:30,Confirmed,Eggs pls,12,46,1312
+SO900309,P-003,2026-12-02 15:22,2026-12-07,Pickup,08:30,Confirmed,,4,10,274
+SO900310,P-021,2026-12-02 17:41,2026-12-07,Pickup,08:30,Confirmed,,4,21,594
+SO900311,P-043,2026-12-02 10:50,2026-12-07,Pickup,08:30,Confirmed,need enough produce for 120 families,11,44,7858
+SO900313,P-013,2026-12-02 19:00,2026-12-15,Delivery,08:30,Reviewed,,12,59,1462
+SO900315,P-055,2026-12-02 14:22,2026-12-08,Delivery,10:30,Confirmed,freezer is full this week - nothing frozen please,7,22,724
+SO900317,P-027,2026-12-02 18:34,2026-12-08,Delivery,08:30,Confirmed,8 milk gallons and 10 produce boxes needed,5,23,426
+SO900318,P-072,2026-12-02 18:34,2026-12-07,Pickup,11:00,Confirmed,mixed goods pallet - how big?,9,38,738
+SO900320,P-083,2026-12-02 15:34,2026-12-04,Pickup,09:30,Confirmed,turkeys left? holiday distribution,6,26,633
+SO900322,P-058,2026-12-02 15:34,2026-12-10,Pickup,09:30,Confirmed,6 gal milk & 4 boxes produce please,12,38,1063
+SO900324,P-015,2026-12-02 11:22,2026-12-04,Delivery,08:00,Confirmed,,6,24,1371
+SO900325,P-069,2026-12-02 15:07,2026-12-10,Pickup,08:00,Picked,"Milk 8 gallons, produce 10 boxes, thank you",8,33,914
+SO900326,P-070,2026-12-02 07:34,2026-12-10,Pickup,09:30,Picked,,6,14,320
+SO900327,P-035,2026-12-02 18:00,2026-12-07,Delivery,08:30,Confirmed,pls add 8 gal milk + 10 boxes of produce,6,24,598
+SO900328,P-072,2026-12-03 15:07,2026-12-07,Pickup,10:00,Confirmed,Could we get more protein? Ran out early last week,9,42,4733
+SO900330,P-063,2026-12-03 13:07,2026-12-07,Pickup,08:30,Confirmed,any bread?? add it,6,30,921
+SO900331,P-009,2026-12-03 06:34,2026-12-11,Pickup,08:30,Picked,,5,24,463
+SO900332,P-086,2026-12-03 20:50,2026-12-07,Delivery,13:00,Confirmed,,4,16,506
+SO900335,P-029,2026-12-03 11:00,2026-12-07,Delivery,10:00,Confirmed,Cancel oats,11,40,4951
+SO900337,P-087,2026-12-03 06:15,2026-12-16,Pickup,08:30,Reviewed,do you have diapers this month,7,29,940
+SO900340,P-032,2026-12-03 06:41,2026-12-08,Pickup,08:30,Confirmed,Swap the rice for pasta pls,10,43,1128
+SO900341,P-050,2026-12-03 18:07,2026-12-11,Delivery,10:00,Released,remove the oats line - ordered by mistake,12,58,1445
+SO900342,P-031,2026-12-03 10:41,2026-12-07,Pickup,08:30,Confirmed,,5,21,808
+SO900344,P-040,2026-12-03 16:15,2026-12-14,Pickup,09:00,Reviewed,,13,68,3519
+SO900347,P-071,2026-12-03 14:41,2026-12-11,Delivery,08:30,Picked,,10,48,908
+SO900350,P-013,2026-12-03 11:00,2026-12-14,Delivery,08:30,Entered,Produce for 120 families please,5,19,484
+SO900352,P-057,2026-12-03 11:07,2026-12-11,Pickup,08:30,Picked,Add bread,11,41,3050
+SO900355,P-030,2026-12-03 19:00,2026-12-14,Delivery,08:30,Reviewed,,6,21,1465
+SO900358,P-015,2026-12-03 19:41,2026-12-10,Delivery,08:30,Confirmed,Please cancel oats line,7,25,878
+SO900360,P-033,2026-12-03 06:34,2026-12-08,Delivery,09:00,Confirmed,Any diapers? families keep asking,8,31,1036
+SO900361,P-001,2026-12-03 10:22,2026-12-07,Pickup,09:00,Confirmed,How much is on the MIXED GOODS pallet,12,49,1267
+SO900363,P-069,2026-12-03 06:22,2026-12-07,Pickup,13:00,Confirmed,we need eggs,11,44,1212
+SO900366,P-026,2026-12-03 20:22,2026-12-16,Delivery,10:30,Entered,no room in our freezer this week,8,25,438
+SO900369,P-025,2026-12-03 16:07,2026-12-11,Delivery,08:30,Picked,120 families - need produce,13,45,1116
+SO900370,P-012,2026-12-03 13:15,2026-12-07,Pickup,08:30,Confirmed,Any eggs?,13,31,4217
+SO900372,P-049,2026-12-03 11:00,2026-12-14,Delivery,08:30,Reviewed,,7,28,3472
+SO900374,P-065,2026-12-03 06:15,2026-12-16,Pickup,08:30,Reviewed,what are the dimensions of the mixed goods pallet,14,47,1320
+SO900377,P-048,2026-12-03 19:22,2026-12-10,Pickup,09:00,Confirmed,MIXED GOODS - how big is the pallet and what is on it,12,34,670
+SO900379,P-080,2026-12-03 13:50,2026-12-07,Pickup,08:30,Confirmed,,13,51,4983
+SO900381,P-081,2026-12-03 08:22,2026-12-07,Delivery,08:30,Confirmed,Milk 6 gal. Produce 4 boxes.,5,17,704
+SO900384,P-068,2026-12-03 15:15,2026-12-07,Pickup,10:00,Confirmed,same as last time,10,30,801
+SO900386,P-052,2026-12-03 13:41,2026-12-09,Pickup,09:00,Confirmed,,10,48,1364
+SO900389,P-059,2026-12-03 20:50,2026-12-07,Pickup,09:00,Confirmed,,5,26,5954
+SO900391,P-031,2026-12-03 09:15,2026-12-11,Pickup,08:30,Picked,"if possible more protein, we ran out early last week",12,53,2190
+SO900393,P-055,2026-12-03 17:00,2026-12-07,Delivery,13:00,Confirmed,Leche 6 galones por favor,11,34,2532
+SO900394,P-019,2026-12-03 16:00,2026-12-07,Pickup,09:00,Confirmed,produce 4 120 families,4,21,312
+SO900395,P-088,2026-12-03 17:07,2026-12-11,Delivery,09:30,Released,leche x6 galones gracias,9,24,1012
+SO900397,P-038,2026-12-03 08:15,2026-12-11,Delivery,10:30,Picked,More meat/protein please - ran out early last week,11,43,6331
+SO900399,P-013,2026-12-03 20:07,2026-12-09,Delivery,08:30,Confirmed,Turkeys? Holiday distribution coming,14,67,4058
+SO900402,P-066,2026-12-03 09:22,2026-12-07,Pickup,09:00,Confirmed,pasta not rice please,13,57,2673
+SO900404,P-019,2026-12-03 11:15,2026-12-16,Pickup,08:00,Entered,"volunteers leave at noon, come before 11",14,63,1998
+SO900405,P-013,2026-12-03 06:22,2026-12-07,Delivery,08:30,Confirmed,6 galones de leche. Gracias,14,63,1461
+SO900408,P-022,2026-12-03 13:00,2026-12-07,Pickup,08:30,Confirmed,any turkeys left,9,22,536
+SO900410,P-027,2026-12-04 14:34,2026-12-09,Delivery,08:30,Confirmed,8 gallons milk and 10 boxes produce please,10,40,986
+SO900412,P-056,2026-12-04 16:22,2026-12-09,Delivery,08:30,Confirmed,more protein if possible (ran out early last week),9,28,777
+SO900413,P-004,2026-12-04 07:15,2026-12-08,Pickup,08:30,Confirmed,how big is mixed goods pallet,4,13,1426
+SO900416,P-025,2026-12-04 15:34,2026-12-07,Delivery,08:00,Confirmed,,6,22,3177
+SO900419,P-018,2026-12-04 13:22,2026-12-17,Pickup,08:30,Reviewed,cancel oats line pls,5,16,1459
+SO900422,P-005,2026-12-04 15:50,2026-12-07,Delivery,08:30,Confirmed,Same as last week!,5,40,1224
+SO900423,P-002,2026-12-04 06:15,2026-12-14,Pickup,13:00,Entered,Mixed goods pallet size? We only have a van,5,24,718
+SO900426,P-068,2026-12-04 20:07,2026-12-10,Pickup,09:30,Confirmed,Holiday distribution - any turkeys left?,11,51,1385
+SO900429,P-022,2026-12-04 18:22,2026-12-17,Pickup,08:30,Reviewed,,14,63,9895
+SO900430,P-014,2026-12-04 08:22,2026-12-11,Delivery,10:00,Picked,We dont have freezer space this week,5,24,655
+SO900431,P-040,2026-12-04 11:15,2026-12-14,Pickup,10:30,Entered,no freezer space this wk,5,16,374
+SO900432,P-039,2026-12-04 17:00,2026-12-17,Pickup,08:30,Entered,Bread if you have any,4,4,149
+SO900433,P-011,2026-12-04 14:22,2026-12-08,Pickup,08:30,Confirmed,,5,23,568
+SO900434,P-012,2026-12-04 06:41,2026-12-07,Pickup,10:00,Confirmed,,11,60,2166
+SO900435,P-027,2026-12-04 12:22,2026-12-10,Delivery,08:30,Picked,6 milk (gal) 4 produce (boxes),10,33,871
+SO900436,P-012,2026-12-04 08:34,2026-12-07,Pickup,11:00,Confirmed,Pls cancel the oats,10,42,1285
+SO900438,P-003,2026-12-04 13:00,2026-12-11,Pickup,08:30,Released,same as last week thx,9,42,1021
+SO900441,P-068,2026-12-04 12:15,2026-12-07,Pickup,09:00,Confirmed,Still have turkeys for the holidays?,12,58,1261
+SO900443,P-063,2026-12-04 17:41,2026-12-17,Pickup,09:30,Reviewed,Leche: 6 galones,4,26,7924
+SO900444,P-043,2026-12-04 12:15,2026-12-17,Pickup,08:30,Reviewed,please add bread if available,10,39,1216
+SO900445,P-027,2026-12-04 07:15,2026-12-17,Delivery,09:00,Reviewed,,4,17,488
+SO900447,P-036,2026-12-04 06:00,2026-12-07,Pickup,10:00,Confirmed,take off the oats line,5,29,1210
+SO900450,P-034,2026-12-04 13:00,2026-12-07,Pickup,09:30,Confirmed,,9,32,955
+SO900451,P-028,2026-12-04 14:34,2026-12-07,Delivery,08:30,Confirmed,Bread too if you have it,12,52,1210
+SO900453,P-034,2026-12-04 07:50,2026-12-09,Pickup,08:30,Confirmed,leche 6 galones gracias!!,6,28,786
+SO900454,P-054,2026-12-04 10:22,2026-12-08,Pickup,08:30,Confirmed,Same order as last week,9,40,1090
+SO900456,P-049,2026-12-04 19:07,2026-12-17,Delivery,08:30,Entered,Can we get pasta in place of rice?,9,43,958
+SO900457,P-041,2026-12-04 18:07,2026-12-07,Delivery,08:30,Confirmed,,5,10,322
+SO900458,P-023,2026-12-04 09:07,2026-12-08,Delivery,11:00,Confirmed,EGGS,8,34,996
+SO900460,P-085,2026-12-04 08:15,2026-12-07,Delivery,13:00,Confirmed,,6,35,1147
+SO900463,P-032,2026-12-04 17:41,2026-12-11,Pickup,08:00,Released,need 8 gal milk and 10 bxs produce,13,65,2543
+SO900464,P-041,2026-12-04 17:22,2026-12-07,Delivery,08:30,Confirmed,Please add bread if you have it,5,26,501
+SO900465,P-070,2026-12-07 15:00,2026-12-17,Pickup,08:30,Reviewed,Need produce - 120 families,13,42,1020
+SO900468,P-070,2026-12-07 20:41,2026-12-11,Pickup,08:00,Picked,diapers if any,4,16,476
+SO900471,P-078,2026-12-07 06:41,2026-12-14,Delivery,09:00,Reviewed,,5,23,585
+SO900473,P-035,2026-12-07 18:41,2026-12-14,Delivery,08:30,Entered,cancel oats please,8,30,662
+SO900476,P-049,2026-12-07 08:22,2026-12-10,Delivery,08:30,Picked,,9,24,2330
+SO900477,P-001,2026-12-07 08:07,2026-12-21,Pickup,08:30,Reviewed,produce for 120 families (holiday week),12,53,3229
+SO900478,P-044,2026-12-07 06:22,2026-12-17,Pickup,10:30,Reviewed,Need milk 8 gallons + produce 10 boxes,10,33,890
+SO900480,P-013,2026-12-07 09:15,2026-12-09,Delivery,10:00,Confirmed,,9,53,8322
+SO900483,P-082,2026-12-07 12:07,2026-12-17,Pickup,09:00,Reviewed,,14,55,10139
+SO900485,P-025,2026-12-07 16:15,2026-12-14,Delivery,10:30,Reviewed,add bread pls,7,32,967
+SO900488,P-017,2026-12-07 09:22,2026-12-14,Pickup,10:00,Entered,,4,20,444
+SO900490,P-037,2026-12-07 15:15,2026-12-10,Pickup,08:30,Confirmed,Eggs if you have them,7,20,456
+SO900492,P-085,2026-12-07 07:00,2026-12-17,Delivery,09:00,Entered,Do you have diapers,8,36,1060
+SO900493,P-085,2026-12-07 16:22,2026-12-11,Delivery,08:30,Picked,Diapers please if any came in,13,58,1536
+SO900495,P-022,2026-12-07 12:15,2026-12-11,Pickup,08:30,Released,Leche 6 galones,13,65,1650
+SO900496,P-013,2026-12-07 10:41,2026-12-10,Delivery,10:00,Picked,,5,24,658
+SO900498,P-084,2026-12-07 11:22,2026-12-14,Pickup,10:30,Reviewed,,10,42,1148
+SO900501,P-012,2026-12-07 18:34,2026-12-14,Pickup,13:00,Reviewed,any diapers?,6,20,336
+SO900503,P-033,2026-12-07 10:15,2026-12-09,Delivery,11:00,Confirmed,,13,70,1672
+SO900505,P-086,2026-12-07 14:34,2026-12-14,Delivery,08:00,Reviewed,Volunteers leave at noon. Please deliver before 11,7,28,1946
+SO900508,P-046,2026-12-07 14:00,2026-12-15,Pickup,08:30,Reviewed,,7,32,1653
+SO900510,P-006,2026-12-07 08:00,2026-12-10,Pickup,08:30,Confirmed,need diapers - do you have any,8,31,806
+SO900513,P-072,2026-12-07 20:41,2026-12-14,Pickup,13:00,Reviewed,call me before,14,39,1004
+SO900515,P-022,2026-12-07 14:22,2026-12-17,Pickup,08:30,Reviewed,"protein - more if possible, ran out early last week",6,27,567
+SO900516,P-048,2026-12-07 19:50,2026-12-14,Pickup,08:30,Reviewed,"volunteers out at noon, before 11 please",7,37,1416
+SO900518,P-057,2026-12-07 20:15,2026-12-21,Pickup,09:00,Entered,,9,37,801
+SO900519,P-015,2026-12-07 11:34,2026-12-15,Delivery,08:30,Reviewed,Any turkeys left for the holiday distribution,9,42,1663
+SO900522,P-026,2026-12-07 10:50,2026-12-10,Delivery,08:30,Picked,6 galones de leche gracias,6,22,524
+SO900523,P-043,2026-12-07 18:07,2026-12-17,Pickup,09:30,Reviewed,,12,35,827
+SO900526,P-065,2026-12-07 12:15,2026-12-14,Pickup,08:30,Reviewed,turkeys for holiday dist?,10,40,1019
+SO900528,P-069,2026-12-07 08:34,2026-12-14,Pickup,08:30,Entered,How big is the MIXED GOODS pallet and can we split it,12,55,1635
+SO900531,P-070,2026-12-07 10:00,2026-12-15,Pickup,09:30,Entered,Diapers??,14,86,2472
+SO900533,P-043,2026-12-07 09:22,2026-12-21,Pickup,08:30,Entered,Leche por favor - 6 galones,9,37,1025
+SO900536,P-058,2026-12-07 15:34,2026-12-15,Pickup,10:00,Entered,,5,16,621
+SO900537,P-070,2026-12-07 19:22,2026-12-10,Pickup,08:30,Picked,,9,43,1065
+SO900540,P-082,2026-12-07 18:41,2026-12-15,Pickup,08:30,Reviewed,,7,27,2495
+SO900541,P-002,2026-12-08 06:07,2026-12-11,Pickup,08:30,Picked,leche 6 galones,12,39,2594
+SO900542,P-060,2026-12-08 20:34,2026-12-21,Pickup,08:30,Entered,,12,48,1385
+SO900544,P-012,2026-12-08 10:41,2026-12-14,Pickup,08:00,Entered,,5,31,4490
+SO900545,P-055,2026-12-08 17:50,2026-12-18,Delivery,08:30,Reviewed,Have any diapers?,12,44,2584
+SO900547,P-038,2026-12-08 14:00,2026-12-14,Delivery,08:30,Reviewed,how tall is the mixed goods pallet,9,37,795
+SO900550,P-016,2026-12-08 20:22,2026-12-14,Delivery,08:30,Reviewed,,9,44,1401
+SO900552,P-049,2026-12-08 13:41,2026-12-14,Delivery,08:30,Entered,Need 6 gal milk / 4 boxes produce,12,65,10339
+SO900555,P-083,2026-12-08 06:00,2026-12-14,Pickup,08:00,Reviewed,same as last week pls,7,27,634
+SO900556,P-038,2026-12-08 16:07,2026-12-14,Delivery,10:00,Entered,eggs needed,11,63,1769
+SO900558,P-042,2026-12-08 20:15,2026-12-11,Pickup,08:30,Released,call me before please,12,33,1672
+SO900560,P-012,2026-12-08 07:22,2026-12-11,Pickup,10:00,Picked,,7,32,961
+SO900563,P-022,2026-12-08 09:41,2026-12-21,Pickup,08:30,Reviewed,,7,21,2229
+SO900565,P-012,2026-12-08 07:41,2026-12-18,Pickup,10:30,Reviewed,We ran out of protein early last week. More if possible please,9,33,810
+SO900567,P-026,2026-12-08 17:00,2026-12-14,Delivery,10:30,Reviewed,swap rice for pasta?,14,52,1576
+SO900569,P-025,2026-12-08 15:07,2026-12-15,Delivery,09:30,Reviewed,,6,38,5452
+SO900571,P-023,2026-12-08 17:22,2026-12-14,Delivery,08:30,Reviewed,Rice out and pasta in please,14,56,1351
+SO900574,P-009,2026-12-08 15:50,2026-12-11,Pickup,08:30,Picked,Leche - 6 galones - gracias,11,61,1189
+SO900577,P-082,2026-12-08 18:34,2026-12-16,Pickup,11:00,Reviewed,cancel the oats,4,9,290
+SO900578,P-064,2026-12-08 12:15,2026-12-21,Pickup,08:30,Reviewed,Any turkeys left? Holiday distribution on our end,5,29,900
+SO900581,P-011,2026-12-08 13:50,2026-12-10,Pickup,08:30,Picked,No freezer space,4,10,450
+SO900583,P-033,2026-12-08 07:22,2026-12-11,Delivery,10:30,Picked,,6,27,893
+SO900586,P-055,2026-12-08 09:15,2026-12-14,Delivery,08:30,Reviewed,diapers - any?,7,15,1259
+SO900588,P-009,2026-12-08 07:00,2026-12-15,Pickup,13:00,Reviewed,Freezer is full this week,7,52,2169
+SO900589,P-035,2026-12-08 16:15,2026-12-18,Delivery,09:30,Reviewed,Cancel the oats line,12,65,2592
+SO900592,P-041,2026-12-08 15:07,2026-12-14,Delivery,08:00,Reviewed,PRODUCE FOR 120 FAMILIES,9,47,9891
+SO900593,P-021,2026-12-08 08:15,2026-12-14,Pickup,08:30,Entered,Seis galones de leche. Gracias,8,25,694
+SO900596,P-040,2026-12-08 08:00,2026-12-11,Pickup,08:30,Picked,Do you have diapers in stock,13,70,8438
+SO900598,P-044,2026-12-08 11:15,2026-12-10,Pickup,11:00,Confirmed,Same as last week.,8,36,1084
+SO900601,P-079,2026-12-08 14:07,2026-12-14,Pickup,13:00,Reviewed,any diapers,7,35,875
+SO900603,P-045,2026-12-08 15:15,2026-12-11,Pickup,08:00,Picked,Call me before pls,4,11,319
+SO900605,P-065,2026-12-08 20:34,2026-12-14,Pickup,09:30,Reviewed,,4,18,600
+SO900607,P-025,2026-12-08 17:34,2026-12-14,Delivery,08:30,Reviewed,leche (6 gal) gracias,6,15,395
+SO900610,P-018,2026-12-08 17:22,2026-12-14,Pickup,11:00,Entered,need produce 120 fam,12,64,2857
+SO900613,P-012,2026-12-08 14:07,2026-12-15,Pickup,08:30,Reviewed,,11,45,1655
+SO900615,P-024,2026-12-08 07:15,2026-12-14,Pickup,08:30,Entered,"Please send more protein if possible, we ran out early last wk",7,23,618
+SO900618,P-053,2026-12-08 17:22,2026-12-21,Pickup,08:30,Reviewed,Produce for our 120 families,10,46,1038
+SO900620,P-044,2026-12-09 11:15,2026-12-14,Pickup,08:30,Entered,"volunteers leave at noon, pls before 11",7,23,542
+SO900623,P-015,2026-12-09 20:50,2026-12-11,Delivery,08:30,Picked,,9,23,2322
+SO900626,P-012,2026-12-09 18:34,2026-12-16,Pickup,09:30,Reviewed,,10,40,6342
+SO900629,P-086,2026-12-09 09:15,2026-12-22,Delivery,08:30,Reviewed,,12,52,3608
+SO900630,P-021,2026-12-09 07:41,2026-12-21,Pickup,10:00,Reviewed,"milk 8 gal, produce 10 boxes",5,21,602
+SO900632,P-052,2026-12-09 15:50,2026-12-16,Pickup,09:00,Reviewed,,12,42,1308
+SO900635,P-024,2026-12-09 16:50,2026-12-22,Pickup,08:00,Entered,can we swap rice for pasta,7,35,6094
+SO900637,P-035,2026-12-09 16:50,2026-12-15,Delivery,10:00,Entered,more protein pls - ran out early last week,9,35,5958
+SO900640,P-058,2026-12-09 08:07,2026-12-21,Pickup,08:30,Entered,Turkeys left?,5,14,240
+SO900641,P-050,2026-12-09 18:34,2026-12-11,Delivery,09:30,Picked,Need eggs!,14,71,1692
+SO900643,P-040,2026-12-09 13:15,2026-12-16,Pickup,08:30,Entered,oats line - cancel please,4,11,270
+SO900644,P-064,2026-12-09 15:15,2026-12-21,Pickup,10:00,Entered,,14,67,3521
+SO900645,P-027,2026-12-09 07:15,2026-12-15,Delivery,09:30,Reviewed,Leche 6 gal. gracias,5,17,620
+SO900647,P-069,2026-12-09 10:07,2026-12-11,Pickup,09:00,Picked,Same as last wk,9,44,1243
+SO900649,P-013,2026-12-09 07:07,2026-12-15,Delivery,10:00,Reviewed,,9,26,744
+SO900651,P-064,2026-12-09 11:07,2026-12-14,Pickup,08:30,Reviewed,,12,44,2072
+SO900654,P-009,2026-12-09 07:15,2026-12-15,Pickup,08:30,Entered,,13,69,2581
+SO900657,P-031,2026-12-09 11:34,2026-12-14,Pickup,10:00,Reviewed,,4,20,654
+SO900659,P-088,2026-12-09 15:22,2026-12-14,Delivery,08:00,Entered,Cancel oats line,10,36,1030
+SO900660,P-022,2026-12-09 13:50,2026-12-14,Pickup,08:30,Entered,6 gal milk and 4 produce boxes,11,57,11554
+SO900663,P-063,2026-12-09 07:07,2026-12-14,Pickup,10:00,Entered,we need 8 gallons of milk plus 10 boxes of produce,13,42,1176
+SO900664,P-007,2026-12-09 12:50,2026-12-11,Pickup,08:30,Picked,"Volunteers leave at 12:00, please before 11:00",14,56,6925
+SO900667,P-032,2026-12-09 15:15,2026-12-22,Pickup,10:00,Reviewed,size of MIXED GOODS pallet?,5,13,247
+SO900669,P-079,2026-12-09 07:00,2026-12-22,Pickup,08:30,Reviewed,"our volunteers leave at noon, before 11 please",8,33,953
+SO900670,P-003,2026-12-09 16:00,2026-12-17,Pickup,08:30,Reviewed,,5,32,648
+SO900673,P-041,2026-12-09 11:00,2026-12-15,Delivery,08:30,Reviewed,,4,15,392
+SO900674,P-063,2026-12-09 10:50,2026-12-14,Pickup,08:00,Reviewed,Can we swap the rice for pasta?,5,21,535
+SO900675,P-063,2026-12-09 07:15,2026-12-21,Pickup,08:00,Reviewed,Please add bread if you have it,5,19,552
+SO900678,P-018,2026-12-09 15:41,2026-12-14,Pickup,10:00,Entered,,4,20,831
+SO900680,P-015,2026-12-09 09:41,2026-12-15,Delivery,10:30,Entered,,4,17,712
+SO900682,P-027,2026-12-09 13:15,2026-12-14,Delivery,08:30,Entered,,11,44,9850
+SO900684,P-062,2026-12-09 12:34,2026-12-11,Pickup,09:30,Picked,"Need 8 gallons of milk, 10 boxes produce",5,12,256
+SO900687,P-024,2026-12-09 16:50,2026-12-14,Pickup,08:30,Reviewed,Need eggs,6,22,786
+SO900689,P-026,2026-12-09 15:34,2026-12-15,Delivery,11:00,Reviewed,How big is the MIXED GOODS pallet?,13,43,2783
+SO900690,P-010,2026-12-09 17:07,2026-12-15,Delivery,08:30,Reviewed,Can we swap the rice for pasta?,14,41,970
+SO900692,P-049,2026-12-09 09:15,2026-12-16,Delivery,08:00,Reviewed,,7,32,1263
+SO900695,P-025,2026-12-09 09:15,2026-12-21,Delivery,08:30,Reviewed,"Volunteers leave at noon, please come before 11",7,27,6064
+SO900697,P-053,2026-12-09 19:07,2026-12-17,Pickup,10:30,Entered,Call me before delivery,4,8,319
+SO900699,P-035,2026-12-09 12:22,2026-12-14,Delivery,09:30,Entered,,14,52,1359
+SO900702,P-014,2026-12-10 20:15,2026-12-14,Delivery,10:00,Entered,Need produce for 120 families,10,47,1605
+SO900704,P-083,2026-12-10 10:22,2026-12-23,Pickup,09:00,Entered,,7,42,1024
+SO900706,P-026,2026-12-10 16:22,2026-12-17,Delivery,08:00,Entered,Need eggs,9,21,532
+SO900709,P-041,2026-12-10 06:07,2026-12-14,Delivery,10:30,Entered,"Leche 6 galones, gracias",5,28,682
+SO900711,P-009,2026-12-10 13:34,2026-12-14,Pickup,08:00,Entered,"Need 8 gallons of milk, 10 boxes produce",5,19,381
+SO900714,P-024,2026-12-10 20:07,2026-12-16,Pickup,08:30,Entered,Can we swap the rice for pasta?,10,42,3063
+SO900716,P-005,2026-12-10 16:41,2026-12-21,Delivery,08:30,Entered,Cancel the oats line please,9,51,1592
+SO900718,P-025,2026-12-10 15:41,2026-12-14,Delivery,10:00,Entered,Need eggs,12,44,949
+SO900719,P-009,2026-12-10 13:22,2026-12-18,Pickup,08:30,Entered,,14,58,1469
+SO900721,P-005,2026-12-10 08:00,2026-12-15,Delivery,08:30,Entered,Do you have any diapers?,12,43,1093
+SO900724,P-044,2026-12-10 06:07,2026-12-21,Pickup,08:30,Entered,We have no freezer space this week,9,24,451
+SO900727,P-053,2026-12-10 06:22,2026-12-23,Pickup,08:30,Entered,Cancel the oats line please,5,30,4444
+SO900729,P-024,2026-12-10 14:15,2026-12-15,Pickup,09:30,Entered,Please add bread if you have it,11,41,1222
+SO900732,P-068,2026-12-10 18:00,2026-12-15,Pickup,13:00,Entered,Any turkeys left for holiday distribution?,11,40,3099
+SO900734,P-033,2026-12-10 09:00,2026-12-17,Delivery,08:30,Entered,How big is the MIXED GOODS pallet?,6,21,521
+SO900735,P-017,2026-12-10 14:41,2026-12-15,Pickup,09:30,Entered,"Need 8 gallons of milk, 10 boxes produce",11,34,854
+SO900737,P-029,2026-12-10 11:41,2026-12-14,Delivery,10:30,Entered,Cancel the oats line please,12,57,1487
+SO900739,P-032,2026-12-10 20:41,2026-12-14,Pickup,08:30,Entered,,12,53,1519
+SO900740,P-048,2026-12-10 13:50,2026-12-18,Pickup,09:00,Entered,Cancel the oats line please,9,34,882
+SO900743,P-072,2026-12-10 17:50,2026-12-14,Pickup,08:30,Entered,Need eggs,14,57,3775
+SO900746,P-069,2026-12-10 20:15,2026-12-17,Pickup,09:30,Entered,Can we swap the rice for pasta?,6,34,858
+SO900749,P-002,2026-12-10 20:00,2026-12-21,Pickup,13:00,Entered,"Need 8 gallons of milk, 10 boxes produce",8,39,1128
+SO900751,P-066,2026-12-10 18:00,2026-12-17,Pickup,08:30,Entered,Can we swap the rice for pasta?,10,42,1099
+SO900754,P-026,2026-12-10 14:22,2026-12-14,Delivery,10:00,Entered,,12,58,1552
+SO900755,P-005,2026-12-10 19:07,2026-12-21,Delivery,08:30,Entered,"Volunteers leave at noon, please come before 11",4,13,584
+SO900758,P-026,2026-12-10 17:22,2026-12-17,Delivery,10:00,Entered,"Leche 6 galones, gracias",4,9,213
+SO900761,P-022,2026-12-10 08:34,2026-12-21,Pickup,08:30,Entered,"Please more protein if possible, we ran out early last week",4,15,538
+SO900764,P-045,2026-12-10 17:15,2026-12-15,Pickup,09:30,Entered,,11,38,1273
+SO900765,P-055,2026-12-10 07:50,2026-12-16,Delivery,11:00,Entered,How big is the MIXED GOODS pallet?,12,56,1405
+SO900768,P-054,2026-12-10 19:22,2026-12-14,Pickup,09:30,Entered,Need 6 gal milk and 4 boxes produce,8,29,729
+SO900770,P-013,2026-12-10 07:22,2026-12-16,Delivery,09:00,Entered,"Need 8 gallons of milk, 10 boxes produce",6,21,572
+SO900771,P-084,2026-12-10 11:34,2026-12-23,Pickup,09:30,Entered,Do you have any diapers?,12,62,5897
+SO900773,P-038,2026-12-10 13:15,2026-12-21,Delivery,08:30,Entered,Any turkeys left for holiday distribution?,4,15,286
+SO900776,P-035,2026-12-10 18:50,2026-12-18,Delivery,11:00,Entered,Please add bread if you have it,10,52,4835
+SO900777,P-001,2026-12-10 20:34,2026-12-15,Pickup,08:30,Entered,,8,33,969
+SO900778,P-030,2026-12-10 13:15,2026-12-14,Delivery,11:00,Entered,Any turkeys left for holiday distribution?,6,35,1070
+SO900781,P-003,2026-12-10 13:50,2026-12-14,Pickup,08:30,Entered,,9,37,897
+SO900783,P-037,2026-12-10 09:50,2026-12-14,Pickup,08:30,Entered,How big is the MIXED GOODS pallet?,12,33,820
+SO900786,P-004,2026-12-10 10:07,2026-12-14,Pickup,08:30,Entered,"Need 8 gallons of milk, 10 boxes produce",8,37,1031
+SO900789,P-020,2026-12-10 12:34,2026-12-23,Delivery,08:30,Entered,,5,27,595

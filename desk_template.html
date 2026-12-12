@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morning Move approval desk</title>
+<style>
+:root{--ink:#16211c;--muted:#5b6a63;--line:#d5ddd8;--bg:#f4f6f3;--card:#fff;--go:#1d6b45;--go-bg:#e3f2ea;--wait:#8a5a00;--wait-bg:#fff3d6;--stop:#9b2c2c;--stop-bg:#fde8e8}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--ink);color:#fff;padding:14px 24px}
+header h1{margin:0;font-size:20px;font-weight:600}
+header p{margin:2px 0 0;color:#c4d0ca;font-size:13px}
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:8px 24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:13px}
+nav a:hover{text-decoration:underline}
+.tally{margin-left:auto;display:flex;gap:14px;font-size:13px;color:var(--muted)}
+.tally b{color:var(--ink);font-variant-numeric:tabular-nums}
+main{max-width:1180px;margin:0 auto;padding:18px 24px 60px}
+h2{font-size:16px;margin:28px 0 6px}
+.lede{color:var(--muted);margin:0 0 10px;max-width:80ch}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.tile b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.tile span{color:var(--muted);font-size:12.5px}
+.alert{background:var(--wait-bg);border:1px solid #e6c77a;border-radius:8px;padding:10px 12px;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:10px 0;overflow:hidden}
+.card > .top{padding:10px 12px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.card .pid{font-weight:700}
+.card .meta{color:var(--muted);font-size:13px}
+.when{font-size:12px;font-weight:700;border-radius:4px;padding:2px 7px;background:var(--wait-bg);color:var(--wait)}
+.when.today{background:var(--stop-bg);color:var(--stop)}
+.basis{padding:6px 12px 0;color:var(--muted);font-size:12.5px}
+.flag{display:inline-block;margin:4px 6px 0 0;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:#fafbfa}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:6px 10px;border-top:1px solid var(--line);vertical-align:middle;font-size:13px}
+th{font-size:12px;color:var(--muted);font-weight:600;border-top:0;background:#fafbfa}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.reply{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.reply input[type=number]{width:62px;padding:4px 6px;border:1px solid #aab5af;border-radius:5px;font:inherit}
+button{font:inherit;font-size:12.5px;padding:4px 9px;border:1px solid #aab5af;border-radius:5px;background:#fff;cursor:pointer}
+button:hover{background:#eef2ef}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.primary{background:var(--go);border-color:var(--go);color:#fff;font-weight:600}
+.status{font-size:12px;font-weight:700;border-radius:4px;padding:2px 7px;white-space:nowrap}
+.s-pending{background:#eef1ef;color:var(--muted)}
+.s-accepted{background:var(--wait-bg);color:var(--wait)}
+.s-approved{background:var(--go-bg);color:var(--go)}
+.s-passed{background:var(--stop-bg);color:var(--stop)}
+.foot{padding:8px 12px;background:#fafbfa;border-top:1px solid var(--line);font-size:13px}
+.foot b{font-variant-numeric:tabular-nums}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:8px 12px}
+summary{cursor:pointer;font-weight:600}
+pre{white-space:pre-wrap;font:13px/1.45 Consolas,monospace;margin:8px 0}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.sheet h3{margin:14px 0 4px;font-size:14px;border-bottom:2px solid var(--ink);padding-bottom:2px}
+.sheet h3:first-of-type{margin-top:6px}
+.sheet td,.sheet th{border:1px solid #999}
+.box{display:inline-block;width:14px;height:14px;border:1.5px solid var(--ink)}
+.toolbar{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+label.ok{display:flex;gap:5px;align-items:center;font-size:13px}
+@media print{
+  header,nav,.no-print{display:none!important}
+  body{background:#fff;font-size:11px}
+  main{padding:0;max-width:none}
+  .sheet{border:0;padding:0}
+  h2.sheet-title{margin:0 0 4px;font-size:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Morning Move: <span id="day"></span></h1>
+  <p>Suggestions for staff. Nothing here is sent, and nothing is written to Primarius. Staff make every food safety and placement decision.</p>
+</header>
+<nav class="no-print">
+  <a href="#today">Today</a><a href="#offers">Offers</a><a href="#sheet">Pull sheet</a><a href="#drafts">Drafts</a><a href="#more">More to check</a>
+  <div class="tally">
+    <span>Waiting for a reply <b id="t-pending">0</b></span>
+    <span>Accepted, not approved <b id="t-accepted">0</b></span>
+    <span>Approved to pull <b id="t-approved">0</b> cases</span>
+    <span>Still to place <b id="t-open">0</b> cases</span>
+  </div>
+</nav>
+<main>
+  <section id="today" class="no-print">
+    <div class="tiles" id="tiles"></div>
+    <div id="gap"></div>
+  </section>
+
+  <section id="offers" class="no-print">
+    <h2>Offers to make</h2>
+    <p class="lede">Ranked by the last distribution each pallet can still reach. First choices have cases reserved. Record what the partner says, then tick <b>Approve</b> to put it on the pull sheet. A reply alone never reaches the warehouse.</p>
+    <div id="cards"></div>
+  </section>
+
+  <section id="sheet">
+    <h2 class="sheet-title">Warehouse pull sheet: <span id="day2"></span></h2>
+    <div class="toolbar no-print">
+      <button class="primary" onclick="window.print()">Print pull sheet</button>
+      <button onclick="exportCsv()">Save decisions.csv</button>
+      <button onclick="resetAll()">Start the morning over</button>
+    </div>
+    <div class="sheet">
+      <p style="margin:0 0 6px">Only quantities a partner accepted and a staff member approved are listed. Sorted by rack location.</p>
+      <h3>Pull for partners</h3>
+      <div id="pulls"></div>
+      <h3>Staff check before loading</h3>
+      <p style="margin:0 0 6px">Past the date on record, with cases on open orders. A staff member decides before anything is loaded.</p>
+      <div id="holds"></div>
+    </div>
+  </section>
+
+  <section id="drafts" class="no-print">
+    <h2>Message drafts</h2>
+    <p class="lede">One draft per partner ID. Review, edit, and send it yourself from the channel you already use.</p>
+    <div id="draftlist"></div>
+  </section>
+
+  <section id="more" class="no-print">
+    <h2>Staff check first</h2>
+    <p class="lede">Past the date on record. Kept out of every offer.</p>
+    <div class="card" id="checkfirst"></div>
+    <h2>Past the label date, inside the MCFB grace period</h2>
+    <p class="lede">The printed date has passed, but the food bank's own guide still allows these. Listed so they are not written off by mistake.</p>
+    <div class="card" id="grace"></div>
+    <h2>Option for Programs: mobile markets</h2>
+    <p class="lede">Not matched automatically. Planned pallets say nothing about spare room on the truck.</p>
+    <div class="card" id="markets"></div>
+    <h2>Requests already in the queue</h2>
+    <p class="lede">Partners typed these on open orders and no line has been added. No offer is drafted from them.</p>
+    <div class="card" id="requests"></div>
+  </section>
+</main>
+
+<script>
+const DATA = /*DATA*/null;
+const KEY = "morning-move-" + DATA.iso;
+let decisions = {};
+try { decisions = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dec = id => decisions[id] || (decisions[id] = {reply: "", approved: false});
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(decisions)); } catch (e) {} };
+
+// Same rules as apply_decisions() in morning_move.py.
+function state(pallet, offer) {
+  const d = dec(offer.id), r = (d.reply || "").trim().toUpperCase();
+  if (r === "") return {s: "pending", n: 0};
+  if (r === "PASS") return {s: "passed", n: 0};
+  const m = r.match(/^YES(?:\s+(\d+))?$/);
+  if (!m) return {s: "pending", n: 0, err: "Reply must be YES, YES and a number, or PASS"};
+  const n = m[1] ? parseInt(m[1], 10) : offer.cases;
+  if (n > offer.cases) return {s: "pending", n: 0, err: "More than the " + offer.cases + " cases offered"};
+  if (n === 0) return {s: "passed", n: 0};
+  if (n < offer.cases && !pallet.canSplit) return {s: "pending", n: 0, err: "This pallet cannot be split: all or pass"};
+  return {s: d.approved ? "approved" : "accepted", n};
+}
+
+function setReply(id, reply) { const d = dec(id); d.reply = reply; if (!/^YES/.test(reply)) d.approved = false; save(); render(); }
+function setQty(id, value) { const n = parseInt(value, 10); setReply(id, Number.isFinite(n) ? "YES " + n : ""); }
+function setApproved(id, on) { dec(id).approved = on; save(); render(); }
+function resetAll() { if (confirm("Clear every reply and approval for this morning?")) { decisions = {}; save(); render(); } }
+
+function table(head, rows) {
+  if (!rows.length) return "<p style='padding:10px 12px;margin:0'>None today.</p>";
+  return "<table><tr>" + head.map(h => "<th" + (h.num ? " class='num'" : "") + ">" + esc(h.t || h) + "</th>").join("") + "</tr>" +
+    rows.map(r => "<tr>" + r.map((c, i) => "<td" + (head[i].num ? " class='num'" : "") + ">" + (c && c.html ? c.html : esc(c)) + "</td>").join("") + "</tr>").join("") + "</table>";
+}
+
+const LABEL = {pending: "Waiting for a reply", accepted: "Accepted: needs approval", approved: "Approved to pull", passed: "Passed"};
+
+function render() {
+  let tPending = 0, tAccepted = 0, tApproved = 0, tOpen = 0;
+  const pulls = [];
+  $("cards").innerHTML = DATA.pallets.map(p => {
+    let pending = 0, taken = 0;
+    const rows = p.offers.map(o => {
+      const st = state(p, o), d = dec(o.id);
+      if (st.s === "pending") { pending += o.cases; tPending++; }
+      if (st.s === "accepted") { taken += st.n; tAccepted++; }
+      if (st.s === "approved") { taken += st.n; tApproved += st.n; pulls.push({p, o, n: st.n}); }
+      const yesAll = d.reply.toUpperCase() === "YES" || d.reply.toUpperCase() === "YES " + o.cases;
+      const qty = st.n && !yesAll ? st.n : "";
+      return "<tr><td><b>" + esc(o.partner) + "</b><br><span class='meta'>Same-day: " + esc(o.sameDay) + "</span></td>" +
+        "<td class='num'><b>" + o.cases + "</b> cases<br><span class='meta'>about " + o.lbs + " lb</span></td>" +
+        "<td>" + esc(o.handoff) + (o.notes.length ? "<br><span class='meta'>" + esc(o.notes.join("; ")) + "</span>" : "") + "</td>" +
+        "<td>" + esc(o.dist) + "</td>" +
+        "<td><div class='reply'>" +
+          "<button class='" + (yesAll ? "on" : "") + "' onclick=\"setReply('" + o.id + "','YES')\">Yes, all " + o.cases + "</button>" +
+          (p.canSplit ? "<label>Yes, <input type='number' min='1' max='" + o.cases + "' value='" + qty + "' onchange=\"setQty('" + o.id + "',this.value)\" aria-label='Cases accepted'></label>" : "") +
+          "<button class='" + (st.s === "passed" ? "on" : "") + "' onclick=\"setReply('" + o.id + "','PASS')\">Pass</button>" +
+          (d.reply ? "<button onclick=\"setReply('" + o.id + "','')\">Clear</button>" : "") +
+          (st.err ? "<span class='status s-passed'>" + esc(st.err) + "</span>" : "") +
+        "</div></td>" +
+        "<td><label class='ok'><input type='checkbox' " + (d.approved ? "checked " : "") + (st.s === "accepted" || st.s === "approved" ? "" : "disabled ") +
+          "onchange=\"setApproved('" + o.id + "',this.checked)\">Approve</label></td>" +
+        "<td><span class='status s-" + st.s + "'>" + LABEL[st.s] + (st.n ? ": " + st.n : "") + "</span></td></tr>";
+    }).join("");
+    const open = p.balance - pending - taken;
+    tOpen += open;
+    const backups = p.backups.map(b => esc(b.partner) + " (" + esc(b.handoff) + ", distributes " + esc(b.dist) + ")").join("; ");
+    return "<div class='card'><div class='top'><span class='when" + (p.lastIso === DATA.iso ? " today" : "") + "'>Last distribution: " + esc(p.lastDist || "none in time") + "</span>" +
+      "<span class='pid'>" + esc(p.id) + "</span><span>" + esc(p.item) + "</span>" +
+      "<span class='meta'>" + esc(p.loc) + " · " + esc(p.storage) + " · " + p.balance + " cases free · " + (p.canSplit ? "can be split" : "whole pallet only") + " · last good day " + esc(p.deadline) + "</span></div>" +
+      "<div class='basis'>Date basis: " + esc(p.basis) + p.flags.map(f => "<br><span class='flag'>" + esc(f) + "</span>").join("") + "</div>" +
+      (p.offers.length ? "<table><tr><th>Partner</th><th class='num'>Offer</th><th>Goes out with</th><th>Distributes</th><th>What they said</th><th>Staff</th><th>Status</th></tr>" + rows + "</table>" : "<p style='padding:10px 12px;margin:0'>No partner fits yet.</p>") +
+      "<div class='foot'>Still to place: <b>" + open + "</b> cases" + (open && backups ? ". Next to call: " + backups : "") + "</div></div>";
+  }).join("");
+
+  $("t-pending").textContent = tPending; $("t-accepted").textContent = tAccepted;
+  $("t-approved").textContent = tApproved; $("t-open").textContent = tOpen;
+
+  const zone = loc => { const z = loc.toUpperCase().startsWith("DOCK") ? "DOCK" : loc[0].toUpperCase(); return ({DOCK: 0, C: 1, D: 2, F: 3}[z] ?? 9) + loc; };
+  pulls.sort((a, b) => zone(a.p.loc).localeCompare(zone(b.p.loc)) || a.o.partner.localeCompare(b.o.partner));
+  $("pulls").innerHTML = pulls.length ? table(["Done", "Location", "Pallet", "Item", {t: "Cases", num: 1}, "For partner", "Goes out with"],
+    pulls.map(x => [{html: "<span class='box'></span>"}, x.p.loc, x.p.id, x.p.item, x.n, x.o.partner, x.o.handoff])) : "<p>No approved pulls yet.</p>";
+  $("holds").innerHTML = table(["Checked", "Location", "Pallet", "Item", {t: "Cases on open orders", num: 1}, "Date basis"],
+    DATA.holds.map(h => [{html: "<span class='box'></span>"}, h.loc, h.id, h.item, h.cases, h.basis]));
+}
+
+function exportCsv() {
+  const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+  const lines = [["offer_id", "pallet_id", "location", "item", "partner_id", "cases_offered", "can_split", "handoff", "reply", "staff_approved"].join(",")];
+  DATA.pallets.forEach(p => p.offers.forEach(o => { const d = dec(o.id);
+    lines.push([o.id, p.id, p.loc, p.item, o.partner, o.cases, p.canSplit ? "yes" : "no", o.handoff, d.reply, d.approved ? "yes" : ""].map(q).join(",")); }));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\r\n") + "\r\n"], {type: "text/csv"}));
+  a.download = "decisions.csv"; a.click();
+}
+
+function copyDraft(i, btn) {
+  const text = DATA.drafts[i].text;
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => { btn.textContent = "Copied"; }, () => { btn.textContent = "Select the text to copy"; });
+}
+
+function once() {
+  $("day").textContent = DATA.today; $("day2").textContent = DATA.today;
+  const s = DATA.summary;
+  $("tiles").innerHTML = [
+    [s.to_place, "short-life pallets to place (" + s.to_place_cases + " cases, about " + s.to_place_lbs.toLocaleString() + " lb)"],
+    [s.offers, "offers drafted for " + s.partners_offered + " partners"],
+    [s.check_first, "pallets past the date on record: staff check first"],
+    [s.hold_cases, "cases on open orders to check before loading (" + s.holds + " pallets)"],
+    [s.grace, "pallets past the label date but inside the MCFB grace period"],
+    [s.unmatched_cases, "cases with no partner match yet"],
+  ].map(t => "<div class='tile'><b>" + t[0] + "</b><span>" + esc(t[1]) + "</span></div>").join("");
+  if (s.gap_pallets) $("gap").innerHTML = "<div class='alert'><b>Calendar gap:</b> " + s.gap_pallets + " pallets (" + s.gap_cases + " cases) are good through " + esc(s.gap_day) + ", but no partner distributes that day. Their last real chance is " + esc(s.gap_last) + ".</div>";
+  $("draftlist").innerHTML = DATA.drafts.map((d, i) => "<details><summary>" + esc(d.partner) + " · " + d.items + (d.items === 1 ? " item" : " items") + "</summary><pre>" + esc(d.text) + "</pre><button onclick='copyDraft(" + i + ",this)'>Copy draft</button></details>").join("");
+  $("checkfirst").innerHTML = table(["Location", "Pallet", "Item", {t: "Days past", num: 1}, "Date basis", {t: "Cases free", num: 1}, {t: "On open orders", num: 1}],
+    DATA.checkFirst.map(p => [p.loc, p.id, p.item, p.daysPast, p.basis, p.balance, p.promised || ""]));
+  $("grace").innerHTML = table(["Location", "Pallet", "Item", {t: "Cases", num: 1}, "Good through", "Date basis"],
+    DATA.grace.map(p => [p.loc, p.id, p.item, p.cases, p.deadline, p.basis]));
+  $("markets").innerHTML = table(["Date", "Host", "Truck drop", "Doors", {t: "Households", num: 1}, {t: "Pallets planned", num: 1}],
+    DATA.markets.map(m => [m.date, m.partner, m.drop, m.start, m.households, m.planned]));
+  const read = DATA.requests.some(r => r.reading);
+  $("requests").innerHTML = table(["Order", "Partner", "For", "Status", "What they wrote"].concat(read ? ["Claude's reading"] : [], ["Same-day flag", "Short-life pallets that fit"]),
+    DATA.requests.map(r => [r.order, r.partner, r.when, r.status, r.comment].concat(read ? [r.reading] : [], [r.sameDay, r.pallets])));
+  render();
+}
+once();
+</script>
+</body>
+</html>

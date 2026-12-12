@@ -1,0 +1,8 @@
+# Secrets never go in the repo. Set ANTHROPIC_API_KEY as an environment variable instead.
+.env
+.env.*
+*.key
+
+__pycache__/
+*.pyc
+outputs_test/
