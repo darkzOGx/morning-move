@@ -91,10 +91,14 @@ def date_calc(pallet, rule, today):
     if rule.get("label_guide_line") == "NON-FOOD":
         calc.update(basis="Non-food: no date needed", source="nonfood", confidence="")
         return calc
+    if rule.get("needs_label") == "yes" and not label:
+        line = "Staff: frozen food with no label cannot be passed out"
+        calc.update(source="needs_label", rule=line, confidence="Staff-confirmed mapping",
+                    basis="No label date on record. " + line)
+        return calc
     grace = rule.get("label_grace_days", "")
     window = rule.get("pickup_window_days", "")
-    both = rule.get("use_earlier_of_both", "") == "yes"
-    options = []
+    options = []  # a label date always wins over the pickup date (staff)
     if label:
         if grace not in ("", "0"):
             options.append((label + dt.timedelta(days=int(grace)),
@@ -103,8 +107,7 @@ def date_calc(pallet, rule, today):
         else:
             options.append((label, f"Label date {label}, no grace period in the MCFB guide", "label",
                             rule.get("label_guide_line") or "No guide line mapped: label date used as printed"))
-    if (pallet.get("source") == "Retail rescue" and window != "" and pickup
-            and (not label or both)):
+    if pallet.get("source") == "Retail rescue" and window != "" and pickup and not label:
         options.append((pickup + dt.timedelta(days=int(window)),
                         f"Store pickup {pickup}. {rule['pickup_guide_line']}",
                         "pickup", rule["pickup_guide_line"]))
@@ -229,6 +232,8 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
             "rule_missing": rule is None, "flags": [], "offers": [], "backups": [], "unplaced": 0,
             "last_distribution": None, "_today": today,  # _today is internal: used by why_lines
             "confidence": calc["confidence"],
+            "needs_label": calc["source"] == "needs_label",
+            "freeze_option": (rule or {}).get("freeze_option") == "yes",
             "calc": {"printed": nice(calc["label"]) or "None on the pallet record",
                      "pickup": nice(calc["pickup"]) or "Not on record",
                      "rule": calc["rule"] or "None", "result": nice(deadline) or "Not calculated",
@@ -242,11 +247,17 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
             p["flags"].append("Not on the portal")
         if rule is None:
             p["flags"].append("No rule for this item code")
+        if (rule or {}).get("mixed_pallet") == "yes":
+            p["flags"].append("Mixed pallet: the date on each box decides. Check the boxes when pulling.")
         label = to_date(row["date_on_label"])
         p["in_grace"] = bool(label and deadline and label < today <= deadline)
         if p["in_grace"]:
             p["flags"].append(f"Past its label date ({nice(label)}) but inside the MCFB grace period")
-        if p["days_left"] is None:
+        if p["needs_label"]:
+            p["group"] = "label_needed"
+            if promised:
+                p["flags"].append(f"Confirm the label before loading: {promised} cases are on open orders")
+        elif p["days_left"] is None:
             p["group"] = "nonfood" if basis.startswith("Non-food") else "no_date"
         elif p["days_left"] < 0:
             p["group"] = "check_first"
@@ -254,6 +265,8 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
                 p["flags"].append(f"Staff check before loading: {promised} cases are on open orders")
         elif p["days_left"] <= horizon:
             p["group"] = "to_place" if p["balance"] > 0 else "promised"
+            if p["freeze_option"]:
+                p["flags"].append("Option: staff can freeze this to extend its life past the date.")
             usable = [d for d in network_days if d <= deadline]
             p["last_distribution"] = usable[-1] if usable else None
         else:
@@ -496,12 +509,13 @@ GROUP_NAMES = {
     "to_place": "To place",
     "promised": "Fully promised",
     "no_date": "No date on record: staff look",
+    "label_needed": "Frozen, no label date on record: cannot be passed out",
 }
 
 
 def write_move_list(plan, path):
     rows = []
-    order = {"check_first": 0, "to_place": 1, "promised": 2, "no_date": 3}
+    order = {"check_first": 0, "label_needed": 1, "to_place": 2, "promised": 3, "no_date": 4}
     listed = [p for p in plan["pallets"] if p["group"] in order]
     listed.sort(key=lambda p: (order[p["group"]], p["deadline"] or dt.date.max, p["pallet_id"]))
     for p in listed:
@@ -616,7 +630,7 @@ SHEET_CSS = """
 """
 
 
-def sheet_html(day, pull_rows, hold_rows, printed):
+def sheet_html(day, pull_rows, hold_rows, printed, label_rows=()):
     """One page for the warehouse lead. pull_rows and hold_rows are lists of dicts."""
     cases = sum(r["cases"] for r in pull_rows)
     out = [f"<div class='ps'><h1>Warehouse pull sheet: {esc(day)}</h1>",
@@ -650,6 +664,11 @@ def sheet_html(day, pull_rows, hold_rows, printed):
         out.append("</table>")
     else:
         out.append("<p>None today.</p>")
+    if label_rows:
+        where = ", ".join(f"<b>{esc(r['loc'])}</b> {esc(r['item'])} ({r['cases']})" for r in label_rows)
+        out.append("<p style='margin-top:8px'><b>Frozen, no label date on record, cases on open orders.</b> "
+                   "Frozen food with no label cannot be passed out. Confirm a label is on the product "
+                   f"before loading: {where}.</p>")
     out.append("</div><p class='lines'>Exceptions or changes: <span></span></p></div>")
     return "".join(out)
 
@@ -659,6 +678,13 @@ def hold_rows(plan):
              "basis": p["basis"]} for p in holds(plan)]
 
 
+def label_rows(plan):
+    """Frozen pallets with no label date on record that have cases on open orders."""
+    return [{"loc": p["location"], "pallet": p["pallet_id"], "item": p["item"], "cases": p["promised"]}
+            for p in sorted((p for p in plan["pallets"] if p["group"] == "label_needed" and p["promised"]),
+                            key=lambda p: zone_key(p["location"]))]
+
+
 def write_pull_sheet(plan, pulls, path):
     today = plan["today"]
     rows = [{"loc": p["location"], "pallet": p["pallet_id"], "item": p["item"], "cases": o["accepted"],
@@ -666,7 +692,7 @@ def write_pull_sheet(plan, pulls, path):
     printed = dt.datetime.now().strftime("%b %d, %I:%M %p").replace(" 0", " ")
     page = (f"<!doctype html><meta charset='utf-8'><title>Pull sheet {today}</title>"
             f"<style>body{{margin:10mm}}{SHEET_CSS}</style>"
-            + sheet_html(nice(today), rows, hold_rows(plan), printed))
+            + sheet_html(nice(today), rows, hold_rows(plan), printed, label_rows(plan)))
     with open(path, "w", encoding="utf-8") as f:
         f.write(page)
 
@@ -681,6 +707,9 @@ def summary(plan):
         "check_first": len(g["check_first"]), "holds": len(holds(plan)),
         "hold_cases": sum(p["promised"] for p in holds(plan)),
         "promised": len(g["promised"]), "no_date": len(g["no_date"]),
+        "label_needed": len(g["label_needed"]),
+        "label_on_orders": sum(1 for p in g["label_needed"] if p["promised"]),
+        "label_order_cases": sum(p["promised"] for p in g["label_needed"]),
         "to_place": len(place), "to_place_cases": sum(p["balance"] for p in place),
         "to_place_lbs": round(sum(p["balance"] * p["lbs_per_case"] for p in place)),
         "offered_cases": sum(o["cases"] for p in place for o in p["offers"]),
@@ -720,6 +749,16 @@ def write_report(plan, path):
                             key=lambda p: (-p["promised"], p["days_left"]))]
     page.append(table(["Location", "Pallet", "Item", "Days left", "Date basis", "Cases free",
                        "Cases on open orders", "Flags"], rows))
+
+    need = sorted((p for p in plan["pallets"] if p["group"] == "label_needed"),
+                  key=lambda p: (-p["promised"], zone_key(p["location"])))
+    if need:
+        page.append("<h2>Frozen, no label date on record</h2><p class='note'>Staff rule: frozen food with "
+                    "no label cannot be passed out. Confirm a label is on the product. Kept out of all "
+                    "offers.</p>")
+        page.append(table(["Location", "Pallet", "Item", "Source", "Cases", "Cases on open orders"],
+                          [[p["location"], p["pallet_id"], p["item"], p["source"], p["on_hand"],
+                            p["promised"] or ""] for p in need]))
 
     page.append("<h2>2. To place</h2><p class='note'>First choices have cases reserved. Backups have "
                 "nothing reserved and are only called if a first choice passes.</p>")
@@ -782,6 +821,14 @@ def briefing(plan):
         out.append(f"{count(s['holds'], 'pallet')} past the date on record "
                    f"{'has' if s['holds'] == 1 else 'have'} {count(s['hold_cases'], 'case')} on open "
                    "orders. Check before anything is loaded.")
+    if s["label_needed"]:
+        line = (f"{count(s['label_needed'], 'frozen pallet')} "
+                f"{'has' if s['label_needed'] == 1 else 'have'} no label date on record, and frozen "
+                "food with no label cannot be passed out")
+        if s["label_on_orders"]:
+            line += (f": {s['label_on_orders']} of them have {count(s['label_order_cases'], 'case')} "
+                     "on open orders, so confirm those labels first")
+        out.append(line + ".")
     if s["today"]:
         n = len(s["today"])
         out.append(f"{count(n, 'pallet')} ({count(sum(p['balance'] for p in s['today']), 'case')}) "
@@ -826,7 +873,8 @@ def write_desk(plan, path, template_path, drafts=None):
         "summary": {
             **{k: s[k] for k in ("to_place", "to_place_cases", "to_place_lbs", "offers",
                                  "partners_offered", "check_first", "holds", "hold_cases",
-                                 "unmatched_cases", "proposed", "confirmed", "estimate")},
+                                 "unmatched_cases", "proposed", "confirmed", "estimate",
+                                 "label_needed", "label_on_orders", "label_order_cases")},
             "grace": sum(1 for p in plan["pallets"] if p["in_grace"]),
             "gap_pallets": len(gap), "gap_cases": sum(p["balance"] for p in gap),
             "gap_day": max(p["deadline"] for p in gap).strftime("%A") if gap else "",
@@ -839,7 +887,7 @@ def write_desk(plan, path, template_path, drafts=None):
             "lastDist": nice(p["last_distribution"]),
             "lastIso": p["last_distribution"].isoformat() if p["last_distribution"] else "",
             "basis": p["basis"], "flags": p["flags"], "conf": p["confidence"], "calc": p["calc"],
-            "unmatched": p["unplaced"],
+            "unmatched": p["unplaced"], "freeze": p["freeze_option"],
             "offers": [{"id": o["offer_id"], "partner": o["partner_id"], "cases": o["cases"],
                         "lbs": o["lbs"], "handoff": o["handoff"], "short": o["handoff_short"],
                         "dist": when(o["distribution"]),
@@ -850,7 +898,11 @@ def write_desk(plan, path, template_path, drafts=None):
                          "dist": when(b["distribution"]), "why": b["why"],
                          "extra": b["trip_kind"].startswith("extra")} for b in p["backups"]],
         } for p in place],
-        "holds": hold_rows(plan),
+        "holds": hold_rows(plan), "labelLine": label_rows(plan),
+        "labelNeeded": [{"loc": p["location"], "id": p["pallet_id"], "item": p["item"],
+                         "source": p["source"], "cases": p["on_hand"], "promised": p["promised"]}
+                        for p in sorted((p for p in plan["pallets"] if p["group"] == "label_needed"),
+                                        key=lambda p: (-p["promised"], zone_key(p["location"])))],
         "checkFirst": [past(p) for p in check],
         "grace": [{"loc": p["location"], "id": p["pallet_id"], "item": p["item"],
                    "cases": p["on_hand"], "deadline": nice(p["deadline"]), "basis": p["basis"],
@@ -919,6 +971,8 @@ def cmd_plan(args, today):
     print(f"Morning Move for {nice(today)}")
     print(f"  Staff check first : {s['check_first']} pallets "
           f"({s['holds']} with {s['hold_cases']} cases on open orders)")
+    print(f"  Frozen, no label  : {s['label_needed']} pallets "
+          f"({s['label_on_orders']} with {s['label_order_cases']} cases on open orders)")
     print(f"  Fully promised    : {s['promised']} pallets")
     print(f"  To place          : {s['to_place']} pallets, {s['to_place_cases']} cases, "
           f"about {s['to_place_lbs']:,} lb")

@@ -1,56 +1,56 @@
-item_code,item_description,label_guide_line,label_grace_days,pickup_guide_line,pickup_window_days,use_earlier_of_both,can_split,split_confirmed,date_rule_confirmed,note
-B3001,BREAD ASST,Bread & baked goods: 3 months if frozen,0,,,no,yes,no,no,Not frozen so no grace period
-B3005,PASTRY/SWEETS ASST,Bread & baked goods: 3 months if frozen,0,,,no,yes,no,no,Not frozen so no grace period
-B3010,TORTILLAS ASST,Bread & baked goods: 3 months if frozen,0,,,no,yes,no,no,Not frozen so no grace period
-V8001,WATER 24PK,Water: 2 years,730,,,no,yes,no,no,
-V8005,JUICE ASST,Drinks (not water): 6 months,182,,,no,yes,no,no,
-D2001,MILK 1 GAL ASST,Milk: 3 months if frozen,0,,,no,yes,no,no,Not frozen so no grace period
-D2002,MILK 1/2 GAL,Milk: 3 months if frozen,0,,,no,yes,no,no,Not frozen so no grace period
-D2010,YOGURT ASST,Refrigerated dairy: 2 weeks,14,,,no,yes,no,no,
-D2014,CHEESE SHRED ASST,Refrigerated dairy: 2 weeks,14,,,no,yes,no,no,
-D2020,EGGS 15 DZ,,0,Raw shell eggs: 7 days from pickup,7,no,yes,no,no,
-D2031,TEFAP CHEESE LOAF 2#,Refrigerated dairy: 2 weeks,14,,,no,yes,no,no,
-L4001,DELI MEALS ASST,,0,"Non-frozen prepared food: 3 days maximum, pickup day is day 1",2,yes,yes,no,no,Pickup day counts as day 1
-L4005,SANDWICHES/SALADS RTE,,0,"Non-frozen prepared food: 3 days maximum, pickup day is day 1",2,yes,yes,no,no,Pickup day counts as day 1
-G7001,RICE LONG GRAIN 2#,"Dried beans, rice & pasta: 2 years",730,,,no,yes,no,no,
-G7002,TEFAP RICE 2#,"Dried beans, rice & pasta: 2 years",730,,,no,yes,no,no,
-G7005,BEANS PINTO DRY 2#,"Dried beans, rice & pasta: 2 years",730,,,no,yes,no,no,
-G7006,TEFAP BEANS BLK CAN,Non-perishable canned items: 5 years,1825,,,no,yes,no,no,
-G7010,PASTA SPAGHETTI 1#,"Dried beans, rice & pasta: 2 years",730,,,no,yes,no,no,
-G7011,PASTA ASST,"Dried beans, rice & pasta: 2 years",730,,,no,yes,no,no,
-G7020,PEANUT BUTTER 16 OZ,Peanut butter: 2 years,730,,,no,yes,no,no,
-G7030,CEREAL ASST,Cereals & breakfast items: 1 year,365,,,no,yes,no,no,
-G7035,OATS QUICK 42 OZ,Cereals & breakfast items: 1 year,365,,,no,yes,no,no,
-G7040,CANNED VEG ASST,Non-perishable canned items: 5 years,1825,,,no,yes,no,no,
-G7041,TEFAP GREEN BEANS CAN,Non-perishable canned items: 5 years,1825,,,no,yes,no,no,
-G7045,CANNED FRUIT ASST,Non-perishable canned items: 5 years,1825,,,no,yes,no,no,
-G7050,SOUP ASST CAN,"Ramen, soup & broths: 2 years",730,,,no,yes,no,no,
-G7055,TUNA CAN 5 OZ,Non-perishable canned items: 5 years,1825,,,no,yes,no,no,
-G7060,DRY ASST RETAIL,,,,,no,yes,no,no,Mixed products: no single guide line applies
-G7061,FOOD DRIVE ASST,,,,,no,yes,no,no,Mixed products: no single guide line applies
-G7070,MAC & CHEESE BOX,"Dried beans, rice & pasta: 2 years",730,,,no,yes,no,no,Our mapping: confirm with staff
-G7080,FLOUR AP 5#,,,,,no,yes,no,no,Not in the guide
-G7090,COOKING OIL 48 OZ,,,,,no,yes,no,no,Not in the guide
-Z6001,FROZEN MEALS ASST,Frozen products: 1 year,365,Frozen prepared food: 3 months from pickup,90,no,yes,no,no,No label: frozen prepared food 3 months from pickup
-Z6005,FRZ VEG ASST,Frozen products: 1 year,365,,,no,yes,no,no,
-F5001,PROTEIN ASST FRZ,Frozen products: 1 year,365,Frozen meat: 3 months from pickup,90,no,yes,no,no,No label: frozen meat 3 months from pickup
-F5010,TEFAP CHIX LEG QTR 40#,Frozen products: 1 year,365,Frozen meat: 3 months from pickup,90,no,yes,no,no,
-F5012,TEFAP GRND BEEF 1# CHUB,Frozen products: 1 year,365,Frozen meat: 3 months from pickup,90,no,yes,no,no,
-F5020,TURKEY WHOLE FRZ,Frozen products: 1 year,365,Frozen meat: 3 months from pickup,90,no,yes,no,no,
-F5030,PORK LOIN FRZ,Frozen products: 1 year,365,Frozen meat: 3 months from pickup,90,no,yes,no,no,
-F5040,FISH FILLET FRZ,Frozen products: 1 year,365,Frozen meat: 3 months from pickup,90,no,yes,no,no,
-N9001,MIXED GOODS,NON-FOOD,,,,no,yes,no,no,
-N9005,DIAPERS ASST,NON-FOOD,,,,no,yes,no,no,
-N9010,HYGIENE ASST,NON-FOOD,,,,no,yes,no,no,
-P1104,POTATOES RUSSET 50#,,0,Whole produce: within 7 days of pickup,7,no,yes,no,no,
-P1108,ONIONS YELLOW 50#,,0,Whole produce: within 7 days of pickup,7,no,yes,no,no,
-P1120,APPLES ASST,,0,Whole produce: within 7 days of pickup,7,no,yes,no,no,
-P1131,ORANGES 88CT,,0,Whole produce: within 7 days of pickup,7,no,yes,no,no,
-P1140,BANANAS,,0,Whole produce: within 7 days of pickup,7,no,yes,no,no,
-P1152,SALAD MIX BAGGED,,0,Cut produce: 48 hours from pickup,2,yes,yes,no,no,
-P1160,CABBAGE,,0,Whole produce: within 7 days of pickup,7,no,yes,no,no,
-P1171,BERRIES ASST CLAMSHELL,,0,Whole produce: within 7 days of pickup,7,no,yes,no,no,
-P1185,SWEET POTATOES,,0,Whole produce: within 7 days of pickup,7,no,yes,no,no,
-M3000,MIXED PRODUCE BOX,,0,Whole produce: within 7 days of pickup,7,no,yes,yes,no,Staff confirmed these pallets can be split
-M5500,PRODUCE MIXED PALLET,,0,Whole produce: within 7 days of pickup,7,no,no,no,no,Ordered as one pallet
-U9900,UNSORTED RETAIL PALLET,,,,,no,no,no,no,Unsorted: no single guide line applies
+item_code,item_description,label_guide_line,label_grace_days,pickup_guide_line,pickup_window_days,needs_label,freeze_option,mixed_pallet,can_split,split_confirmed,date_rule_confirmed,note
+B3001,BREAD ASST,Staff: no allowance unless frozen; freezing extends life (guide: 3 months if frozen),0,,,no,yes,no,yes,no,yes,"Staff, Dec 12: bread can be frozen to extend life past its date"
+B3005,PASTRY/SWEETS ASST,Staff: no allowance unless frozen; freezing extends life (guide: 3 months if frozen),0,,,no,yes,no,yes,no,yes,"Staff, Dec 12: bread can be frozen to extend life past its date"
+B3010,TORTILLAS ASST,Staff: no allowance unless frozen; freezing extends life (guide: 3 months if frozen),0,,,no,yes,no,yes,no,yes,"Staff, Dec 12: bread can be frozen to extend life past its date"
+V8001,WATER 24PK,Water: 2 years,730,,,no,no,no,yes,no,no,
+V8005,JUICE ASST,Drinks (not water): 6 months,182,,,no,no,no,yes,no,no,
+D2001,MILK 1 GAL ASST,Milk: 3 months if frozen,0,,,no,no,no,yes,no,no,Not frozen so no grace period
+D2002,MILK 1/2 GAL,Milk: 3 months if frozen,0,,,no,no,no,yes,no,no,Not frozen so no grace period
+D2010,YOGURT ASST,Refrigerated dairy: 2 weeks,14,,,no,no,no,yes,no,no,
+D2014,CHEESE SHRED ASST,Refrigerated dairy: 2 weeks,14,,,no,no,no,yes,no,no,
+D2020,EGGS 15 DZ,,0,Raw shell eggs: 7 days from pickup,7,no,no,no,yes,no,no,
+D2031,TEFAP CHEESE LOAF 2#,Refrigerated dairy: 2 weeks,14,,,no,no,no,yes,no,no,
+L4001,DELI MEALS ASST,"Staff: refrigerated prepared food, within 3 days of best-by date (read as up to 3 days after)",3,,,no,no,no,yes,no,yes,"Staff, Dec 12. Hot prepared food must be chilled or served immediately"
+L4005,SANDWICHES/SALADS RTE,"Staff: refrigerated prepared food, within 3 days of best-by date (read as up to 3 days after)",3,,,no,no,no,yes,no,yes,"Staff, Dec 12. Hot prepared food must be chilled or served immediately"
+G7001,RICE LONG GRAIN 2#,"Dried beans, rice & pasta: 2 years",730,,,no,no,no,yes,no,no,
+G7002,TEFAP RICE 2#,"Dried beans, rice & pasta: 2 years",730,,,no,no,no,yes,no,no,
+G7005,BEANS PINTO DRY 2#,"Dried beans, rice & pasta: 2 years",730,,,no,no,no,yes,no,no,
+G7006,TEFAP BEANS BLK CAN,Non-perishable canned items: 5 years,1825,,,no,no,no,yes,no,no,
+G7010,PASTA SPAGHETTI 1#,"Dried beans, rice & pasta: 2 years",730,,,no,no,no,yes,no,no,
+G7011,PASTA ASST,"Dried beans, rice & pasta: 2 years",730,,,no,no,no,yes,no,no,
+G7020,PEANUT BUTTER 16 OZ,Peanut butter: 2 years,730,,,no,no,no,yes,no,no,
+G7030,CEREAL ASST,Cereals & breakfast items: 1 year,365,,,no,no,no,yes,no,no,
+G7035,OATS QUICK 42 OZ,Cereals & breakfast items: 1 year,365,,,no,no,no,yes,no,no,
+G7040,CANNED VEG ASST,Non-perishable canned items: 5 years,1825,,,no,no,no,yes,no,no,
+G7041,TEFAP GREEN BEANS CAN,Non-perishable canned items: 5 years,1825,,,no,no,no,yes,no,no,
+G7045,CANNED FRUIT ASST,Non-perishable canned items: 5 years,1825,,,no,no,no,yes,no,no,
+G7050,SOUP ASST CAN,"Ramen, soup & broths: 2 years",730,,,no,no,no,yes,no,no,
+G7055,TUNA CAN 5 OZ,Non-perishable canned items: 5 years,1825,,,no,no,no,yes,no,no,
+G7060,DRY ASST RETAIL,,,,,no,no,yes,yes,no,no,"Mixed products: no single guide line applies. Date on each box decides (staff, Dec 12)"
+G7061,FOOD DRIVE ASST,,,,,no,no,yes,yes,no,no,"Mixed products: no single guide line applies. Date on each box decides (staff, Dec 12)"
+G7070,MAC & CHEESE BOX,"Dried beans, rice & pasta: 2 years",730,,,no,no,no,yes,no,no,Our mapping: confirm with staff
+G7080,FLOUR AP 5#,,,,,no,no,no,yes,no,no,Not in the guide
+G7090,COOKING OIL 48 OZ,,,,,no,no,no,yes,no,no,Not in the guide
+Z6001,FROZEN MEALS ASST,Frozen products: 1 year,365,,,yes,no,no,yes,no,no,"Staff, Dec 12: frozen food with no label cannot be passed out"
+Z6005,FRZ VEG ASST,Frozen products: 1 year,365,,,yes,no,no,yes,no,no,"Staff, Dec 12: frozen food with no label cannot be passed out"
+F5001,PROTEIN ASST FRZ,Frozen products: 1 year,365,,,yes,no,no,yes,no,no,"Staff, Dec 12: frozen food with no label cannot be passed out"
+F5010,TEFAP CHIX LEG QTR 40#,Frozen products: 1 year,365,,,yes,no,no,yes,no,no,"Staff, Dec 12: frozen food with no label cannot be passed out"
+F5012,TEFAP GRND BEEF 1# CHUB,Frozen products: 1 year,365,,,yes,no,no,yes,no,no,"Staff, Dec 12: frozen food with no label cannot be passed out"
+F5020,TURKEY WHOLE FRZ,Frozen products: 1 year,365,,,yes,no,no,yes,no,no,"Staff, Dec 12: frozen food with no label cannot be passed out"
+F5030,PORK LOIN FRZ,Frozen products: 1 year,365,,,yes,no,no,yes,no,no,"Staff, Dec 12: frozen food with no label cannot be passed out"
+F5040,FISH FILLET FRZ,Frozen products: 1 year,365,,,yes,no,no,yes,no,no,"Staff, Dec 12: frozen food with no label cannot be passed out"
+N9001,MIXED GOODS,NON-FOOD,,,,no,no,no,yes,no,no,
+N9005,DIAPERS ASST,NON-FOOD,,,,no,no,no,yes,no,no,
+N9010,HYGIENE ASST,NON-FOOD,,,,no,no,no,yes,no,no,
+P1104,POTATOES RUSSET 50#,,0,Whole produce: within 7 days of pickup,7,no,no,no,yes,no,no,
+P1108,ONIONS YELLOW 50#,,0,Whole produce: within 7 days of pickup,7,no,no,no,yes,no,no,
+P1120,APPLES ASST,,0,Whole produce: within 7 days of pickup,7,no,no,no,yes,no,no,
+P1131,ORANGES 88CT,,0,Whole produce: within 7 days of pickup,7,no,no,no,yes,no,no,
+P1140,BANANAS,,0,Whole produce: within 7 days of pickup,7,no,no,no,yes,no,no,
+P1152,SALAD MIX BAGGED,,0,Cut produce: 48 hours from pickup,2,no,no,no,yes,no,no,"Label date wins when present (staff, Dec 12)"
+P1160,CABBAGE,,0,Whole produce: within 7 days of pickup,7,no,no,no,yes,no,no,
+P1171,BERRIES ASST CLAMSHELL,,0,Whole produce: within 7 days of pickup,7,no,no,no,yes,no,no,
+P1185,SWEET POTATOES,,0,Whole produce: within 7 days of pickup,7,no,no,no,yes,no,no,
+M3000,MIXED PRODUCE BOX,,0,Whole produce: within 7 days of pickup,7,no,no,yes,yes,yes,no,"Staff confirmed these pallets can be split. Date on each box decides (staff, Dec 12)"
+M5500,PRODUCE MIXED PALLET,,0,Whole produce: within 7 days of pickup,7,no,no,yes,no,no,no,"Ordered as one pallet. Date on each box decides (staff, Dec 12)"
+U9900,UNSORTED RETAIL PALLET,,,,,no,no,yes,no,no,no,"Unsorted: no single guide line applies. Date on each box decides (staff, Dec 12)"

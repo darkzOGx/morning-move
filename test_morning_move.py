@@ -27,7 +27,7 @@ class PlanChecks(unittest.TestCase):
 
     def test_every_pallet_is_in_exactly_one_group(self):
         self.assertEqual(len(self.plan["pallets"]), len(self.data["inventory"]))
-        groups = {"check_first", "to_place", "promised", "no_date", "nonfood", "later"}
+        groups = {"check_first", "to_place", "promised", "no_date", "nonfood", "later", "label_needed"}
         self.assertTrue(all(p["group"] in groups for p in self.plan["pallets"]))
 
     def test_cases_reconcile_on_every_pallet(self):
@@ -238,6 +238,64 @@ class Regression(unittest.TestCase):
         self.assertIn(offers[0]["partner_id"], page)
         self.assertEqual(page.count("class='loc'"), 1 + len(mm.holds(plan)))
         self.assertIn("Do not load until checked", page)
+
+
+class StaffRules(unittest.TestCase):
+    """The four answers food bank staff gave on December 12, 2026."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data, cls.plan = fresh_plan()
+        cls.rows = {r["pallet_id"]: r for r in cls.data["inventory"]}
+
+    def test_frozen_food_with_no_label_is_never_offered(self):
+        frozen = [p for p in self.plan["pallets"] if p["storage"] == "Frozen"]
+        unlabeled = [p for p in frozen if not self.rows[p["pallet_id"]]["date_on_label"]]
+        self.assertTrue(unlabeled)
+        for p in unlabeled:
+            self.assertEqual(p["group"], "label_needed", p["pallet_id"])
+            self.assertEqual(p["offers"], [])
+            self.assertEqual(p["confidence"], "Staff-confirmed mapping")
+        for p in frozen:
+            if self.rows[p["pallet_id"]]["date_on_label"]:
+                self.assertNotEqual(p["group"], "label_needed", p["pallet_id"])
+
+    def test_a_label_date_always_wins_over_the_pickup_date(self):
+        for p in self.plan["pallets"]:
+            if self.rows[p["pallet_id"]]["date_on_label"] and p["deadline"]:
+                self.assertTrue(p["basis"].startswith("Label date"), p["pallet_id"])
+
+    def test_refrigerated_prepared_food_gets_three_days_from_its_best_by_date(self):
+        labeled = [p for p in self.plan["pallets"] if p["item_code"] in ("L4001", "L4005")
+                   and self.rows[p["pallet_id"]]["date_on_label"]]
+        self.assertTrue(labeled)
+        for p in labeled:
+            label = dt.date.fromisoformat(self.rows[p["pallet_id"]]["date_on_label"])
+            self.assertEqual(p["deadline"], label + dt.timedelta(days=3), p["pallet_id"])
+            self.assertEqual(p["confidence"], "Staff-confirmed mapping")
+
+    def test_unfrozen_bread_gets_no_extra_days_but_shows_the_freeze_option(self):
+        bread = [p for p in self.plan["pallets"] if p["item_code"] in ("B3001", "B3005", "B3010")]
+        for p in bread:
+            label = self.rows[p["pallet_id"]]["date_on_label"]
+            if label:
+                self.assertEqual(p["deadline"], dt.date.fromisoformat(label), p["pallet_id"])
+            if p["group"] == "to_place":
+                self.assertTrue(any("freeze" in f for f in p["flags"]), p["pallet_id"])
+
+    def test_mixed_pallets_say_the_date_on_each_box_decides(self):
+        mixed = [p for p in self.plan["pallets"] if p["item_code"] in ("M3000", "M5500", "U9900", "G7060", "G7061")]
+        self.assertTrue(mixed)
+        for p in mixed:
+            self.assertTrue(any(f.startswith("Mixed pallet") for f in p["flags"]), p["pallet_id"])
+
+    def test_the_pull_sheet_names_unlabeled_frozen_pallets_on_orders(self):
+        rows = mm.label_rows(self.plan)
+        self.assertTrue(rows)
+        page = mm.sheet_html("Fri Dec 11", [], mm.hold_rows(self.plan), "now", rows)
+        for r in rows:
+            self.assertIn(r["loc"], page)
+        self.assertIn("cannot be passed out", page)
 
 
 class ClaudeLayerGuards(unittest.TestCase):
