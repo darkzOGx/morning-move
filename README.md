@@ -4,6 +4,8 @@
 **Problem:** Near-date food
 **Built at:** Houston Claude Code Impact Lab, December 12, 2026
 
+Demo Video: https://drive.google.com/file/d/1IyjWnSGPew9lOPQykD493VucJghrDXLs/view?usp=sharing
+
 ## In one line
 
 Each morning, Morning Move tells the Retail Sourcing Coordinator which short-dated pallets must move today, which partners could still hand them out in time, and what the warehouse should pull once a partner says yes.
