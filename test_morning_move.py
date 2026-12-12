@@ -2,6 +2,7 @@
 
 They run against the sample exports in data/ for Friday, December 11, 2026.
 """
+import copy
 import datetime as dt
 import os
 import shutil
@@ -27,7 +28,7 @@ class PlanChecks(unittest.TestCase):
 
     def test_every_pallet_is_in_exactly_one_group(self):
         self.assertEqual(len(self.plan["pallets"]), len(self.data["inventory"]))
-        groups = {"check_first", "to_place", "promised", "no_date", "nonfood", "later", "label_needed"}
+        groups = {"check_first", "to_place", "promised", "no_date", "nonfood", "later", "label_needed", "tefap"}
         self.assertTrue(all(p["group"] in groups for p in self.plan["pallets"]))
 
     def test_cases_reconcile_on_every_pallet(self):
@@ -325,6 +326,136 @@ class MissingExports(unittest.TestCase):
         self.assertIn("p3_orders.csv: the Primarius orders", message)
         self.assertNotIn("p3_order_lines.csv", message)
         self.assertNotIn("Traceback", message)
+
+
+class OfferSafeguards(unittest.TestCase):
+    """TEFAP food stays with staff, and every message carries what a partner needs to know."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data, cls.plan = fresh_plan()
+        cls.rows = {r["pallet_id"]: r for r in cls.data["inventory"]}
+        cls.groups = mm.draft_groups(cls.plan)
+        cls.drafts = {pid: mm.draft_text(pid, lines, TODAY) for pid, lines in cls.groups.items()}
+
+    def test_tefap_food_is_listed_for_staff_and_never_offered(self):
+        self.assertEqual([p["pallet_id"] for p in self.plan["pallets"] if p["group"] == "tefap"], ["PID487585"])
+        for p in self.plan["pallets"]:
+            if mm.is_tefap(self.rows[p["pallet_id"]]):
+                self.assertEqual((p["offers"], p["backups"]), ([], []), p["pallet_id"])
+
+    def test_every_draft_says_when_to_answer(self):
+        for text in self.drafts.values():
+            self.assertEqual(text.count("Please answer "), 1)
+        early = [pid for pid, lines in self.groups.items()
+                 if any(o["trip_time"] and o["trip_time"] <= mm.REPLY_BY for _, o in lines)]
+        self.assertIn("P-009", early)
+        for pid, text in self.drafts.items():
+            self.assertEqual("when today's trip starts" in text, pid in early, pid)
+
+    def test_a_passed_printed_date_is_told_to_the_partner(self):
+        p, o = next(x for x in mm.all_offers(self.plan))
+        old = dict(p, in_grace=True, printed=dt.date(2026, 12, 1))
+        self.assertIn("The printed date, Tue Dec 1, has passed.", mm.draft_text("P-001", [(old, o)], TODAY))
+        self.assertNotIn("has passed", mm.draft_text("P-001", [(dict(p, in_grace=False), o)], TODAY))
+
+    def test_a_reworded_draft_must_keep_the_reply_time(self):
+        text = self.drafts["P-009"]
+        changed = text.replace("Please answer ", "Kindly note: ")
+        fake = lambda system, payload, schema: {
+            "drafts": [{"partner_id": "P-009", "english": changed, "spanish": ""}]}
+        self.assertEqual(claude_layer.phrase_drafts({"P-009": text}, set(), ask=fake)["P-009"], text)
+
+
+class MessyExports(unittest.TestCase):
+    """Files opened and saved in Excel plan the same way, and anything unreadable is said out loud."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data, plan = fresh_plan()
+        cls.good = cls.offers(plan)
+        cls.clean = plan
+
+    @staticmethod
+    def offers(plan):
+        return [(o["offer_id"], o["cases"], o["handoff"], o["distribution"]["date"], o["distribution"]["start"])
+                for _, o in mm.all_offers(plan)]
+
+    def messy(self, change, today=TODAY):
+        data = copy.deepcopy(self.data)
+        change(data)
+        return mm.build_plan(data, today)
+
+    def test_the_sample_files_raise_no_warnings(self):
+        self.assertEqual(self.clean["warnings"], [])
+
+    def test_excel_dates_and_times_give_the_same_plan(self):
+        def excel(value):
+            d = mm.to_date(value)
+            if d:
+                return f"{d.month}/{d.day}/{d.year}"
+            return value[1:] if len(value) == 5 and value[2] == ":" and value[0] == "0" else value
+
+        def change(data):
+            for name in ("inventory", "calendar", "delivery", "orders"):
+                for r in data[name]:
+                    r.update({k: excel(v) for k, v in r.items()})
+        plan = self.messy(change)
+        self.assertEqual(self.offers(plan), self.good)
+        self.assertEqual(len(plan["warnings"]), 1)
+        self.assertIn("month/day/year", plan["warnings"][0])
+
+    def test_yes_no_capitals_and_commas_give_the_same_plan(self):
+        def change(data):
+            for r in data["partners"].values():
+                r["has_cooler"], r["has_freezer"] = r["has_cooler"].upper(), r["has_freezer"].title()
+                r["can_take_same_day_offer"] = r["can_take_same_day_offer"].title()
+            for r in data["calendar"]:
+                r["cancelled"] = r["cancelled"].title()
+            for r in data["inventory"]:
+                r["lbs"] = f"{int(r['lbs']):,}"
+                r["storage"] = r["storage"].lower()
+        plan = self.messy(change)
+        self.assertEqual(self.offers(plan), self.good)
+        self.assertEqual(plan["warnings"], [])
+        self.assertEqual(mm.tidy_number("1,200"), "1200")
+
+    def test_a_repeated_pallet_is_counted_once(self):
+        plan = self.messy(lambda data: data["inventory"].extend(copy.deepcopy(data["inventory"])))
+        self.assertEqual(self.offers(plan), self.good)
+        self.assertIn("counted once", " ".join(plan["warnings"]))
+
+    def test_a_pallet_repeated_with_different_details_is_held(self):
+        pid = self.good[0][0].rsplit("-P-", 1)[0]
+
+        def change(data):
+            row = next(r for r in data["inventory"] if r["pallet_id"] == pid)
+            data["inventory"].append(dict(row, cases_on_hand="99"))
+        self.held(self.messy(change), pid)
+
+    def test_a_value_that_cannot_be_read_holds_the_pallet(self):
+        pid = self.good[0][0].rsplit("-P-", 1)[0]
+        for column, value in (("date_on_label", "31/12/2026"), ("date_on_label", "soon"), ("cases_on_hand", ""),
+                              ("cases_on_hand", "lots"), ("cases_on_open_orders", "?"), ("storage", "Shed")):
+            with self.subTest(column=column, value=value):
+                self.held(self.messy(lambda data: next(
+                    r for r in data["inventory"] if r["pallet_id"] == pid).update({column: value})), pid)
+
+    def held(self, plan, pid):
+        rows = [p for p in plan["pallets"] if p["pallet_id"] == pid]
+        self.assertEqual([(p["group"], p["offers"]) for p in rows], [("no_date", [])])
+        self.assertIn(pid, " ".join(plan["warnings"]))
+
+    def test_the_wrong_day_is_pointed_out(self):
+        for day, words in ((dt.date(2026, 12, 12), "The newest are for Fri Dec 11"),
+                           (dt.date(2026, 12, 10), "food received Fri Dec 11"),
+                           (dt.date(2027, 3, 1), "no offers can be made")):
+            self.assertIn(words, " ".join(self.messy(lambda data: None, day)["warnings"]))
+
+    def test_the_exports_passed_in_are_not_changed(self):
+        before = copy.deepcopy(self.data)
+        mm.build_plan(self.data, TODAY)
+        self.assertEqual(self.data, before)
 
 
 class ClaudeLayerGuards(unittest.TestCase):

@@ -22,7 +22,7 @@ The approval desk opens on one offer at a time. Use the greeting to check any pa
 
 | Area | What to do |
 |---|---|
-| **Loading checks** | Review pallets that need a date or label check. Open orders come first. These cases stay out of new offers. |
+| **Loading checks** | Review pallets that need a date or label check. Open orders come first. These cases stay out of new offers. USDA (TEFAP) food is listed here too, for staff to place. |
 | **Offers** | Search by partner, item, pallet or rack. Check the trip and distribution time, open **Pallet details** for the date rule, then review the draft. Staff send messages themselves. |
 | **Unplaced** | See which cases are free for another offer, review backups or ask Programs about a mobile market. Cases waiting for replies stay reserved. |
 | **Pull sheet** | Approve the cases partners accepted. Print the rack-sorted pulls and the separate checks for the warehouse lead. |
@@ -37,13 +37,14 @@ Select **Accessibility** (the person icon in the top bar) for larger text, highe
 
 On the sample files for Friday, December 11, after applying the staff answers below:
 
-- 36 short-life pallets to place (1,254 cases, about 24,400 lb), with 53 offers suggested for 21 partners
+- 35 short-life pallets to place (1,210 cases, about 23,900 lb), with 52 offers suggested for 21 partners
+- 1 short-life USDA (TEFAP) pallet (44 cases) held for staff to place
 - 16 pallets (540 cases) that are good through Sunday, when no partner distributes, so their last chance is Saturday
 - 5 pallets past the date on record, 1 of them with cases already on open orders
 - 17 frozen pallets with no label date on record, which staff cannot pass out; 6 of them have 35 cases on open orders
 - 5 pallets past the printed date but still inside the mapped guide window
 
-These figures depend on how item codes are mapped to the food bank's rules. Of the 41 dated pallets listed, 14 use a rule staff confirmed, 18 use a mapping staff have not confirmed yet, and 9 use the estimate on the export. They show the size of the opportunity. They are not food saved, and the software never decides that food is safe.
+These figures depend on how item codes are mapped to the food bank's rules. Of the 40 dated pallets to place or past their date, 14 use a rule staff confirmed, 17 use a mapping staff have not confirmed yet, and 9 use the estimate on the export. They show the size of the opportunity. They are not food saved, and the software never decides that food is safe.
 
 ### What staff told us on the day
 
@@ -103,7 +104,7 @@ The key stays in that terminal: the page only talks to this small helper on your
 
 ### Update the data from new exports
 
-Staff can load a new morning without running a script. In the page's **More options** menu, choose **Update the data from new exports**, pick the date of the inventory export, choose the six export files together, and press **Build the plan from these exports**.
+Staff can load a new morning without running a script. In the page's **More options** menu, choose **Update the data from new exports**, choose the six export files together, check the date (the page fills in the newest day found in the files), and press **Build the plan from these exports**.
 
 - The page works out which file is which from its columns, so file names do not matter, and it says which exports are still needed.
 - Before anything is uploaded, the browser removes every column the plan does not read, partner names included.
@@ -137,10 +138,13 @@ On the hosted site the trimmed exports travel to the host to be planned. Before 
 - The hosted sign-in: nothing on the site is reachable without it
 - Each draft opens in the staff member's own email with the subject and message filled in and no address, so they add the partner and send it themselves. On a phone or tablet it can open as a text message instead. A message too long for an email link is copied for pasting, so nothing is cut off.
 - Three printouts from the approval page: the pull sheet, a loading-checks sheet for the warehouse to tick and initial before the first truck, and a call list with one block per partner and a blank for each reply. The browser's own print command prints the sheet for the page that is open. We checked all three by printing to PDF, not on a printer: the sample day gives a two-page checks sheet and a four-page call list.
-- 69 automated checks, including the staff rules, the sign-in, the upload, that no partner name ever appears in an output, and that the same inputs always give the same offers. A further 20 browser checks cover the approval page.
+- 81 automated checks, including the staff rules, that TEFAP food is never offered, that files saved in Excel give the same plan, the sign-in, the upload, that no partner name ever appears in an output, and that the same inputs always give the same offers. A further 21 browser checks cover the approval page.
 
 **Faked or stubbed for the demo:**
 
+- Partners are asked to answer by 8:30 AM, or before today's trip if it starts by then. The 8:30 is our guess (`--reply-by`). Staff have not confirmed it.
+- The exports do not say which partners are approved for TEFAP, so that food is never offered automatically.
+- Dates like 12/11/2026 are read as month/day/year. A pallet with a value that can't be read is kept out of offers, and the page says so.
 - No partner was contacted. Replies in the demo are typed in by us.
 - The same-day flag on each partner is invented in the sample data. For a third of partners it is blank, and those are shown as unknown.
 - Offers are sized at 25 lb per expected household so one partner isn't offered everything. Staff told us there is no cap, so this number is our assumption and is one setting to change (`--ask`).

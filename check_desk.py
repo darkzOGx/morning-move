@@ -121,8 +121,8 @@ class ApprovalDesk(unittest.TestCase):
         p.fill("#qty", "8")
         p.press("#qty", "Enter")
         self.area("home")
-        self.assertEqual(breakdown("free", 14, 2), [3, 11])
-        breakdown("pending", 1232, 52)
+        self.assertEqual(breakdown("free", 3, 1), [3])
+        breakdown("pending", 1199, 51)
         breakdown("accepted", 8, 1)
         breakdown("approved", 0, 0)
 
@@ -132,8 +132,8 @@ class ApprovalDesk(unittest.TestCase):
         self.button("pass").click()
         self.area("home")
         # The pass and the partial reply release cases from the same pallet.
-        self.assertEqual(breakdown("free", 22, 2), [11, 11])
-        breakdown("pending", 1224, 51)
+        self.assertEqual(breakdown("free", 11, 1), [11])
+        breakdown("pending", 1191, 50)
         breakdown("accepted", 0, 0)
         breakdown("approved", 8, 1)
 
@@ -167,8 +167,8 @@ class ApprovalDesk(unittest.TestCase):
         p.keyboard.press("Escape")
         self.button("summary").click()
         for key, records, cases in [
-            ("plan", 36, 1254), ("weight", 36, 1254), ("partners", 21, 1243),
-            ("pending", 53, 1243), ("gap", 16, 540), ("urgent", 7, 41),
+            ("plan", 35, 1210), ("weight", 35, 1210), ("partners", 21, 1210),
+            ("pending", 52, 1210), ("gap", 16, 540), ("urgent", 7, 41),
         ]:
             with self.subTest(key=key):
                 p.locator(f"#modal [data-metric={key}]").first.click()
@@ -177,12 +177,20 @@ class ApprovalDesk(unittest.TestCase):
                 self.button("back-dialog").click()
         p.keyboard.press("Escape")
         self.assertEqual(p.input_value("#search"), "PID487185")
+        self.assertIsNone(p.evaluate("localStorage.getItem(KEY)"))
+        self.button("pass").click()
         self.area("home")
         p.click("#other .line [data-metric=pending]")
-        self.assertEqual(rows.count(), 3)
-        self.assertIn("33 cases", p.inner_text("#modal .breakdown-total"))
-        self.assertEqual(rows.evaluate_all("rows => [...new Set(rows.map(r => r.dataset.pid))]"), ["PID487585"])
-        self.assertIsNone(p.evaluate("localStorage.getItem(KEY)"))
+        self.assertEqual(rows.count(), 1)
+        self.assertIn("8 cases", p.inner_text("#modal .breakdown-total"))
+        self.assertEqual(rows.evaluate_all("rows => [...new Set(rows.map(r => r.dataset.pid))]"), ["PID487185"])
+
+    def test_tefap_food_is_under_loading_checks_not_offers(self):
+        p = self.page
+        self.assertNotIn("TEFAP", p.text_content("#entries"))
+        self.area("check")
+        p.click('button[aria-controls="tefap-checks"]')
+        self.assertIn("PID487585", p.inner_text("#tefap-checks"))
 
     def test_partial_reply_to_paper_and_spreadsheet(self):
         p = self.page
@@ -405,7 +413,7 @@ class ApprovalDesk(unittest.TestCase):
         which, text = self.printout("print-calls")
         self.assertEqual(which, "calls")
         self.assertEqual(p.locator("#print-extra .who").count(), 21)
-        self.assertEqual(p.locator("#print-extra tbody tr").count(), 53)
+        self.assertEqual(p.locator("#print-extra tbody tr").count(), 52)
         self.assertTrue(p.locator("#print-extra .who h2").first.text_content().startswith("P-040"))
         self.assertIn("YES ______", p.locator("#print-extra td.reply").first.text_content())
         with open(Path(__file__).with_name("data") / "shared_partners.csv", newline="", encoding="utf-8") as f:

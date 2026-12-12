@@ -25,6 +25,7 @@ ASK_LBS_PER_HOUSEHOLD = 25  # spreading setting, NOT a food bank cap. 0 turns it
 MAX_OFFERS_PER_PALLET = 3   # first-choice partners per pallet
 MIN_OFFER_CASES = 5         # don't draft an offer smaller than this
 EARLY_DISTRIBUTION = "10:00"  # a same-day distribution starting by this time is tight
+REPLY_BY = "08:30"          # default time partners are asked to answer by. Our guess: confirm with staff.
 FLAG_ORDER = {"yes": 0, "call first": 1, "": 2}
 ZONE_ORDER = {"DOCK": 0, "C": 1, "D": 2, "F": 3}
 STORAGE_NEEDS = {"Dry": "dry storage", "Refrigerated": "a cooler", "Frozen": "a freezer"}
@@ -58,6 +59,17 @@ def to_num(text, default=0.0):
 
 def nice(d):
     return d.strftime("%a %b %d").replace(" 0", " ") if d else ""
+
+
+def clock(t):
+    """'08:30' as '8:30 AM'."""
+    h, m = int(t[:2]), t[3:5]
+    return f"{h % 12 or 12}:{m} {'AM' if h < 12 else 'PM'}"
+
+
+def is_tefap(row):
+    """USDA (TEFAP) food has its own partner rules, and the exports do not say who is approved."""
+    return bool(re.search(r"tefap|usda", f"{row.get('source', '')} {row.get('item_description', '')}", re.I))
 
 
 def zone_key(location):
@@ -94,6 +106,181 @@ def load(data_dir, rules_path):
         "order_lines": read_csv(j("p3_order_lines.csv")),
         "rules": rules,
     }
+
+
+# ---------------------------------------------------------------- tidying the exports
+# Opening an export in Excel and saving it rewrites dates, times and big numbers. Read the usual
+# forms, and tell staff about anything that can't be read. A pallet with a value that can't be read
+# is kept out of offers, never guessed at.
+YES_WORDS = {"yes", "y", "true", "checked", "1"}
+NO_WORDS = {"no", "n", "false", "unchecked", "0"}
+BLANK_WORDS = {"", "n/a", "na", "none", "null", "-"}
+SLASH_DATE = r"(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})(?:\s+\d.*)?"
+
+
+def tidy_date(text):
+    """ISO text, '' for blank, or None when it can't be read. 12/11/2026 is month/day/year."""
+    t = (text or "").strip()
+    if t.lower() in BLANK_WORDS:
+        return ""
+    iso = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ]\d.*)?", t)
+    slash = re.fullmatch(SLASH_DATE, t)
+    try:
+        if iso:
+            return dt.date(*map(int, iso.groups())).isoformat()
+        if slash:
+            m, d, y = map(int, slash.groups())
+            return dt.date(y + 2000 if y < 100 else y, m, d).isoformat()
+    except ValueError:
+        pass
+    return None
+
+
+def tidy_number(text):
+    """Plain digits, '' for blank, or None when it can't be read. '1,200' becomes '1200'."""
+    t = (text or "").strip()
+    if t.lower() in BLANK_WORDS:
+        return ""
+    if re.fullmatch(r"-?\d{1,3}(,\d{3})+(\.\d+)?", t):
+        t = t.replace(",", "")
+    return t if re.fullmatch(r"-?\d+(\.\d+)?", t) else None
+
+
+def tidy_times(text):
+    """'8:30', '08:30:00' and '8:30 AM' all become '08:30'. Other words are left alone."""
+    def one(m):
+        h, half = int(m[1]), (m[3] or "").upper()
+        h = h % 12 + (12 if half == "PM" else 0) if half else h
+        return f"{h:02d}:{m[2]}"
+    return re.sub(r"\b(\d{1,2}):(\d\d)(?::\d\d)?(?:\s*([AaPp][Mm])\b)?", one, text or "")
+
+
+def tidy(data, today, horizon):
+    """Return (a cleaned copy of the exports, plain-language warnings for staff)."""
+    warnings, slashes = [], []
+    some = lambda items: ", ".join(items[:6]) + (f" and {len(items) - 6} more" if len(items) > 6 else "")
+    rows_of = lambda rows: [{k: "" if v is None else v for k, v in r.items()} for r in rows
+                            if any(isinstance(v, str) and v.strip() for v in r.values())]
+    out = dict(data, **{k: rows_of(data[k]) for k in
+                        ("inventory", "calendar", "delivery", "orders", "order_lines")})
+    out["partners"] = {pid: {k: "" if v is None else v for k, v in r.items()}
+                       for pid, r in data["partners"].items() if (pid or "").strip()}
+
+    def dates(rows, columns, file):
+        """Rewrite the dates in place. Returns (row, column, original) for each one that can't be read."""
+        bad = []
+        for r in rows:
+            for c in columns:
+                raw, value = r.get(c, ""), tidy_date(r.get(c, ""))
+                if value is None:
+                    bad.append((r, c, raw))
+                elif file not in slashes and re.fullmatch(SLASH_DATE, raw.strip()):
+                    slashes.append(file)
+                r[c] = value or ""
+        return bad
+
+    # Inventory. A value that can't be read holds that pallet for staff.
+    held = defaultdict(list)
+
+    def hold(r, why):
+        held[why].append(r.get("pallet_id") or "a row with no pallet ID")
+        r["_hold"] = f"Held for staff: {why}"
+
+    inventory = out["inventory"]
+    for r, c, raw in dates(inventory, ("received_date", "donation_date_on_record", "sorted_on",
+                                       "date_on_label"), "inventory"):
+        hold(r, f"a date on the export can't be read ('{raw.strip()}')")
+    for r in inventory:
+        r["storage"] = r["storage"].strip().capitalize()
+        if r["storage"] not in STORAGE_NEEDS:
+            hold(r, "the storage type is not Dry, Refrigerated or Frozen")
+        for c in ("cases_on_hand", "cases_on_open_orders", "lbs", "est_days_left"):
+            value = tidy_number(r.get(c, ""))
+            needed = c == "cases_on_hand"
+            if value is None or (needed and not value) or (c != "est_days_left" and value.startswith("-")):
+                hold(r, f"{c} is blank or can't be read as a count")
+                value = "0" if c != "est_days_left" else ""
+            r[c] = value
+    kept, repeats, differ = {}, [], []
+    for i, r in enumerate(inventory):
+        pid = r["pallet_id"] = r["pallet_id"].strip()
+        first = kept.setdefault(pid or i, r)
+        if not pid:
+            hold(r, "no pallet ID")
+        elif first is not r:
+            same = {k: v for k, v in first.items() if k != "_hold"} == {k: v for k, v in r.items() if k != "_hold"}
+            (repeats if same else differ).append(pid)
+            if not same:
+                first["_hold"] = "Held for staff: listed more than once with different details"
+    out["inventory"] = list(kept.values())
+    for why, ids in held.items():
+        ids = list(dict.fromkeys(ids))
+        warnings.append(f"Kept out of offers because {why}: {some(ids)}. Check by hand before offering or loading.")
+    if repeats:
+        ids = sorted(set(repeats))
+        warnings.append(f"Listed more than once in the inventory and counted once: {some(ids)}.")
+    if differ:
+        ids = sorted(set(differ))
+        warnings.append(f"Kept out of offers because the inventory lists them more than once with different "
+                        f"details: {some(ids)}. Check by hand before offering or loading.")
+
+    # The other exports. A row whose date can't be read is left out, and staff are told.
+    for key, column, file in (("calendar", "date", "distribution schedule"),
+                              ("delivery", "date", "delivery sheets"),
+                              ("orders", "requested_date", "orders")):
+        bad = dates(out[key], (column,), file)
+        if bad:
+            warnings.append(f"{len(bad)} row{'s' if len(bad) > 1 else ''} in the {file} left out: the date "
+                            f"can't be read ('{bad[0][2].strip()}').")
+    if slashes:
+        warnings.append(f"Dates written like 12/11/2026 were read as month/day/year in: {', '.join(slashes)}.")
+
+    def yes_no(rows, column, file, unknown):
+        odd = []
+        for r in rows:
+            t = r.get(column, "").strip().lower()
+            if t and t not in YES_WORDS | NO_WORDS:
+                odd.append(r[column].strip())
+            r[column] = "yes" if t in YES_WORDS else "no" if t in NO_WORDS else unknown if t else ""
+        if odd:
+            warnings.append(f"{column} in the {file} should be yes or no. '{odd[0]}' was read as {unknown}.")
+
+    yes_no(out["partners"].values(), "has_cooler", "partner list", "no")
+    yes_no(out["partners"].values(), "has_freezer", "partner list", "no")
+    yes_no(out["calendar"], "cancelled", "distribution schedule", "yes")
+    for r in out["partners"].values():
+        flag = r.get("can_take_same_day_offer", "").strip().lower()
+        r["can_take_same_day_offer"] = "yes" if flag in YES_WORDS else "no" if flag in NO_WORDS else flag
+    for rows, column, file in ((out["partners"].values(), "dry_storage_pallets", "partner list"),
+                               (out["calendar"], "expected_households", "distribution schedule")):
+        bad = 0
+        for r in rows:
+            value = tidy_number(r.get(column, ""))
+            bad += value is None
+            r[column] = value or ""
+        if bad:
+            warnings.append(f"{column} in the {file} can't be read as a number on {bad} "
+                            f"row{'s' if bad > 1 else ''}, so it was read as 0.")
+    for key, columns in (("calendar", ("start_time", "food_drop_time")), ("orders", ("time_partner_chose",)),
+                         ("delivery", ("window_given",))):
+        for r in out[key]:
+            for c in columns:
+                r[c] = tidy_times(r.get(c, ""))
+
+    # Is this the right day for these files?
+    received = [d for d in (to_date(r["received_date"]) for r in out["inventory"]) if d]
+    if received and max(received) > today:
+        warnings.append(f"This plan is for {nice(today)}, but the inventory has food received {nice(max(received))}. "
+                        "Check the plan date.")
+    stops = [d for d in (to_date(r["date"]) for r in out["delivery"]) if d]
+    if today not in stops:
+        warnings.append(f"The delivery sheets have no stops for {nice(today)}"
+                        + (f". The newest are for {nice(max(stops))}" if stops else "") + ". Check the plan date.")
+    last = today + dt.timedelta(days=horizon)
+    if not any(today <= d <= last for d in (to_date(r["date"]) for r in out["calendar"]) if d):
+        warnings.append(f"The distribution schedule has nothing from {nice(today)} to {nice(last)}, so no offers "
+                        "can be made. Check the plan date and that file.")
+    return out, warnings
 
 
 # ---------------------------------------------------------------- dates
@@ -185,7 +372,8 @@ def why_lines(pallet, e):
 
 
 # ---------------------------------------------------------------- planning
-def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
+def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD, reply_by=REPLY_BY):
+    data, warnings = tidy(data, today, horizon)
     partners, rules = data["partners"], data["rules"]
 
     # Uncancelled distributions from today on, per partner.
@@ -212,7 +400,7 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
         kind = o["delivery_or_pickup"]
         if r == today and kind == "Pickup":
             trips[o["partner_id"]].append({"date": r, "order": o["order_no"], "rank": 0,
-                "kind": "pickup_today", "early": False,
+                "kind": "pickup_today", "early": False, "time": o["time_partner_chose"],
                 "short": f"Dock pickup {o['order_no']}, {o['time_partner_chose']}",
                 "why": f"Dock pickup requested today at {o['time_partner_chose']} (order {o['order_no']})",
                 "text": f"Add to today's dock pickup, order {o['order_no']} ({o['time_partner_chose']})"})
@@ -226,7 +414,7 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
         if to_date(s["date"]) == today and s["stop_type"] == "Delivery":
             early = s["window_given"][:5] < "09:00"
             trips[s["who"]].append({"date": today, "order": s["order_no"], "rank": 0,
-                "kind": "delivery_today", "early": early,
+                "kind": "delivery_today", "early": early, "time": s["window_given"][:5],
                 "short": f"Delivery {s['order_no']}, {s['window_given']}",
                 "why": f"Delivery stop listed today, driver window {s['window_given']} "
                        f"(order {s['order_no']})",
@@ -242,6 +430,8 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
     for row in data["inventory"]:
         rule = rules.get(row["item_code"])
         calc = date_calc(row, rule, today)
+        if row.get("_hold"):  # a value on this row can't be read: staff look at it
+            calc.update(deadline=None, basis=row["_hold"], source="hold", confidence="No date on record")
         deadline, basis = calc["deadline"], calc["basis"]
         on_hand = int(to_num(row["cases_on_hand"]))
         promised = min(on_hand, int(to_num(row["cases_on_open_orders"])))
@@ -258,6 +448,7 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
             "last_distribution": None, "_today": today,  # _today is internal: used by why_lines
             "confidence": calc["confidence"],
             "needs_label": calc["source"] == "needs_label",
+            "printed": calc["label"],
             "freeze_option": (rule or {}).get("freeze_option") == "yes",
             "calc": {"printed": nice(calc["label"]) or "None on the pallet record",
                      "pickup": nice(calc["pickup"]) or "Not on record",
@@ -300,6 +491,9 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
                 p["flags"].append("Option: staff can freeze this to extend its life past the date.")
             usable = [d for d in network_days if d <= deadline]
             p["last_distribution"] = usable[-1] if usable else None
+            if p["group"] == "to_place" and is_tefap(row):
+                p["group"] = "tefap"
+                p["flags"].append("USDA (TEFAP) food: staff place it with a partner approved for TEFAP.")
         else:
             p["group"] = "later"
         pallets.append(p)
@@ -349,7 +543,8 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
             out.append({"partner_id": pid, "flag": flag, "extra_trip": extra, "handoff": handoff,
                         "order": trip["order"] if trip else "", "dist": dist,
                         "households": households, "notes": notes, "trip_kind": trip_kind, "short": short,
-                        "trip_why": trip["why"] if trip else "", "early": bool(trip and trip["early"]),
+                        "trip_why": trip["why"] if trip else "", "trip_time": trip.get("time", "") if trip else "",
+                        "early": bool(trip and trip["early"]),
                         "rank": FLAG_ORDER.get(flag, 2) * 3 + extra})
         return out
 
@@ -375,7 +570,7 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
             nonlocal remaining
             why, caution = why_lines(p, e)
             p["offers"].append({
-                "why": why, "caution": caution, "trip_kind": e["trip_kind"],
+                "why": why, "caution": caution, "trip_kind": e["trip_kind"], "trip_time": e["trip_time"],
                 "handoff_short": e["short"],
                 "offer_id": f"{p['pallet_id']}-{e['partner_id']}", "pallet_id": p["pallet_id"],
                 "partner_id": e["partner_id"], "cases": cases,
@@ -441,7 +636,8 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
                for d in lst if d["date"] <= last_day]
     markets.sort(key=lambda d: d["date"])
 
-    plan = {"today": today, "horizon": horizon, "ask": ask, "pallets": pallets,
+    plan = {"today": today, "horizon": horizon, "ask": ask, "reply_by": reply_by, "pallets": pallets,
+            "warnings": warnings,
             "requests": requests, "markets": markets, "network_days": network_days}
     verify_plan(plan, data)
     return plan
@@ -539,14 +735,15 @@ GROUP_NAMES = {
     "check_first": "Staff check first (past its date)",
     "to_place": "To place",
     "promised": "Fully promised",
-    "no_date": "No date on record: staff look",
+    "no_date": "No date, or a value that can't be read: staff look",
+    "tefap": "USDA (TEFAP) food: staff place it",
     "label_needed": "Frozen, no label date on record: cannot be passed out",
 }
 
 
 def write_move_list(plan, path):
     rows = []
-    order = {"check_first": 0, "label_needed": 1, "to_place": 2, "promised": 3, "no_date": 4}
+    order = {"check_first": 0, "label_needed": 1, "tefap": 2, "to_place": 3, "promised": 4, "no_date": 5}
     listed = [p for p in plan["pallets"] if p["group"] in order]
     listed.sort(key=lambda p: (order[p["group"]], p["deadline"] or dt.date.max, p["pallet_id"]))
     for p in listed:
@@ -582,7 +779,22 @@ def draft_groups(plan):
     return by_partner
 
 
-def draft_text(partner_id, lines, today):
+def printed_note(p):
+    """Tell the partner when the printed date has passed. States the rule used, not that food is safe."""
+    if not p["in_grace"]:
+        return ""
+    return f" The printed date, {nice(p['printed'])}, has passed. This date comes from our food bank's date guide."
+
+
+def answer_line(lines, reply_by):
+    """When to answer by. A trip that starts at or before the usual time needs an earlier answer."""
+    early = [o["trip_time"] for _, o in lines
+             if re.fullmatch(r"\d\d:\d\d", o["trip_time"]) and o["trip_time"] <= reply_by]
+    when = f"before {clock(min(early))}, when today's trip starts" if early else f"by {clock(reply_by)} today"
+    return f"Please answer {when}. After that we may offer this food to another partner."
+
+
+def draft_text(partner_id, lines, today, reply_by=REPLY_BY):
     """Fixed-template draft. Staff edit and send it themselves."""
     handoffs = sorted({o["handoff"] for _, o in lines})
     out = [f"## {partner_id}", "", f"Handoff: {'; '.join(handoffs)}", "",
@@ -591,12 +803,12 @@ def draft_text(partner_id, lines, today):
            ""]
     for i, (p, o) in enumerate(lines, 1):
         out.append(f"{i}. {p['item']}: {o['cases']} cases, about {o['lbs']} lb, {p['storage'].lower()}. "
-                   f"Best handed out by {nice(p['deadline'])}.")
+                   f"Best handed out by {nice(p['deadline'])}.{printed_note(p)}")
     out += ["", "Please reply with one line per item:"]
     for i, (p, o) in enumerate(lines, 1):
         fewer = " (or a smaller number)" if p["can_split"] else ""
         out.append(f"  {i} YES {o['cases']}{fewer}   or   {i} PASS")
-    out += ["", "Thank you.", ""]
+    out += ["", answer_line(lines, reply_by), "", "Thank you.", ""]
     return "\n".join(out)
 
 
@@ -606,7 +818,8 @@ def write_drafts(plan, path, drafts=None):
              "Drafts only. A staff member reviews, edits and sends each one. "
              "Partners are shown by ID; look up the contact in your own records.", ""]
     for pid in sorted(by_partner):
-        parts.append((drafts or {}).get(pid) or draft_text(pid, by_partner[pid], plan["today"]))
+        parts.append((drafts or {}).get(pid) or
+                     draft_text(pid, by_partner[pid], plan["today"], plan["reply_by"]))
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(parts))
     return len(by_partner)
@@ -847,7 +1060,7 @@ def summary(plan):
         "check_first": len(g["check_first"]), "holds": len(holds(plan)),
         "hold_cases": sum(p["promised"] for p in holds(plan)),
         "promised": len(g["promised"]), "no_date": len(g["no_date"]),
-        "label_needed": len(g["label_needed"]),
+        "label_needed": len(g["label_needed"]), "tefap": len(g["tefap"]),
         "label_on_orders": sum(1 for p in g["label_needed"] if p["promised"]),
         "label_order_cases": sum(p["promised"] for p in g["label_needed"]),
         "to_place": len(place), "to_place_cases": sum(p["balance"] for p in place),
@@ -881,6 +1094,8 @@ def write_report(plan, path):
             f"{s['check_first']} are past the date on record. {s['promised']} in the planning window are fully promised.</p>",
             "<p class='note'>This snapshot excludes replies and approvals. Use the approval desk to record "
             "decisions and print the warehouse sheet. Staff decide food safety and destination.</p>"]
+    for w in plan["warnings"]:
+        page.append(f"<p class='gap'><b>Check the exports.</b> {esc(w)}</p>")
     if s["early"]:
         cases = sum(p["balance"] for p in s["early"])
         page.append(f"<p class='gap'><b>{len(s['early'])} pallets ({cases:,} cases) need an earlier handoff.</b> "
@@ -909,6 +1124,14 @@ def write_report(plan, path):
         page.append(table(["Location", "Pallet", "Item", "Source", "Cases", "On order"],
                           [[p["location"], p["pallet_id"], p["item"], p["source"], p["on_hand"],
                             p["promised"]] for p in need]))
+
+    tefap = [p for p in plan["pallets"] if p["group"] == "tefap"]
+    if tefap:
+        page.append("<h3>USDA (TEFAP) food</h3><p class='note'>Not offered automatically. Staff place it with a "
+                    "partner approved for TEFAP. The exports do not say which partners are approved.</p>")
+        page.append(table(["Location", "Pallet", "Item", "Cases free", "Last good day", "Date basis"],
+                          [[p["location"], p["pallet_id"], p["item"], p["balance"], nice(p["deadline"]),
+                            p["basis"]] for p in tefap]))
 
     page.append("<h2 id='place'>Pallets to place</h2><p class='note'>Sorted by the last available distribution. "
                 "Totals exclude open orders. Only unmatched cases are free for new offers. "
@@ -958,9 +1181,9 @@ def write_report(plan, path):
 
     no_date = [p for p in plan["pallets"] if p["group"] == "no_date"]
     if no_date:
-        page.append("<h2>No date on record</h2>")
-        page.append(table(["Location", "Pallet", "Item", "Cases"],
-                          [[p["location"], p["pallet_id"], p["item"], p["on_hand"]] for p in no_date]))
+        page.append("<h2>No date, or a value that can't be read</h2>")
+        page.append(table(["Location", "Pallet", "Item", "Cases", "Why"],
+                          [[p["location"], p["pallet_id"], p["item"], p["on_hand"], p["basis"]] for p in no_date]))
     page.append("</main></body></html>")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(page))
@@ -1025,7 +1248,7 @@ def write_desk(plan, path, template_path, drafts=None):
     data = {
         "today": nice(today), "todayLong": today.strftime("%A, %B %d").replace(" 0", " "),
         "iso": today.isoformat(), "fingerprint": plan_fingerprint(plan),
-        "briefing": briefing(plan), "ask": plan["ask"],
+        "briefing": briefing(plan), "ask": plan["ask"], "warnings": plan["warnings"],
         "summary": {
             **{k: s[k] for k in ("to_place", "to_place_cases", "to_place_lbs", "offers",
                                  "partners_offered", "check_first", "holds", "hold_cases",
@@ -1060,6 +1283,9 @@ def write_desk(plan, path, template_path, drafts=None):
                         for p in sorted((p for p in plan["pallets"] if p["group"] == "label_needed"),
                                         key=lambda p: (-p["promised"], zone_key(p["location"])))],
         "checkFirst": [past(p) for p in check],
+        "tefap": [{"loc": p["location"], "id": p["pallet_id"], "item": p["item"], "cases": p["balance"],
+                   "deadline": nice(p["deadline"]), "basis": p["basis"], "conf": p["confidence"],
+                   "calc": p["calc"]} for p in plan["pallets"] if p["group"] == "tefap"],
         "grace": [{"loc": p["location"], "id": p["pallet_id"], "item": p["item"],
                    "cases": p["on_hand"], "deadline": p["deadline"].strftime("%b %d, %Y"), "basis": p["basis"],
                    "conf": p["confidence"], "calc": p["calc"]}
@@ -1076,7 +1302,8 @@ def write_desk(plan, path, template_path, drafts=None):
                      for r in plan["requests"]],
         # The ranked screen order differs from the numbered lines in a partner's draft.
         "drafts": [{"partner": pid, "offerIds": [o["offer_id"] for _, o in groups[pid]],
-                    "text": (drafts or {}).get(pid) or draft_text(pid, groups[pid], today)}
+                    "text": (drafts or {}).get(pid) or
+                            draft_text(pid, groups[pid], today, plan["reply_by"])}
                    for pid in sorted(groups)],
     }
     with open(template_path, encoding="utf-8") as f:
@@ -1093,7 +1320,7 @@ def write_desk(plan, path, template_path, drafts=None):
 # ---------------------------------------------------------------- commands
 def cmd_plan(args, today):
     data = load(args.data, args.rules)
-    plan = build_plan(data, today, args.horizon, args.ask)
+    plan = build_plan(data, today, args.horizon, args.ask, args.reply_by)
     os.makedirs(args.out, exist_ok=True)
     out = lambda name: os.path.join(args.out, name)
     drafts, claude_note = None, "off (fixed templates)"
@@ -1106,7 +1333,7 @@ def cmd_plan(args, today):
             for r in plan["requests"]:
                 r["reading"] = notes.get(r["order_no"], "")
             groups = draft_groups(plan)
-            templates = {pid: draft_text(pid, groups[pid], today) for pid in groups}
+            templates = {pid: draft_text(pid, groups[pid], today, plan["reply_by"]) for pid in groups}
             drafts = claude_layer.phrase_drafts(templates, claude_layer.spanish_partners(data["orders"]))
             changed = sum(1 for pid in templates if drafts[pid] != templates[pid])
             claude_note = f"on ({len(notes)} comments read, {changed} of {len(templates)} drafts worded)"
@@ -1131,6 +1358,7 @@ def cmd_plan(args, today):
           f"({s['holds']} with {s['hold_cases']} cases on open orders)")
     print(f"  Frozen, no label  : {s['label_needed']} pallets "
           f"({s['label_on_orders']} with {s['label_order_cases']} cases on open orders)")
+    print(f"  USDA (TEFAP)      : {s['tefap']} held for staff to place")
     print(f"  Fully promised    : {s['promised']} pallets")
     print(f"  To place          : {s['to_place']} pallets, {s['to_place_cases']} cases, "
           f"about {s['to_place_lbs']:,} lb")
@@ -1139,6 +1367,8 @@ def cmd_plan(args, today):
     print(f"  No match yet      : {s['unmatched_cases']} cases")
     print(f"  Requests in queue : {len(plan['requests'])}")
     print(f"  Claude            : {claude_note}")
+    for w in plan["warnings"]:
+        print(f"  CHECK THE EXPORTS : {w}")
     print(f"Wrote approval_desk.html, move_list.csv, morning_report.html, offer_drafts.md, "
           f"decisions.csv in {args.out}")
     return plan
@@ -1146,7 +1376,7 @@ def cmd_plan(args, today):
 
 def cmd_sheet(args, today):
     data = load(args.data, args.rules)
-    plan = build_plan(data, today, args.horizon, args.ask)
+    plan = build_plan(data, today, args.horizon, args.ask, args.reply_by)
     decisions_path = os.path.join(args.out, "decisions.csv")
     if not os.path.exists(decisions_path):
         sys.exit("No decisions.csv yet. Run the plan step first.")
@@ -1178,6 +1408,7 @@ def main(argv=None):
     ap.add_argument("--horizon", type=int, default=HORIZON_DAYS)
     ap.add_argument("--ask", type=float, default=ASK_LBS_PER_HOUSEHOLD,
                     help="pounds per expected household used to spread offers; 0 = no limit")
+    ap.add_argument("--reply-by", default=REPLY_BY, help="time partners are asked to answer by, 24-hour HH:MM")
     ap.add_argument("--reset", action="store_true", help="overwrite decisions.csv")
     ap.add_argument("--use-claude", action="store_true",
                     help="let Claude read comment boxes and word the drafts (needs ANTHROPIC_API_KEY)")
@@ -1185,6 +1416,8 @@ def main(argv=None):
     today = to_date(args.today) if args.today else dt.date.today()
     if not today:
         sys.exit("--today must look like 2026-12-11")
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", args.reply_by):
+        sys.exit("--reply-by must look like 08:30")
     if args.command == "plan":
         cmd_plan(args, today)
         return 0

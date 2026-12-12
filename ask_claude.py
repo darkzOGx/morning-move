@@ -70,6 +70,9 @@ Guide to the plan data:
 open orders, to check before loading.
 - "labelNeeded": frozen pallets with no label date on record. "labelLine": those with cases on \
 open orders.
+- "tefap": USDA (TEFAP) pallets, never offered automatically. Staff place them with a partner approved \
+for TEFAP, and the plan does not know who is approved.
+- "warnings": problems found in the exports, such as values that could not be read.
 - "grace": pallets past the printed date but inside the mapped guide window.
 - "markets": mobile markets, an option for Programs staff, never matched automatically.
 - "requests": comments partners typed on open orders that no order line answers yet.
