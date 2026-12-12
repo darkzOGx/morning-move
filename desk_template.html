@@ -516,6 +516,35 @@ dialog {scroll-padding-top:76px}
   .search input {height:44px}
   button.count {min-width:32px;min-height:32px}
 }
+/* Printouts other than the pull sheet: the loading-checks sheet and the call list. */
+.queue-print {align-self:flex-start;font-size:0.8125rem}
+.px {font:13px/1.3 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#000;background:#fff}
+.px * {box-sizing:border-box}
+.px h1 {font-size:22px;font-weight:700;margin:0;letter-spacing:-.02em;color:#000}
+.px h2 {font-size:15px;margin:16px 0 3px;color:#000;break-after:avoid}
+.px h2 small {font-weight:400;font-size:12.5px}
+.px p {margin:3px 0 8px;font-size:12.5px;color:#000;break-after:avoid}
+.px table {border-collapse:collapse;width:100%}
+.px thead {display:table-header-group}
+.px tr,.px .who {break-inside:avoid}
+.px th,.px td {border:1px solid #555;padding:5px;text-align:left;vertical-align:middle;font-size:12.5px;line-height:1.2;color:#000;background:#fff}
+.px th {font-size:11.5px;font-weight:700;background:#eee;border-bottom:2px solid #000}
+.px td.big {font-size:16px;font-weight:750;white-space:nowrap}
+.px td.num,.px th.num {text-align:right}
+.px td.box {width:42px;text-align:center}
+.px .tick {display:inline-block;width:17px;height:17px;border:1.6px solid #000;vertical-align:middle}
+.px td.ini {width:62px}
+.px td.note {width:17%}
+.px td.reply {width:142px;white-space:nowrap}
+.px td.nowrap {white-space:nowrap}
+.px .who table {table-layout:fixed}
+.px td small {font-size:11.5px}
+.px tr.zone td {border-top:2px solid #000;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;padding:3px 5px}
+#print-extra {page:extra}
+@page extra {
+  size:letter;margin:10mm;
+  @bottom-right {content:"Morning Move     " counter(page) " / " counter(pages);font:9pt "Segoe UI",sans-serif}
+}
 @media (prefers-reduced-motion:reduce) {
   .btn,.icon-btn,.link {transition:none}
   .btn:active:not(:disabled) {transform:none}
@@ -529,6 +558,8 @@ dialog {scroll-padding-top:76px}
   body {color:black;background:white;overflow:visible!important}
   #sheet .metric {color:inherit;text-decoration:none;font:inherit}
   body>*:not(#print-area),#print-area>.no-print,dialog,dialog::backdrop {display:none!important}
+  body[data-print]>#print-area {display:none!important}
+  body[data-print]>#print-extra {display:block!important}
   #print-area,#sheet {display:block!important;overflow:visible;border:none;box-shadow:none;max-width:none;width:100%;padding:0;margin:0}
 }
 </style>
@@ -695,6 +726,7 @@ dialog {scroll-padding-top:76px}
           </label>
         </div>
         <label class="search"><span data-icon="search"></span><input type="search" id="search" aria-label="Find an item, partner, pallet or rack" placeholder="Find food, partner or pallet"></label>
+        <button class="link queue-print" data-action="print-calls"><span data-icon="print"></span>Print call list</button>
       </div>
       <div class="entries" id="entries"></div>
     </aside>
@@ -705,6 +737,7 @@ dialog {scroll-padding-top:76px}
 <section id="print-area" class="wrap panel sheet-preview" hidden>
   <div id="sheet"><!--WAREHOUSE--></div>
 </section>
+<section id="print-extra" hidden></section>
 <footer class="wrap between"><div>Sample data · Staff review all offers. Nothing is sent automatically.</div>
   <button class="link" data-action="summary">Morning summary <span data-icon="right"></span></button>
 </footer>
@@ -1186,7 +1219,7 @@ const sumBy=(rows,key)=>rows.reduce((sum,r)=>sum+r[key],0);
 const otherChecks=checks.filter(p=>!p.promised);
 function renderChecks(){
   return sectionHead("Loading checks","Check open orders first. The warehouse lead can initial each row on the printed sheet.",
-    btn("print","Print pull sheet","print","btn primary"))+
+    btn("print-checks","Print loading checks","print","btn primary"))+
     `<div class="stack checks">
       ${panel(groupHead(`On open orders · ${metric("urgent",count(sumBy(urgent,"promised")))}`,"Keep these cases out of new offers. Check the date or confirm a label is present before loading."),
         urgent.map(checkRow).join("")||empty("No checks on open orders."))}
@@ -1261,7 +1294,57 @@ document.querySelectorAll("#sheet .hold td.qty").forEach(cell=>{
   const row=urgent.find(p=>p.id===pid);
   if(row) cell.innerHTML=metric("check",number(row.promised),row);
 });
-window.addEventListener("beforeprint",updateSheet);
+// Three printouts share one print step. A button names the one it wants; Ctrl+P prints the one for the open page.
+let printing=null;
+const printMode=()=>printing||({check:"checks",offers:"calls"})[page]||"sheet";
+const stamp=()=>new Date().toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+function checkTable(rows,casesHead,cases){
+  let zone;
+  const body=[...rows].sort((a,b)=>zoneOf(a.loc)-zoneOf(b.loc)||a.loc.localeCompare(b.loc)).map(p=>{
+    const z=zoneOf(p.loc), heading=z===zone?"":`<tr class="zone"><td colspan="8">${zones[z]}</td></tr>`;
+    zone=z;
+    return `${heading}<tr><td class="box"><span class="tick"></span></td><td class="big">${esc(p.loc)}</td><td class="big num">${number(cases(p))}</td><td>${esc(p.item)}</td><td class="nowrap">${esc(p.id)}</td><td>${checkReason(p)}${p.conf?` · ${esc(p.conf)}`:""}</td><td class="ini"></td><td class="note"></td></tr>`;
+  }).join("");
+  return `<table><thead><tr><th>Done</th><th>Rack</th><th class="num">${casesHead}</th><th>Item</th><th>Pallet</th><th>What to check</th><th>Initials</th><th>Notes</th></tr></thead><tbody>${body}</tbody></table>`;
+}
+function checksSheet(){
+  return `<div class="px"><h1>Loading checks · ${esc(DATA.todayLong)}</h1>
+    <p>Printed ${esc(stamp())}. Look at each pallet before today’s loading and initial the row. Staff decide what happens to each pallet.</p>
+    <h2>On open orders: check before loading <small>· ${count(urgent.length,"pallet")}, ${count(sumBy(urgent,"promised"))} on orders</small></h2>
+    ${urgent.length?checkTable(urgent,"On orders",p=>p.promised):"<p>No pallet on an open order needs a check.</p>"}
+    <h2>Not on open orders: kept out of offers <small>· ${count(otherChecks.length,"pallet")}</small></h2>
+    ${otherChecks.length?checkTable(otherChecks,"On hand",checkCases):"<p>None.</p>"}</div>`;
+}
+function callSheet(){
+  const first=g=>Math.min(...g.rows.map(x=>byId.get(x.o.id)));
+  const groups=DATA.drafts.map(d=>({partner:d.partner,rows:d.offerIds.map(id=>offers[byId.get(id)]).filter(Boolean)}))
+    .filter(g=>g.rows.length).sort((a,b)=>first(a)-first(b));
+  const reply=x=>{
+    const st=state(x);
+    return st.s==="pending"?"YES ______ &nbsp; PASS":st.s==="passed"?"Passed (recorded)":`Yes, ${number(st.n)} (${st.s==="approved"?"approved":"recorded"})`;
+  };
+  const open=offers.filter(x=>state(x).s==="pending").length;
+  return `<div class="px"><h1>Call list · ${esc(DATA.todayLong)}</h1>
+    <p>Printed ${esc(stamp())}. ${count(groups.length,"partner")}, ${count(open,"offer")} still to answer, in the order of the offer queue. Confirm timing and space before offering. Record each reply on the page afterwards: nothing reaches the warehouse until staff approve it. Item numbers match the lines in each partner’s draft.</p>
+    ${groups.map(g=>`<div class="who"><h2>${esc(g.partner)} <small>· Same-day offers: ${esc(g.rows[0].o.sameDay||"unknown")}</small></h2>
+      <table><colgroup><col style="width:4%"><col style="width:27%"><col style="width:8%"><col style="width:11%"><col style="width:21%"><col style="width:16%"><col style="width:13%"></colgroup><thead><tr><th>#</th><th>Item and pallet</th><th class="num">Offered</th><th>Hand out by</th><th>Goes out with</th><th>Reply</th><th>Notes</th></tr></thead><tbody>${
+      g.rows.map((x,j)=>`<tr><td class="box">${j+1}</td><td><b>${esc(x.p.item)}</b><br><small>${esc(x.p.id)} · Rack ${esc(x.p.loc)}</small></td><td class="big num">${number(x.o.cases)}</td><td class="nowrap">${esc(x.p.deadline)}</td><td>${time(x.o.short)}</td><td class="reply">${reply(x)}</td><td class="note"></td></tr>`).join("")}</tbody></table></div>`).join("")||"<p>No offers to call about.</p>"}</div>`;
+}
+function preparePrint(){
+  const mode=printMode();
+  updateSheet();
+  if(mode==="sheet"){delete document.body.dataset.print;return;}
+  $("print-extra").innerHTML=mode==="checks"?checksSheet():callSheet();
+  document.body.dataset.print=mode;
+}
+function printOut(mode){
+  if(modal.open) modal.close();
+  printing=mode;
+  preparePrint();
+  window.print();
+}
+window.addEventListener("beforeprint",preparePrint);
+window.addEventListener("afterprint",()=>{printing=null;delete document.body.dataset.print;});
 
 // Preserve the previous view, including keyboard focus, search and scroll, within one dialog.
 const dialogHistory=[];
@@ -1530,6 +1613,7 @@ function showSummary() {
 }
 function showMenu() {
   openDialog("More options",`<div class="links">${btn("summary","Morning summary","calendar","")}${btn("drafts","Partner drafts","mail","")}
+    ${btn("print-calls","Print call list","print","")}${btn("print-checks","Print loading checks","print","")}
     ${btn("requests","Order comments","chat","")}${btn("export","Download decisions.csv","download","")}
     ${btn("load","Load decisions.csv","upload","")}
     ${btn("data-page","Update the data from new exports","box","")}
@@ -1880,7 +1964,9 @@ document.addEventListener("click",event=>{
       history.replaceState(null,"","#offers");location.reload();break;
     case "ask-example":askSend(askExamples()[i]);break;
     case "ask-clear":chat=[];render();$("ask-input")?.focus();break;
-    case "print":window.print();break;
+    case "print":printOut("sheet");break;
+    case "print-checks":printOut("checks");break;
+    case "print-calls":printOut("calls");break;
     case "reset":
       openDialog("Reset this morning?",`<p>This clears all replies and staff approvals for ${esc(DATA.todayLong)} in this browser. Save a copy first if needed.</p>
         <div class="between">${btn("dismiss","Cancel")}${btn("confirm-reset","Clear replies and approvals","","btn danger")}</div>`);

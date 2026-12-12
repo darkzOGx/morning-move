@@ -136,7 +136,8 @@ On the hosted site the trimmed exports travel to the host to be planned. Before 
 - Ask Claude on the hosted page: a team member signed in on December 12, 2026 and it answered questions about the plan using the live Claude API
 - The hosted sign-in: nothing on the site is reachable without it
 - Each draft opens in the staff member's own email with the subject and message filled in and no address, so they add the partner and send it themselves. On a phone or tablet it can open as a text message instead. A message too long for an email link is copied for pasting, so nothing is cut off.
-- 69 automated checks, including the staff rules, the sign-in, the upload, that no partner name ever appears in an output, and that the same inputs always give the same offers. A further 17 browser checks cover the approval page.
+- Three printouts from the approval page: the pull sheet, a loading-checks sheet for the warehouse to tick and initial before the first truck, and a call list with one block per partner and a blank for each reply. The browser's own print command prints the sheet for the page that is open. We checked all three by printing to PDF, not on a printer: the sample day gives a two-page checks sheet and a four-page call list.
+- 69 automated checks, including the staff rules, the sign-in, the upload, that no partner name ever appears in an output, and that the same inputs always give the same offers. A further 20 browser checks cover the approval page.
 
 **Faked or stubbed for the demo:**
 

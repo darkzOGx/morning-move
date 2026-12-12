@@ -1,5 +1,6 @@
 """Optional developer checks. Run python check_desk.py with Playwright and Chromium installed."""
 import csv
+import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 import tempfile
@@ -368,6 +369,66 @@ class ApprovalDesk(unittest.TestCase):
         self.assertTrue(link.startswith("sms:?&body="), link)
         self.assertIn("1%20YES%2011", link)
         self.assertNotIn("Subject", link)
+
+    def printout(self, action):
+        """Press a print button and return which printout was sent to the printer, with its text."""
+        self.page.evaluate("""window.print = () => { window.printed =
+            [document.body.dataset.print || "sheet", document.getElementById("print-extra").textContent]; }""")
+        self.button(action).click()
+        return self.page.evaluate("window.printed")
+
+    def pdf_pages(self):
+        return len(re.findall(rb"/Type\s*/Page\b", self.page.pdf(prefer_css_page_size=True)))
+
+    def test_the_loading_checks_print_as_their_own_sheet(self):
+        p = self.page
+        p.goto(self.file.as_uri() + "#check")
+        which, text = self.printout("print-checks")
+        self.assertEqual(which, "checks")
+        self.assertIn("Loading checks", text)
+        self.assertIn("Staff decide what happens to each pallet", text)
+        rows = p.locator("#print-extra tbody tr:not(.zone)")
+        self.assertEqual(rows.count(), 22)  # 5 past the date on record and 17 frozen with no label date
+        self.assertEqual(p.locator("#print-extra table").first.locator("tbody tr:not(.zone)").count(), 7)
+        first = p.locator("#print-extra table").first.locator("tbody tr:not(.zone)").first.text_content()
+        self.assertIn("C-14-4", first)  # sorted by rack: the cooler comes before the freezer
+        self.assertIn("3 days past the date on record", first)
+        for word in ("unsafe", "discard", "throw"):
+            self.assertNotIn(word, text.lower())
+        p.emulate_media(media="print")
+        self.assertTrue(p.locator("#print-extra").is_visible())
+        self.assertFalse(p.locator("#print-area").is_visible())
+        self.assertLessEqual(self.pdf_pages(), 2)
+
+    def test_the_call_list_prints_one_block_per_partner_by_id(self):
+        p = self.page
+        which, text = self.printout("print-calls")
+        self.assertEqual(which, "calls")
+        self.assertEqual(p.locator("#print-extra .who").count(), 21)
+        self.assertEqual(p.locator("#print-extra tbody tr").count(), 53)
+        self.assertTrue(p.locator("#print-extra .who h2").first.text_content().startswith("P-040"))
+        self.assertIn("YES ______", p.locator("#print-extra td.reply").first.text_content())
+        with open(Path(__file__).with_name("data") / "shared_partners.csv", newline="", encoding="utf-8") as f:
+            for partner in csv.DictReader(f):
+                self.assertNotIn(partner["label"], text)
+        p.evaluate("decisions[offers[0].o.id] = {reply: 'YES 8', approved: false}")
+        _, text = self.printout("print-calls")
+        self.assertIn("Yes, 8 (recorded)", p.locator("#print-extra td.reply").first.text_content())
+        self.assertIn("52 offers still to answer", text)
+
+    def test_the_browsers_own_print_command_prints_the_sheet_for_the_open_page(self):
+        p = self.page
+        mode = "() => { preparePrint(); return document.body.dataset.print || 'sheet'; }"
+        self.assertEqual(p.evaluate(mode), "calls")
+        p.goto(self.file.as_uri() + "#check")
+        self.assertEqual(p.evaluate(mode), "checks")
+        p.evaluate("window.dispatchEvent(new Event('afterprint'))")
+        self.assertIsNone(p.evaluate("document.body.dataset.print || null"))
+        p.goto(self.file.as_uri() + "#confirm")
+        self.assertEqual(p.evaluate(mode), "sheet")
+        p.emulate_media(media="print")
+        self.assertTrue(p.locator("#print-area").is_visible())
+        self.assertFalse(p.locator("#print-extra").is_visible())
 
     def test_touch_controls_are_at_least_44_pixels_tall_on_a_phone(self):
         p = self.page
