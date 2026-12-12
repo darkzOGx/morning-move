@@ -173,6 +173,6 @@ Nothing here writes to Primarius, Airtable or any other system, and nothing is s
 
 ## Team
 
-- Matt Britton
-- Haithum Abdelfattah
-- Nadir Paracha
+- Haithum Abdelfattah, design, strategy, implementation and buildout
+- Matt Britton, security checks and UI/UX audit
+- Nadir Paracha, security checks and UI/UX audit
