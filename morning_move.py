@@ -12,6 +12,7 @@ Standard library only. Works on record IDs; partner names are never read.
 import argparse
 import csv
 import datetime as dt
+import hashlib
 import html
 import json
 import os
@@ -80,13 +81,16 @@ def load(data_dir, rules_path):
 
 
 # ---------------------------------------------------------------- dates
-def deadline_for(pallet, rule, today):
-    """Return (last good day, plain-language basis). Staff make the food safety call."""
+def date_calc(pallet, rule, today):
+    """Work out the last good day and how it was reached. Staff make the food safety call."""
     rule = rule or {}
-    if rule.get("label_guide_line") == "NON-FOOD":
-        return None, "Non-food: no date needed"
     label = to_date(pallet.get("date_on_label"))
     pickup = to_date(pallet.get("donation_date_on_record")) or to_date(pallet.get("received_date"))
+    calc = {"deadline": None, "basis": "No date on record", "source": "none", "rule": "",
+            "label": label, "pickup": pickup, "confidence": "No date on record"}
+    if rule.get("label_guide_line") == "NON-FOOD":
+        calc.update(basis="Non-food: no date needed", source="nonfood", confidence="")
+        return calc
     grace = rule.get("label_grace_days", "")
     window = rule.get("pickup_window_days", "")
     both = rule.get("use_earlier_of_both", "") == "yes"
@@ -94,19 +98,62 @@ def deadline_for(pallet, rule, today):
     if label:
         if grace not in ("", "0"):
             options.append((label + dt.timedelta(days=int(grace)),
-                            f"Label date {label} plus MCFB grace period ({rule['label_guide_line']})"))
+                            f"Label date {label} plus MCFB grace period ({rule['label_guide_line']})",
+                            "label", rule["label_guide_line"]))
         else:
-            options.append((label, f"Label date {label}, no grace period in the MCFB guide"))
+            options.append((label, f"Label date {label}, no grace period in the MCFB guide", "label",
+                            rule.get("label_guide_line") or "No guide line mapped: label date used as printed"))
     if (pallet.get("source") == "Retail rescue" and window != "" and pickup
             and (not label or both)):
         options.append((pickup + dt.timedelta(days=int(window)),
-                        f"Store pickup {pickup}. {rule['pickup_guide_line']}"))
+                        f"Store pickup {pickup}. {rule['pickup_guide_line']}",
+                        "pickup", rule["pickup_guide_line"]))
     if options:
-        return min(options)
+        deadline, basis, source, line = min(options)
+        confirmed = rule.get("date_rule_confirmed", "") == "yes"
+        calc.update(deadline=deadline, basis=basis, source=source, rule=line,
+                    confidence="Staff-confirmed mapping" if confirmed else "Proposed mapping")
+        return calc
     est = (pallet.get("est_days_left") or "").strip()
     if est not in ("", "n/a"):
-        return today + dt.timedelta(days=int(float(est))), "Estimate on the export (not an MCFB rule)"
-    return None, "No date on record"
+        calc.update(deadline=today + dt.timedelta(days=int(float(est))), source="estimate",
+                    basis="Estimate on the export (not an MCFB rule)", confidence="Export estimate",
+                    rule="No guide rule applies: the estimate on the export is used")
+    return calc
+
+
+def deadline_for(pallet, rule, today):
+    """Return (last good day, plain-language basis)."""
+    calc = date_calc(pallet, rule, today)
+    return calc["deadline"], calc["basis"]
+
+
+def why_lines(pallet, e):
+    """Why this partner is suggested, as (mark, text). mark is ok, warn or unknown."""
+    lines = [("ok", f"Has {STORAGE_NEEDS[pallet['storage']]} on record")]
+    if e["flag"] == "yes":
+        lines.append(("ok", "Says yes to same-day offers"))
+    elif e["flag"] == "call first":
+        lines.append(("warn", "Asks for a call before any same-day offer"))
+    else:
+        lines.append(("unknown", "Same-day ability is not on record"))
+    if e["trip_kind"] == "extra_pickup":
+        lines.append(("warn", "Additional trip required: no dock pickup on file in time"))
+    elif e["trip_kind"] == "extra_delivery":
+        lines.append(("warn", "Additional trip required: no delivery stop on file in time"))
+    else:
+        lines.append(("ok", e["trip_why"]))
+        if e["early"]:
+            lines.append(("warn", "Early driver window: the truck may already be loaded"))
+    d = e["dist"]
+    if d["date"] == pallet["_today"] and d["start"] and d["start"] <= EARLY_DISTRIBUTION:
+        lines.append(("warn", f"Distributes today at {d['start']}: little time to collect"))
+    else:
+        lines.append(("ok", f"Distributes {nice(d['date'])} at {d['start']}"))
+    caution = ("A trip on file does not show there is still time or room to add food. "
+               "Confirm both before offering." if e["extra_trip"] == 0 else
+               "Confirm they can collect in time, and have room, before offering.")
+    return [{"mark": m, "text": t} for m, t in lines], caution
 
 
 # ---------------------------------------------------------------- planning
@@ -137,14 +184,24 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
         kind = o["delivery_or_pickup"]
         if r == today and kind == "Pickup":
             trips[o["partner_id"]].append({"date": r, "order": o["order_no"], "rank": 0,
+                "kind": "pickup_today", "early": False,
+                "short": f"Dock pickup {o['order_no']}, {o['time_partner_chose']}",
+                "why": f"Dock pickup requested today at {o['time_partner_chose']} (order {o['order_no']})",
                 "text": f"Add to today's dock pickup, order {o['order_no']} ({o['time_partner_chose']})"})
         elif r > today and o["status"] in ("Entered", "Reviewed"):
             trips[o["partner_id"]].append({"date": r, "order": o["order_no"], "rank": 1,
+                "kind": "open_order", "early": False,
+                "short": f"{kind} order {o['order_no']}, {nice(r)}",
+                "why": f"Open {kind.lower()} order {o['order_no']} for {nice(r)}, not yet processed",
                 "text": f"Add to {kind.lower()} order {o['order_no']} for {nice(r)}"})
     for s in data["delivery"]:
         if to_date(s["date"]) == today and s["stop_type"] == "Delivery":
             early = s["window_given"][:5] < "09:00"
             trips[s["who"]].append({"date": today, "order": s["order_no"], "rank": 0,
+                "kind": "delivery_today", "early": early,
+                "short": f"Delivery {s['order_no']}, {s['window_given']}",
+                "why": f"Delivery stop listed today, driver window {s['window_given']} "
+                       f"(order {s['order_no']})",
                 "text": f"Add to today's delivery, order {s['order_no']}, driver window {s['window_given']}"
                         + (" (early window: check dispatch)" if early else "")})
 
@@ -156,7 +213,8 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
     pallets = []
     for row in data["inventory"]:
         rule = rules.get(row["item_code"])
-        deadline, basis = deadline_for(row, rule, today)
+        calc = date_calc(row, rule, today)
+        deadline, basis = calc["deadline"], calc["basis"]
         on_hand = int(to_num(row["cases_on_hand"]))
         promised = min(on_hand, int(to_num(row["cases_on_open_orders"])))
         p = {
@@ -169,7 +227,12 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
             "days_left": (deadline - today).days if deadline else None,
             "can_split": (rule or {}).get("can_split", "yes") != "no",
             "rule_missing": rule is None, "flags": [], "offers": [], "backups": [], "unplaced": 0,
-            "last_distribution": None,
+            "last_distribution": None, "_today": today,  # _today is internal: used by why_lines
+            "confidence": calc["confidence"],
+            "calc": {"printed": nice(calc["label"]) or "None on the pallet record",
+                     "pickup": nice(calc["pickup"]) or "Not on record",
+                     "rule": calc["rule"] or "None", "result": nice(deadline) or "Not calculated",
+                     "mapping": calc["confidence"] or "Not needed"},
         }
         pickup, sorted_on = to_date(row["donation_date_on_record"]), to_date(row["sorted_on"])
         if sorted_on and pickup and pickup < sorted_on:
@@ -223,11 +286,13 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
                     trip, dist = t, pick(after)
                     break
             if trip:
-                handoff, extra = trip["text"], 0
+                handoff, extra, trip_kind, short = trip["text"], 0, trip["kind"], trip["short"]
             elif info["gets_food_by"].startswith("Pickup"):
-                dist, extra, handoff = pick(in_time), 1, "Needs an extra dock pickup"
+                dist, extra, handoff, trip_kind = pick(in_time), 1, "Needs an extra dock pickup", "extra_pickup"
+                short = "Extra dock pickup"
             else:
-                dist, extra, handoff = pick(in_time), 2, "Needs a delivery added"
+                dist, extra, handoff, trip_kind = pick(in_time), 2, "Needs a delivery added", "extra_delivery"
+                short = "Delivery to add"
             since = trip["date"] if trip else today
             households = sum(d["households"] for d in in_time if d["date"] >= since)
             notes = []
@@ -239,7 +304,8 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
                 notes.append("same-day ability unknown")
             out.append({"partner_id": pid, "flag": flag, "extra_trip": extra, "handoff": handoff,
                         "order": trip["order"] if trip else "", "dist": dist,
-                        "households": households, "notes": notes,
+                        "households": households, "notes": notes, "trip_kind": trip_kind, "short": short,
+                        "trip_why": trip["why"] if trip else "", "early": bool(trip and trip["early"]),
                         "rank": FLAG_ORDER.get(flag, 2) * 3 + extra})
         return out
 
@@ -263,7 +329,10 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
 
         def offer(e, cases, note=""):
             nonlocal remaining
+            why, caution = why_lines(p, e)
             p["offers"].append({
+                "why": why, "caution": caution, "trip_kind": e["trip_kind"],
+                "handoff_short": e["short"],
                 "offer_id": f"{p['pallet_id']}-{e['partner_id']}", "pallet_id": p["pallet_id"],
                 "partner_id": e["partner_id"], "cases": cases,
                 "lbs": round(cases * p["lbs_per_case"]), "handoff": e["handoff"], "order": e["order"],
@@ -290,7 +359,8 @@ def build_plan(data, today, horizon=HORIZON_DAYS, ask=ASK_LBS_PER_HOUSEHOLD):
         spare = [e for e in ranked if e["partner_id"] not in used]
         spare.sort(key=lambda e: room(e) < MIN_OFFER_CASES)  # partners with room left come first
         p["backups"] = [{"partner_id": e["partner_id"], "handoff": e["handoff"],
-                         "distribution": e["dist"], "same_day": e["flag"] or "unknown"}
+                         "distribution": e["dist"], "same_day": e["flag"] or "unknown",
+                         "trip_kind": e["trip_kind"], "why": why_lines(p, e)[0]}
                         for e in spare[:2]]
         p["unplaced"] = remaining
 
@@ -378,10 +448,14 @@ def apply_decisions(plan, decisions):
     for p in plan["pallets"]:
         if p["group"] != "to_place":
             continue
-        pending = accepted = 0
+        pending = accepted = approved = 0
         for o in p["offers"]:
             d = by_id.get(o["offer_id"], {})
             try:
+                recorded = (d.get("cases_offered") or "").strip()
+                if (d.get("reply") or "").strip() and recorded and int(float(recorded)) != o["cases"]:
+                    raise ValueError(f"the plan changed since this reply was recorded "
+                                     f"({recorded} cases then, {o['cases']} now): record it again")
                 state, n = parse_reply(d.get("reply", ""), o["cases"])
                 if state == "accepted" and n < o["cases"] and not p["can_split"]:
                     raise ValueError("this pallet cannot be split: reply must be YES for all or PASS")
@@ -394,11 +468,15 @@ def apply_decisions(plan, decisions):
                 pending += o["cases"]
             elif state == "accepted":
                 accepted += n
+                approved += n if o["approved"] else 0
                 (pulls if o["approved"] else waiting).append((p, o))
         remaining = p["balance"] - pending - accepted
         assert p["promised"] + pending + accepted + remaining == p["on_hand"], p["pallet_id"]
         assert remaining >= 0, p["pallet_id"]
-        p["remaining"] = remaining
+        p["remaining"] = remaining            # free for a new offer
+        p["pending"] = pending                # reserved in offers with no reply yet
+        p["accepted_waiting"] = accepted - approved
+        p["approved"] = approved
         if remaining > 0:
             still_open.append(p)
     pulls.sort(key=lambda po: (zone_key(po[0]["location"]), po[1]["partner_id"]))
@@ -513,26 +591,84 @@ def holds(plan):
                   key=lambda p: zone_key(p["location"]))
 
 
+ZONE_NAMES = {0: "Dock", 1: "Cooler", 2: "Dry racks", 3: "Freezer", 9: "Other"}
+
+SHEET_CSS = """
+.ps{font-family:Arial,Helvetica,sans-serif;color:#000}
+.ps h1{font-size:20px;margin:0}
+.ps .sub{font-size:12px;margin:3px 0 8px}
+.ps table{border-collapse:collapse;width:100%}
+.ps tr{break-inside:avoid}
+.ps th,.ps td{border:1px solid #000;padding:3px 6px;text-align:left;vertical-align:middle;font-size:12px}
+.ps th{font-size:11px;background:#e8e8e8}
+.ps td.loc{font-size:17px;font-weight:700;white-space:nowrap}
+.ps td.qty{font-size:17px;font-weight:700;text-align:right;white-space:nowrap}
+.ps td.out{white-space:nowrap}
+.ps tr.zone td{border-top:3px solid #000;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px}
+.ps .tick{display:inline-block;width:15px;height:15px;border:2px solid #000;vertical-align:middle}
+.ps td.ini{width:52px}
+.ps td.note{width:16%}
+.ps .hold{border:3px double #000;padding:8px 10px;margin-top:12px;break-inside:avoid}
+.ps .hold h2{font-size:14px;margin:0 0 2px;text-transform:uppercase;letter-spacing:.04em;border:0}
+.ps .hold p{margin:0 0 6px;font-size:12px}
+.ps .lines{margin-top:10px;font-size:12px}
+.ps .lines span{display:inline-block;border-bottom:1px solid #000;width:70%;height:16px}
+"""
+
+
+def sheet_html(day, pull_rows, hold_rows, printed):
+    """One page for the warehouse lead. pull_rows and hold_rows are lists of dicts."""
+    cases = sum(r["cases"] for r in pull_rows)
+    out = [f"<div class='ps'><h1>Warehouse pull sheet: {esc(day)}</h1>",
+           f"<p class='sub'>Printed {esc(printed)}. {len(pull_rows)} approved lines, {cases} cases. "
+           "Every line below was accepted by the partner and approved by a staff member.</p>"]
+    if pull_rows:
+        out.append("<table><tr><th>Done</th><th>Location</th><th>Cases</th><th>Item</th><th>Pallet</th>"
+                   "<th>For partner</th><th>Goes out with</th><th>Initials</th><th>Notes</th></tr>")
+        zone = None
+        for r in pull_rows:
+            z = zone_key(r["loc"])[0]
+            if z != zone:
+                zone = z
+                out.append(f"<tr class='zone'><td colspan='9'>{ZONE_NAMES.get(z, 'Other')}</td></tr>")
+            out.append(f"<tr><td><span class='tick'></span></td><td class='loc'>{esc(r['loc'])}</td>"
+                       f"<td class='qty'>{r['cases']}</td><td>{esc(r['item'])}</td><td>{esc(r['pallet'])}</td>"
+                       f"<td><b>{esc(r['partner'])}</b></td><td class='out'>{esc(r['handoff'])}</td>"
+                       "<td class='ini'></td><td class='note'></td></tr>")
+        out.append("</table>")
+    else:
+        out.append("<p><b>No approved pulls yet.</b> Nothing moves for a same-day offer until staff approve it.</p>")
+    out.append("<div class='hold'><h2>Do not load until checked</h2><p>Past the date on record, with cases "
+               "already on open orders. A staff member checks each one and initials before it is loaded.</p>")
+    if hold_rows:
+        out.append("<table><tr><th>Checked</th><th>Location</th><th>Cases on orders</th><th>Item</th>"
+                   "<th>Pallet</th><th>Date on record</th><th>Staff initials</th></tr>")
+        for r in hold_rows:
+            out.append(f"<tr><td><span class='tick'></span></td><td class='loc'>{esc(r['loc'])}</td>"
+                       f"<td class='qty'>{r['cases']}</td><td>{esc(r['item'])}</td><td>{esc(r['pallet'])}</td>"
+                       f"<td>{esc(r['basis'])}</td><td class='ini'></td></tr>")
+        out.append("</table>")
+    else:
+        out.append("<p>None today.</p>")
+    out.append("</div><p class='lines'>Exceptions or changes: <span></span></p></div>")
+    return "".join(out)
+
+
+def hold_rows(plan):
+    return [{"loc": p["location"], "pallet": p["pallet_id"], "item": p["item"], "cases": p["promised"],
+             "basis": p["basis"]} for p in holds(plan)]
+
+
 def write_pull_sheet(plan, pulls, path):
     today = plan["today"]
-    rows = [["", p["location"], p["pallet_id"], p["item"], o["accepted"], o["partner_id"], o["handoff"]]
-            for p, o in pulls]
-    hold_rows = [["", p["location"], p["pallet_id"], p["item"], p["promised"], p["basis"]]
-                 for p in holds(plan)]
-    page = [f"<!doctype html><meta charset='utf-8'><title>Pull sheet {today}</title><style>{CSS}</style>",
-            f"<h1>Warehouse pull sheet: {nice(today)}</h1>",
-            "<p class='note'>Only quantities a partner accepted and a staff member approved are listed. "
-            "Sorted by rack location.</p>",
-            "<h2>Pull for partners</h2>"]
-    page.append(table(["Done", "Location", "Pallet", "Item", "Cases", "For partner", "Goes out with"], rows)
-                if rows else "<p>No approved pulls yet.</p>")
-    page.append("<h2>Staff check before loading</h2>"
-                "<p class='note'>These pallets are past the date on record and have cases on open "
-                "orders. A staff member decides before anything is loaded.</p>")
-    page.append(table(["Checked", "Location", "Pallet", "Item", "Cases on open orders", "Date basis"],
-                      hold_rows, "hold") if hold_rows else "<p>None today.</p>")
+    rows = [{"loc": p["location"], "pallet": p["pallet_id"], "item": p["item"], "cases": o["accepted"],
+             "partner": o["partner_id"], "handoff": o["handoff_short"]} for p, o in pulls]
+    printed = dt.datetime.now().strftime("%b %d, %I:%M %p").replace(" 0", " ")
+    page = (f"<!doctype html><meta charset='utf-8'><title>Pull sheet {today}</title>"
+            f"<style>body{{margin:10mm}}{SHEET_CSS}</style>"
+            + sheet_html(nice(today), rows, hold_rows(plan), printed))
     with open(path, "w", encoding="utf-8") as f:
-        f.write("\n".join(page))
+        f.write(page)
 
 
 def summary(plan):
@@ -552,6 +688,10 @@ def summary(plan):
         "partners_offered": len({o["partner_id"] for p in place for o in p["offers"]}),
         "unmatched_cases": sum(p["unplaced"] for p in place),
         "early": [p for p in place if p["last_distribution"] and p["last_distribution"] < p["deadline"]],
+        "today": [p for p in place if p["last_distribution"] == plan["today"]],
+        "proposed": sum(1 for p in place + g["check_first"] if p["confidence"] == "Proposed mapping"),
+        "confirmed": sum(1 for p in place + g["check_first"] if p["confidence"] == "Staff-confirmed mapping"),
+        "estimate": sum(1 for p in place + g["check_first"] if p["confidence"] == "Export estimate"),
         "no_chance": [p for p in place if not p["last_distribution"]],
     }
 
@@ -631,6 +771,41 @@ def write_report(plan, path):
         f.write("\n".join(page))
 
 
+def briefing(plan):
+    """A few plain sentences, most consequential first. Built from the counts, not written by a model."""
+    s = summary(plan)
+    place = sorted((p for p in plan["pallets"] if p["group"] == "to_place"),
+                   key=lambda p: (p["last_distribution"] or p["deadline"], p["deadline"], p["pallet_id"]))
+    count = lambda n, word: f"{n} {word}" + ("" if n == 1 else "s")
+    out = []
+    if s["holds"]:
+        out.append(f"{count(s['holds'], 'pallet')} past the date on record "
+                   f"{'has' if s['holds'] == 1 else 'have'} {count(s['hold_cases'], 'case')} on open "
+                   "orders. Check before anything is loaded.")
+    if s["today"]:
+        n = len(s["today"])
+        out.append(f"{count(n, 'pallet')} ({count(sum(p['balance'] for p in s['today']), 'case')}) "
+                   f"{'has its' if n == 1 else 'have their'} last distribution today.")
+    if s["early"]:
+        n = len(s["early"])
+        day = max(p["deadline"] for p in s["early"]).strftime("%A")
+        last = max(p["last_distribution"] for p in s["early"]).strftime("%A")
+        out.append(f"{count(n, 'pallet')} ({count(sum(p['balance'] for p in s['early']), 'case')}) "
+                   f"{'is' if n == 1 else 'are'} good through {day}, but no partner distributes that "
+                   f"day, so {last} is the last chance.")
+    first = next((p for p in place if p["offers"]), None)
+    if first:
+        out.append(f"Start with {first['item'].title()} at {first['location']}: "
+                   f"{first['offers'][0]['partner_id']} is the suggested first call.")
+    return " ".join(out) or "Nothing short-dated needs placing today."
+
+
+def plan_fingerprint(plan):
+    """Changes whenever the offers change, so saved decisions are never applied to a different plan."""
+    text = "|".join(sorted(f"{o['offer_id']}:{o['cases']}" for _, o in all_offers(plan)))
+    return hashlib.sha1(text.encode()).hexdigest()[:10]
+
+
 def write_desk(plan, path, template_path, drafts=None):
     """Single-file approval page: record replies, approve, print the pull sheet. No server."""
     today, s = plan["today"], summary(plan)
@@ -639,38 +814,47 @@ def write_desk(plan, path, template_path, drafts=None):
                    key=lambda p: (p["last_distribution"] or p["deadline"], p["deadline"], p["pallet_id"]))
     groups = draft_groups(plan)
     gap = s["early"]
+    past = lambda p: {"loc": p["location"], "id": p["pallet_id"], "item": p["item"],
+                      "daysPast": -p["days_left"], "basis": p["basis"], "balance": p["balance"],
+                      "promised": p["promised"], "conf": p["confidence"], "calc": p["calc"]}
+    check = sorted((p for p in plan["pallets"] if p["group"] == "check_first"),
+                   key=lambda p: (-p["promised"], p["days_left"]))
     data = {
-        "today": nice(today), "iso": today.isoformat(),
+        "today": nice(today), "todayLong": today.strftime("%A, %B %d").replace(" 0", " "),
+        "iso": today.isoformat(), "fingerprint": plan_fingerprint(plan),
+        "briefing": briefing(plan), "ask": plan["ask"],
         "summary": {
             **{k: s[k] for k in ("to_place", "to_place_cases", "to_place_lbs", "offers",
                                  "partners_offered", "check_first", "holds", "hold_cases",
-                                 "unmatched_cases")},
+                                 "unmatched_cases", "proposed", "confirmed", "estimate")},
             "grace": sum(1 for p in plan["pallets"] if p["in_grace"]),
             "gap_pallets": len(gap), "gap_cases": sum(p["balance"] for p in gap),
-            "gap_day": nice(max(p["deadline"] for p in gap)) if gap else "",
-            "gap_last": nice(max(p["last_distribution"] for p in gap)) if gap else "",
+            "gap_day": max(p["deadline"] for p in gap).strftime("%A") if gap else "",
+            "gap_last": max(p["last_distribution"] for p in gap).strftime("%A") if gap else "",
         },
         "pallets": [{
             "id": p["pallet_id"], "item": p["item"], "loc": p["location"], "storage": p["storage"],
+            "onHand": p["on_hand"], "promised": p["promised"],
             "balance": p["balance"], "canSplit": p["can_split"], "deadline": nice(p["deadline"]),
             "lastDist": nice(p["last_distribution"]),
             "lastIso": p["last_distribution"].isoformat() if p["last_distribution"] else "",
-            "basis": p["basis"], "flags": p["flags"],
+            "basis": p["basis"], "flags": p["flags"], "conf": p["confidence"], "calc": p["calc"],
+            "unmatched": p["unplaced"],
             "offers": [{"id": o["offer_id"], "partner": o["partner_id"], "cases": o["cases"],
-                        "lbs": o["lbs"], "handoff": o["handoff"], "dist": when(o["distribution"]),
-                        "sameDay": o["same_day"], "notes": o["notes"]} for o in p["offers"]],
-            "backups": [{"partner": b["partner_id"], "handoff": b["handoff"].lower(),
-                         "dist": when(b["distribution"])} for b in p["backups"]],
+                        "lbs": o["lbs"], "handoff": o["handoff"], "short": o["handoff_short"],
+                        "dist": when(o["distribution"]),
+                        "sameDay": o["same_day"], "notes": o["notes"], "why": o["why"],
+                        "caution": o["caution"], "extra": o["trip_kind"].startswith("extra")}
+                       for o in p["offers"]],
+            "backups": [{"partner": b["partner_id"], "handoff": b["handoff"],
+                         "dist": when(b["distribution"]), "why": b["why"],
+                         "extra": b["trip_kind"].startswith("extra")} for b in p["backups"]],
         } for p in place],
-        "holds": [{"loc": p["location"], "id": p["pallet_id"], "item": p["item"],
-                   "cases": p["promised"], "basis": p["basis"]} for p in holds(plan)],
-        "checkFirst": [{"loc": p["location"], "id": p["pallet_id"], "item": p["item"],
-                        "daysPast": -p["days_left"], "basis": p["basis"], "balance": p["balance"],
-                        "promised": p["promised"]}
-                       for p in sorted((p for p in plan["pallets"] if p["group"] == "check_first"),
-                                       key=lambda p: (-p["promised"], p["days_left"]))],
+        "holds": hold_rows(plan),
+        "checkFirst": [past(p) for p in check],
         "grace": [{"loc": p["location"], "id": p["pallet_id"], "item": p["item"],
-                   "cases": p["on_hand"], "deadline": nice(p["deadline"]), "basis": p["basis"]}
+                   "cases": p["on_hand"], "deadline": nice(p["deadline"]), "basis": p["basis"],
+                   "conf": p["confidence"], "calc": p["calc"]}
                   for p in sorted((p for p in plan["pallets"] if p["in_grace"]),
                                   key=lambda p: p["deadline"])],
         "markets": [{"date": nice(m["date"]), "partner": m["partner_id"], "drop": m["drop"],
@@ -690,9 +874,10 @@ def write_desk(plan, path, template_path, drafts=None):
     with open(template_path, encoding="utf-8") as f:
         page = f.read()
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    assert "/*DATA*/null" in page, "desk template is missing its data marker"
+    for marker in ("/*DATA*/null", "/*SHEET_CSS*/"):
+        assert marker in page, f"desk template is missing {marker}"
     with open(path, "w", encoding="utf-8") as f:
-        f.write(page.replace("/*DATA*/null", blob))
+        f.write(page.replace("/*SHEET_CSS*/", SHEET_CSS).replace("/*DATA*/null", blob))
 
 
 # ---------------------------------------------------------------- commands

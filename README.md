@@ -18,17 +18,24 @@ The **warehouse lead** gets one printed page, sorted by rack. No screen needed.
 
 ## What it does
 
-1. **Sorts the short-life pallets.** Anything past its date is set aside for a staff check and kept out of every offer. Everything with three days or less is ranked by the last partner distribution it can still reach, not just by its date.
-2. **Suggests who could take it.** A partner is suggested only if its storage fits, it distributes in time, and it hasn't said no to same-day offers. Partners with a trip already scheduled come first.
-3. **Drafts the offers.** One message per partner, with a `YES 12` or `PASS` reply line for each item. Staff review and send them.
-4. **Prints the pull sheet.** Only what a partner accepted and a staff member approved is printed.
+The approval page opens on a short morning briefing and three work queues:
 
-On the sample files for Friday, December 11 it found:
+1. **Check before loading.** Pallets past the date on record are kept out of every offer. The ones with cases already on open orders are listed first.
+2. **Make offers.** Each short-life pallet is ranked by the last partner distribution it can still reach, not just by its date. Every suggested partner comes with its reasons: storage on record, same-day answer, whether a pickup or delivery is already on file or an additional trip is required, and when it distributes. Staff record the reply as accept all, accept some, or pass. A "Still needs a home" list shows what is free for a new offer, separate from cases reserved in open offers.
+3. **Confirm and print.** Only what a partner accepted and a staff member approved is printed, on one page sorted by rack.
 
-- 37 short-life pallets to place (1,310 cases, about 24,900 lb), with 53 offers drafted for 21 partners
-- 16 pallets (540 cases) that are good through Sunday, when no partner distributes, so their real deadline is Saturday
-- 7 pallets past their date, 2 of them with cases already on open orders
-- 5 pallets past the printed date but still inside the food bank's own grace period
+Every calculated date shows where it came from: the printed date, the guide rule applied, and whether staff have confirmed that rule mapping.
+
+### Guide-based prototype results
+
+On the sample files for Friday, December 11:
+
+- 37 short-life pallets to place (1,310 cases, about 24,900 lb), with 53 offers suggested for 21 partners
+- 16 pallets (540 cases) that are good through Sunday, when no partner distributes, so their last chance is Saturday
+- 7 pallets past the date on record, 2 of them with cases already on open orders
+- 5 pallets past the printed date but still inside the mapped guide window
+
+These figures depend on our mapping of item codes to the food bank's guide. Of the 44 pallets listed, 35 use a mapping staff have not confirmed yet and 9 use the estimate on the export. They show the size of the opportunity. They are not food saved, and the software never decides that food is safe.
 
 ## How to try it
 
@@ -39,7 +46,7 @@ You need Python 3.10 or newer. Nothing else to install.
    ```
    python morning_move.py plan --today 2026-12-11
    ```
-3. Open `outputs/approval_desk.html` in a browser. For any offer, record what the partner said, tick **Approve**, and press **Print pull sheet**.
+3. Open `outputs/approval_desk.html` in a browser. On the first card, enter 12 under **Accept some**, tick **Staff approve for the pull sheet**, and press **Print pull sheet** in section 3.
 
 Without the browser page, the same steps work in a spreadsheet: fill in the `reply` and `staff_approved` columns of `outputs/decisions.csv`, then run `python morning_move.py sheet --today 2026-12-11` to get `outputs/pull_sheet.html`.
 
@@ -51,15 +58,18 @@ To run the checks: `python -m unittest`
 
 - Reading the six exports and the rules table, and producing the ranked list, offers, drafts, approval page and pull sheet
 - The reply loop: a pass releases the cases, a partial yes releases the difference, a reply above the offer is rejected, and nothing prints without staff approval
-- Dates worked out from the food bank's own shelf-life guide, with the rule shown on every row
-- 24 automated checks, including that no partner name ever appears in an output
+- Cases reserved in an open offer are never shown as free for another partner
+- Decisions are saved in the browser and survive a refresh. If the exports change, saved decisions are set aside instead of being applied to a different plan
+- Dates worked out from the food bank's own shelf-life guide, with the rule and its confirmation status shown on every pallet
+- The pull sheet prints on one page with 18 approved lines (checked by printing to PDF)
+- 31 automated checks, including that no partner name ever appears in an output and that the same inputs always give the same offers
 
 **Faked or stubbed for the demo:**
 
 - No partner was contacted. Replies in the demo are typed in by us.
 - The same-day flag on each partner is invented in the sample data. For a third of partners it is blank, and those are shown as unknown.
 - Offers are sized at 25 lb per expected household so one partner isn't offered everything. Staff told us there is no cap, so this number is our assumption and is one setting to change (`--ask`).
-- Which guide line applies to which item code is our mapping. Only "mixed produce boxes can be split" was confirmed by staff. Every row has a `confirmed_by_staff` column.
+- Which guide line applies to which item code is our mapping, and no date rule has been confirmed by staff yet. Only "mixed produce boxes can be split" was confirmed. The rules table has a `date_rule_confirmed` and a `split_confirmed` column for staff to fill in.
 - The Claude step was written and its safeguards are tested with stand-in replies, but it has **not been run against the live API**.
 - A partner's listed storage and a truck's planned pallets say nothing about spare room today. Staff confirm that on the call.
 
@@ -80,9 +90,13 @@ Dates come from `rules/product_rules.csv`, built from the food bank's "Expiratio
 
 ## What the food bank would need to use this
 
-- **Six exports each morning:** the Primarius inventory, orders and order lines; the Airtable partner list and distribution schedule; and the day's delivery sheets as a file.
+- **Six exports each morning**, in `data/`:
+  - from Primarius: the inventory on hand, the orders, and the order lines
+  - from Airtable: the partner list and the distribution schedule
+  - the day's delivery sheets, as a file
+- **One rules table that staff own**, `rules/product_rules.csv`. It is not an export: it is the food bank's shelf-life guide written as one row per item code, and it is meant to be edited.
 - **Someone to run it:** one command, or one request to Claude with the folder attached. Office staff have Claude; the warehouse lead only needs the printout.
-- **Staff to review `rules/product_rules.csv` once:** which guide line applies to each item code, and which products can be split.
+- **Staff to review the rules table once:** which guide line applies to each item code, and which products can be split.
 - **A real same-day flag for partners.** Even "yes / call first / no" for the top 30 partners would sharpen the list.
 - **For the Claude step:** an API key in the `ANTHROPIC_API_KEY` environment variable, and `pip install anthropic`. It sends partner IDs, order numbers, comment text, item names and case counts. No names or contact details.
 
@@ -90,7 +104,7 @@ Nothing here writes to Primarius, Airtable or any other system, and nothing is s
 
 ## What we'd build next
 
-- A one-morning trial beside the current process, measured by time to first confirmed placement and cases actually collected.
+- A trial over several mornings beside the current process, counting three things separately: cases identified, cases a partner accepted, and cases actually collected or delivered. Only the last one is food moved.
 - A way for a partner to reply to the offer without a phone call, using a channel they already have.
 
 ## Team

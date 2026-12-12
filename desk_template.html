@@ -3,145 +3,186 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Morning Move approval desk</title>
+<title>Morning Move</title>
 <style>
-:root{--ink:#16211c;--muted:#5b6a63;--line:#d5ddd8;--bg:#f4f6f3;--card:#fff;--go:#1d6b45;--go-bg:#e3f2ea;--wait:#8a5a00;--wait-bg:#fff3d6;--stop:#9b2c2c;--stop-bg:#fde8e8}
+:root{--ink:#16211c;--muted:#56655e;--line:#d5ddd8;--bg:#f4f6f3;--card:#fff;--go:#1d6b45;--go-bg:#e3f2ea;--wait:#7a5200;--wait-bg:#fff3d6;--stop:#9b2c2c;--stop-bg:#fde8e8}
 *{box-sizing:border-box}
+html{scroll-padding-top:64px}
 body{margin:0;font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg)}
 header{background:var(--ink);color:#fff;padding:14px 24px}
 header h1{margin:0;font-size:20px;font-weight:600}
 header p{margin:2px 0 0;color:#c4d0ca;font-size:13px}
-nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:8px 24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:13px}
-nav a:hover{text-decoration:underline}
-.tally{margin-left:auto;display:flex;gap:14px;font-size:13px;color:var(--muted)}
-.tally b{color:var(--ink);font-variant-numeric:tabular-nums}
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:8px 24px;display:flex;gap:8px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:5px 10px;background:#fafbfa}
+nav a:hover{background:#eef2ef}
+nav a b{font-variant-numeric:tabular-nums}
+nav a span{color:var(--muted);font-weight:400}
 main{max-width:1180px;margin:0 auto;padding:18px 24px 60px}
-h2{font-size:16px;margin:28px 0 6px}
-.lede{color:var(--muted);margin:0 0 10px;max-width:80ch}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+h2{font-size:18px;margin:34px 0 4px}
+h3{font-size:15px;margin:22px 0 4px}
+.lede{color:var(--muted);margin:0 0 10px;max-width:86ch}
+.brief{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ink);border-radius:8px;padding:12px 16px;margin-top:6px}
+.brief h2{margin:0 0 4px;font-size:18px}
+.brief p{margin:0;max-width:92ch;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
+a.tile{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--ink);text-decoration:none}
+a.tile:hover{border-color:var(--ink)}
+.tile small{display:block;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
 .tile b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 .tile span{color:var(--muted);font-size:12.5px}
-.alert{background:var(--wait-bg);border:1px solid #e6c77a;border-radius:8px;padding:10px 12px;margin-top:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:10px 0;overflow:hidden}
 .card > .top{padding:10px 12px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.card .pid{font-weight:700}
-.card .meta{color:var(--muted);font-size:13px}
+.pid{font-weight:700}
+.meta{color:var(--muted);font-size:13px}
 .when{font-size:12px;font-weight:700;border-radius:4px;padding:2px 7px;background:var(--wait-bg);color:var(--wait)}
 .when.today{background:var(--stop-bg);color:var(--stop)}
-.basis{padding:6px 12px 0;color:var(--muted);font-size:12.5px}
-.flag{display:inline-block;margin:4px 6px 0 0;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:#fafbfa}
-table{border-collapse:collapse;width:100%}
-th,td{text-align:left;padding:6px 10px;border-top:1px solid var(--line);vertical-align:middle;font-size:13px}
-th{font-size:12px;color:var(--muted);font-weight:600;border-top:0;background:#fafbfa}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.counts{padding:8px 12px 0;font-size:13px}
+.basis{padding:4px 12px 8px;color:var(--muted);font-size:12.5px}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:4px;padding:1px 6px;border:1px solid var(--line);background:#fafbfa;color:var(--ink);white-space:nowrap}
+.badge.confirmed{background:var(--go-bg);border-color:#9fcdb4;color:var(--go)}
+.badge.proposed{background:var(--wait-bg);border-color:#e6c77a;color:var(--wait)}
+.badge.estimate{background:#eef1ef;color:var(--muted)}
+.flag{display:inline-block;margin:4px 6px 0 0;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:#fafbfa;color:var(--ink)}
+details.how{display:inline-block;vertical-align:top;margin:0;padding:0;border:0;background:none}
+details.how summary{font-weight:600;font-size:12.5px;color:var(--ink);text-decoration:underline;cursor:pointer}
+details.how table{margin-top:4px;width:auto;border:1px solid var(--line)}
+details.how td{font-size:12.5px;padding:3px 8px}
+.offer{border-top:1px solid var(--line);padding:10px 12px;display:grid;grid-template-columns:minmax(260px,1fr) minmax(280px,360px);gap:14px}
+.offer.alt{background:#fbfcfb}
+.role{font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.who{font-size:16px;font-weight:700;margin:1px 0}
+.amt{font-size:13px}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:4px;padding:1px 6px;background:var(--wait-bg);color:var(--wait);margin-left:6px;vertical-align:middle}
+ul.why{list-style:none;margin:6px 0 4px;padding:0;font-size:13px}
+ul.why li{display:flex;gap:7px;align-items:baseline;padding:1px 0}
+ul.why .mk{display:inline-block;width:16px;text-align:center;font-weight:700}
+ul.why li.ok .mk{color:var(--go)}
+ul.why li.warn{font-weight:600}
+ul.why li.warn .mk{color:var(--wait)}
+ul.why li.unknown .mk{color:var(--muted)}
+.caution{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
+.act{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .reply{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .reply input[type=number]{width:62px;padding:4px 6px;border:1px solid #aab5af;border-radius:5px;font:inherit}
-button{font:inherit;font-size:12.5px;padding:4px 9px;border:1px solid #aab5af;border-radius:5px;background:#fff;cursor:pointer}
+button{font:inherit;font-size:12.5px;padding:4px 9px;border:1px solid #aab5af;border-radius:5px;background:#fff;cursor:pointer;color:var(--ink)}
 button:hover{background:#eef2ef}
 button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 button.primary{background:var(--go);border-color:var(--go);color:#fff;font-weight:600}
-.status{font-size:12px;font-weight:700;border-radius:4px;padding:2px 7px;white-space:nowrap}
+button.link{border:0;background:none;padding:0;text-decoration:underline;font-weight:600}
+.status{font-size:12px;font-weight:700;border-radius:4px;padding:2px 7px}
 .s-pending{background:#eef1ef;color:var(--muted)}
 .s-accepted{background:var(--wait-bg);color:var(--wait)}
 .s-approved{background:var(--go-bg);color:var(--go)}
 .s-passed{background:var(--stop-bg);color:var(--stop)}
+.msg{font-size:13px;font-weight:600}
+label.ok{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600}
 .foot{padding:8px 12px;background:#fafbfa;border-top:1px solid var(--line);font-size:13px}
 .foot b{font-variant-numeric:tabular-nums}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:8px 12px}
-summary{cursor:pointer;font-weight:600}
+details.alts{border-top:1px solid var(--line);padding:8px 12px;font-size:13px}
+details.alts summary{cursor:pointer;font-weight:600}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:6px 10px;border-top:1px solid var(--line);vertical-align:top;font-size:13px}
+th{font-size:12px;color:var(--muted);font-weight:600;border-top:0;background:#fafbfa}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.split{display:flex;gap:18px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+.split b{font-size:18px;display:block;font-variant-numeric:tabular-nums}
+.note{background:var(--wait-bg);border:1px solid #e6c77a;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13px;max-width:92ch}
+details.draft{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:8px 12px}
+details.draft summary{cursor:pointer;font-weight:600}
 pre{white-space:pre-wrap;font:13px/1.45 Consolas,monospace;margin:8px 0}
-.sheet{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
-.sheet h3{margin:14px 0 4px;font-size:14px;border-bottom:2px solid var(--ink);padding-bottom:2px}
-.sheet h3:first-of-type{margin-top:6px}
-.sheet td,.sheet th{border:1px solid #999}
-.box{display:inline-block;width:14px;height:14px;border:1.5px solid var(--ink)}
-.toolbar{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
-label.ok{display:flex;gap:5px;align-items:center;font-size:13px}
+.toolbar{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.paper{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px}
+/*SHEET_CSS*/
+@media (max-width:760px){.offer{grid-template-columns:1fr}}
 @media print{
   header,nav,.no-print{display:none!important}
-  body{background:#fff;font-size:11px}
+  body{background:#fff}
   main{padding:0;max-width:none}
-  .sheet{border:0;padding:0}
-  h2.sheet-title{margin:0 0 4px;font-size:16px}
+  .paper{border:0;padding:0}
+  @page{margin:10mm}
 }
 </style>
 </head>
 <body>
-<header>
-  <h1>Morning Move: <span id="day"></span></h1>
-  <p>Suggestions for staff. Nothing here is sent, and nothing is written to Primarius. Staff make every food safety and placement decision.</p>
+<header class="no-print">
+  <h1>Morning Move</h1>
+  <p><span id="day"></span> · from the morning inventory export. Suggestions for staff: nothing is sent, nothing is written to Primarius, and staff make every food safety and placement decision.</p>
 </header>
-<nav class="no-print">
-  <a href="#today">Today</a><a href="#offers">Offers</a><a href="#sheet">Pull sheet</a><a href="#drafts">Drafts</a><a href="#more">More to check</a>
-  <div class="tally">
-    <span>Waiting for a reply <b id="t-pending">0</b></span>
-    <span>Accepted, not approved <b id="t-accepted">0</b></span>
-    <span>Approved to pull <b id="t-approved">0</b> cases</span>
-    <span>Still to place <b id="t-open">0</b> cases</span>
-  </div>
+<nav class="no-print" aria-label="Work queues">
+  <a href="#check">1. Check before loading <span>(<b id="n-check">0</b> pallets)</span></a>
+  <a href="#offers">2. Make offers <span>(<b id="n-open">0</b> without a reply)</span></a>
+  <a href="#confirm">3. Confirm and print <span>(<b id="n-wait">0</b> to approve, <b id="n-appr">0</b> cases approved)</span></a>
 </nav>
 <main>
-  <section id="today" class="no-print">
+  <section class="no-print" id="brief">
+    <div class="brief"><h2>Good morning. Here is what needs moving today.</h2><p id="briefing"></p></div>
     <div class="tiles" id="tiles"></div>
-    <div id="gap"></div>
   </section>
 
-  <section id="offers" class="no-print">
-    <h2>Offers to make</h2>
-    <p class="lede">Ranked by the last distribution each pallet can still reach. First choices have cases reserved. Record what the partner says, then tick <b>Approve</b> to put it on the pull sheet. A reply alone never reaches the warehouse.</p>
+  <section class="no-print" id="check">
+    <h2>1. Check before loading</h2>
+    <p class="lede">These pallets are past the date on record. They are kept out of every offer. The first table matters most: cases from these pallets are already on open orders.</p>
+    <h3>On open orders: check before today's loading</h3>
+    <div class="card" id="holdlist"></div>
+    <h3>Past the date on record, not on any order</h3>
+    <div class="card" id="pastlist"></div>
+    <h3>Past the printed date, inside the mapped guide window</h3>
+    <p class="lede">Sorting by printed date alone would write these off. The food bank's guide allows more time for these products. This is a guide-based result, not a safety decision: staff decide.</p>
+    <div class="card" id="grace"></div>
+  </section>
+
+  <section class="no-print" id="offers">
+    <h2>2. Make offers</h2>
+    <p class="lede">Ranked by the last distribution each pallet can still reach. Record what the partner says, then approve it. A reply alone never reaches the warehouse.</p>
+    <div class="note" id="assumptions"></div>
     <div id="cards"></div>
-  </section>
 
-  <section id="sheet">
-    <h2 class="sheet-title">Warehouse pull sheet: <span id="day2"></span></h2>
-    <div class="toolbar no-print">
-      <button class="primary" onclick="window.print()">Print pull sheet</button>
-      <button onclick="exportCsv()">Save decisions.csv</button>
-      <button onclick="resetAll()">Start the morning over</button>
-    </div>
-    <div class="sheet">
-      <p style="margin:0 0 6px">Only quantities a partner accepted and a staff member approved are listed. Sorted by rack location.</p>
-      <h3>Pull for partners</h3>
-      <div id="pulls"></div>
-      <h3>Staff check before loading</h3>
-      <p style="margin:0 0 6px">Past the date on record, with cases on open orders. A staff member decides before anything is loaded.</p>
-      <div id="holds"></div>
-    </div>
-  </section>
+    <h3 id="home">Still needs a home</h3>
+    <p class="lede">Cases that are free for a new offer right now. Cases reserved in an open offer are not listed as free until that partner answers.</p>
+    <div class="split" id="splitline"></div>
+    <div class="card" id="homelist"></div>
+    <h3>Programs opportunity: mobile markets</h3>
+    <p class="lede">Not matched automatically. Planned pallets say nothing about spare room on the truck: confirm with Programs.</p>
+    <div class="card" id="markets"></div>
+    <h3>Requests already in the queue</h3>
+    <p class="lede">Partners typed these on open orders and no line has been added. A comment alone does not show the request is still unfilled, so no offer is drafted from it.</p>
+    <div class="card" id="requests"></div>
 
-  <section id="drafts" class="no-print">
-    <h2>Message drafts</h2>
-    <p class="lede">One draft per partner ID. Review, edit, and send it yourself from the channel you already use.</p>
+    <h3 id="drafts">Message drafts</h3>
+    <p class="lede">One draft per partner ID. Review, edit and send it yourself from the channel you already use.</p>
     <div id="draftlist"></div>
   </section>
 
-  <section id="more" class="no-print">
-    <h2>Staff check first</h2>
-    <p class="lede">Past the date on record. Kept out of every offer.</p>
-    <div class="card" id="checkfirst"></div>
-    <h2>Past the label date, inside the MCFB grace period</h2>
-    <p class="lede">The printed date has passed, but the food bank's own guide still allows these. Listed so they are not written off by mistake.</p>
-    <div class="card" id="grace"></div>
-    <h2>Option for Programs: mobile markets</h2>
-    <p class="lede">Not matched automatically. Planned pallets say nothing about spare room on the truck.</p>
-    <div class="card" id="markets"></div>
-    <h2>Requests already in the queue</h2>
-    <p class="lede">Partners typed these on open orders and no line has been added. No offer is drafted from them.</p>
-    <div class="card" id="requests"></div>
+  <section id="confirm">
+    <div class="no-print">
+      <h2>3. Confirm and print</h2>
+      <p class="lede">Only what a partner accepted and a staff member approved is printed.</p>
+      <h3>Accepted, waiting for staff approval</h3>
+      <div class="card" id="waitlist"></div>
+      <div class="toolbar">
+        <button class="primary" onclick="window.print()">Print pull sheet</button>
+        <button onclick="exportCsv()">Save decisions.csv</button>
+        <button onclick="resetAll()">Start the morning over</button>
+      </div>
+    </div>
+    <div class="paper" id="sheet"></div>
   </section>
 </main>
 
 <script>
 const DATA = /*DATA*/null;
-const KEY = "morning-move-" + DATA.iso;
+// The key includes a fingerprint of the offers, so decisions saved for one plan are never
+// applied to a different one.
+const KEY = "morning-move-" + DATA.iso + "-" + DATA.fingerprint;
 let decisions = {};
 try { decisions = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dec = id => decisions[id] || (decisions[id] = {reply: "", approved: false});
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(decisions)); } catch (e) {} };
+const MARK = {ok: "✓", warn: "!", unknown: "?"};
+const ZONES = {0: "Dock", 1: "Cooler", 2: "Dry racks", 3: "Freezer", 9: "Other"};
+const zoneOf = loc => loc.toUpperCase().startsWith("DOCK") ? 0 : ({C: 1, D: 2, F: 3}[loc[0].toUpperCase()] ?? 9);
 
 // Same rules as apply_decisions() in morning_move.py.
 function state(pallet, offer) {
@@ -149,7 +190,7 @@ function state(pallet, offer) {
   if (r === "") return {s: "pending", n: 0};
   if (r === "PASS") return {s: "passed", n: 0};
   const m = r.match(/^YES(?:\s+(\d+))?$/);
-  if (!m) return {s: "pending", n: 0, err: "Reply must be YES, YES and a number, or PASS"};
+  if (!m) return {s: "pending", n: 0, err: "Reply must be yes, yes with a number, or pass"};
   const n = m[1] ? parseInt(m[1], 10) : offer.cases;
   if (n > offer.cases) return {s: "pending", n: 0, err: "More than the " + offer.cases + " cases offered"};
   if (n === 0) return {s: "passed", n: 0};
@@ -161,62 +202,106 @@ function setReply(id, reply) { const d = dec(id); d.reply = reply; if (!/^YES/.t
 function setQty(id, value) { const n = parseInt(value, 10); setReply(id, Number.isFinite(n) ? "YES " + n : ""); }
 function setApproved(id, on) { dec(id).approved = on; save(); render(); }
 function resetAll() { if (confirm("Clear every reply and approval for this morning?")) { decisions = {}; save(); render(); } }
+function go(id) { const el = $(id); if (el) { if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({block: "start"}); } }
 
 function table(head, rows) {
   if (!rows.length) return "<p style='padding:10px 12px;margin:0'>None today.</p>";
   return "<table><tr>" + head.map(h => "<th" + (h.num ? " class='num'" : "") + ">" + esc(h.t || h) + "</th>").join("") + "</tr>" +
-    rows.map(r => "<tr>" + r.map((c, i) => "<td" + (head[i].num ? " class='num'" : "") + ">" + (c && c.html ? c.html : esc(c)) + "</td>").join("") + "</tr>").join("") + "</table>";
+    rows.map(r => "<tr>" + r.map((c, i) => "<td" + (head[i].num ? " class='num'" : "") + ">" + (c && c.html !== undefined ? c.html : esc(c)) + "</td>").join("") + "</tr>").join("") + "</table>";
+}
+const badge = conf => conf ? "<span class='badge " + ({"Staff-confirmed mapping": "confirmed", "Proposed mapping": "proposed", "Export estimate": "estimate"}[conf] || "") + "'>" + esc(conf) + "</span>" : "";
+const how = c => "<details class='how'><summary>How was this calculated?</summary><table>" +
+  [["Printed date", c.printed], ["Store pickup or donation date", c.pickup], ["Guide rule applied", c.rule], ["Calculated last good day", c.result], ["Rule mapping", c.mapping], ["Final decision", "Staff"]]
+    .map(r => "<tr><td>" + r[0] + "</td><td><b>" + esc(r[1]) + "</b></td></tr>").join("") + "</table></details>";
+const whyList = why => "<ul class='why'>" + why.map(w => "<li class='" + w.mark + "'><span class='mk' aria-hidden='true'>" + MARK[w.mark] + "</span><span>" + esc(w.text) + "</span></li>").join("") + "</ul>";
+const LABEL = {pending: "Suggested: no reply recorded", accepted: "Partner said yes: needs staff approval", approved: "Approved: on the pull sheet", passed: "Passed: cases released"};
+
+function sheetHtml(pulls) {
+  const now = new Date().toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+  const cases = pulls.reduce((a, x) => a + x.n, 0);
+  let h = "<div class='ps'><h1>Warehouse pull sheet: " + esc(DATA.today) + "</h1><p class='sub'>Printed " + esc(now) + ". " + pulls.length + " approved lines, " + cases + " cases. Every line below was accepted by the partner and approved by a staff member.</p>";
+  if (pulls.length) {
+    h += "<table><tr><th>Done</th><th>Location</th><th>Cases</th><th>Item</th><th>Pallet</th><th>For partner</th><th>Goes out with</th><th>Initials</th><th>Notes</th></tr>";
+    let zone = null;
+    pulls.forEach(x => {
+      const z = zoneOf(x.p.loc);
+      if (z !== zone) { zone = z; h += "<tr class='zone'><td colspan='9'>" + ZONES[z] + "</td></tr>"; }
+      h += "<tr><td><span class='tick'></span></td><td class='loc'>" + esc(x.p.loc) + "</td><td class='qty'>" + x.n + "</td><td>" + esc(x.p.item) + "</td><td>" + esc(x.p.id) + "</td><td><b>" + esc(x.o.partner) + "</b></td><td class='out'>" + esc(x.o.short) + "</td><td class='ini'></td><td class='note'></td></tr>";
+    });
+    h += "</table>";
+  } else h += "<p><b>No approved pulls yet.</b> Nothing moves for a same-day offer until staff approve it.</p>";
+  h += "<div class='hold'><h2>Do not load until checked</h2><p>Past the date on record, with cases already on open orders. A staff member checks each one and initials before it is loaded.</p>";
+  if (DATA.holds.length) {
+    h += "<table><tr><th>Checked</th><th>Location</th><th>Cases on orders</th><th>Item</th><th>Pallet</th><th>Date on record</th><th>Staff initials</th></tr>";
+    DATA.holds.forEach(r => { h += "<tr><td><span class='tick'></span></td><td class='loc'>" + esc(r.loc) + "</td><td class='qty'>" + r.cases + "</td><td>" + esc(r.item) + "</td><td>" + esc(r.pallet) + "</td><td>" + esc(r.basis) + "</td><td class='ini'></td></tr>"; });
+    h += "</table>";
+  } else h += "<p>None today.</p>";
+  return h + "</div><p class='lines'>Exceptions or changes: <span></span></p></div>";
 }
 
-const LABEL = {pending: "Waiting for a reply", accepted: "Accepted: needs approval", approved: "Approved to pull", passed: "Passed"};
-
 function render() {
-  let tPending = 0, tAccepted = 0, tApproved = 0, tOpen = 0;
-  const pulls = [];
-  $("cards").innerHTML = DATA.pallets.map(p => {
-    let pending = 0, taken = 0;
-    const rows = p.offers.map(o => {
+  let nOpen = 0, nWait = 0, cFree = 0, cReserved = 0, cWaiting = 0, cApproved = 0;
+  const pulls = [], waiting = [], homes = [];
+  $("cards").innerHTML = DATA.pallets.map((p, pi) => {
+    let pending = 0, waitingCases = 0, approvedCases = 0;
+    const why = [];
+    const blocks = p.offers.map((o, oi) => {
       const st = state(p, o), d = dec(o.id);
-      if (st.s === "pending") { pending += o.cases; tPending++; }
-      if (st.s === "accepted") { taken += st.n; tAccepted++; }
-      if (st.s === "approved") { taken += st.n; tApproved += st.n; pulls.push({p, o, n: st.n}); }
-      const yesAll = d.reply.toUpperCase() === "YES" || d.reply.toUpperCase() === "YES " + o.cases;
+      if (st.s === "pending") { pending += o.cases; nOpen++; }
+      if (st.s === "accepted") { waitingCases += st.n; nWait++; waiting.push({p, o, n: st.n}); }
+      if (st.s === "approved") { approvedCases += st.n; pulls.push({p, o, n: st.n}); }
+      if (st.s === "passed") why.push(o.partner + " passed");
+      if ((st.s === "accepted" || st.s === "approved") && st.n < o.cases) why.push(o.partner + " took " + st.n + " of " + o.cases);
+      const reply = d.reply.toUpperCase(), yesAll = reply === "YES" || reply === "YES " + o.cases;
       const qty = st.n && !yesAll ? st.n : "";
-      return "<tr><td><b>" + esc(o.partner) + "</b><br><span class='meta'>Same-day: " + esc(o.sameDay) + "</span></td>" +
-        "<td class='num'><b>" + o.cases + "</b> cases<br><span class='meta'>about " + o.lbs + " lb</span></td>" +
-        "<td>" + esc(o.handoff) + (o.notes.length ? "<br><span class='meta'>" + esc(o.notes.join("; ")) + "</span>" : "") + "</td>" +
-        "<td>" + esc(o.dist) + "</td>" +
-        "<td><div class='reply'>" +
-          "<button class='" + (yesAll ? "on" : "") + "' onclick=\"setReply('" + o.id + "','YES')\">Yes, all " + o.cases + "</button>" +
-          (p.canSplit ? "<label>Yes, <input type='number' min='1' max='" + o.cases + "' value='" + qty + "' onchange=\"setQty('" + o.id + "',this.value)\" aria-label='Cases accepted'></label>" : "") +
+      const left = o.cases - st.n;
+      const partial = (st.s === "accepted" || st.s === "approved") && left > 0
+        ? "<div class='msg'>" + st.n + " cases accepted. " + left + " cases are free for another partner. <button class='link' onclick=\"go('alts-" + pi + "')\">Review next partner</button></div>" : "";
+      return "<div class='offer" + (oi ? " alt" : "") + "'><div>" +
+        "<div class='role'>" + (oi ? "Also suggested" : "Recommended first call") + "</div>" +
+        "<div class='who'>" + esc(o.partner) + (o.extra ? "<span class='tag'>Additional trip required</span>" : "") + "</div>" +
+        "<div class='amt'>Suggested offer: <b>" + o.cases + " cases</b>, about " + o.lbs + " lb</div>" +
+        whyList(o.why) + "<p class='caution'>" + esc(o.caution) + "</p></div>" +
+        "<div class='act'><span class='status s-" + st.s + "'>" + LABEL[st.s] + (st.n ? " (" + st.n + " cases)" : "") + "</span>" +
+        "<div class='reply' role='group' aria-label='What " + esc(o.partner) + " said'>" +
+          "<button class='" + (yesAll ? "on" : "") + "' onclick=\"setReply('" + o.id + "','YES')\">Accept all " + o.cases + "</button>" +
+          (p.canSplit ? "<label>Accept some <input type='number' min='1' max='" + o.cases + "' value='" + qty + "' onchange=\"setQty('" + o.id + "',this.value)\"></label>" : "") +
           "<button class='" + (st.s === "passed" ? "on" : "") + "' onclick=\"setReply('" + o.id + "','PASS')\">Pass</button>" +
-          (d.reply ? "<button onclick=\"setReply('" + o.id + "','')\">Clear</button>" : "") +
-          (st.err ? "<span class='status s-passed'>" + esc(st.err) + "</span>" : "") +
-        "</div></td>" +
-        "<td><label class='ok'><input type='checkbox' " + (d.approved ? "checked " : "") + (st.s === "accepted" || st.s === "approved" ? "" : "disabled ") +
-          "onchange=\"setApproved('" + o.id + "',this.checked)\">Approve</label></td>" +
-        "<td><span class='status s-" + st.s + "'>" + LABEL[st.s] + (st.n ? ": " + st.n : "") + "</span></td></tr>";
+          (d.reply ? "<button onclick=\"setReply('" + o.id + "','')\">Clear</button>" : "") + "</div>" +
+        (st.err ? "<span class='status s-passed'>" + esc(st.err) + "</span>" : "") + partial +
+        "<label class='ok'><input type='checkbox' " + (d.approved ? "checked " : "") + (st.s === "accepted" || st.s === "approved" ? "" : "disabled ") +
+          "onchange=\"setApproved('" + o.id + "',this.checked)\">Staff approve for the pull sheet</label>" +
+        "<button class='link' onclick=\"go('draft-" + esc(o.partner) + "')\">Review draft for " + esc(o.partner) + "</button></div></div>";
     }).join("");
-    const open = p.balance - pending - taken;
-    tOpen += open;
-    const backups = p.backups.map(b => esc(b.partner) + " (" + esc(b.handoff) + ", distributes " + esc(b.dist) + ")").join("; ");
-    return "<div class='card'><div class='top'><span class='when" + (p.lastIso === DATA.iso ? " today" : "") + "'>Last distribution: " + esc(p.lastDist || "none in time") + "</span>" +
-      "<span class='pid'>" + esc(p.id) + "</span><span>" + esc(p.item) + "</span>" +
-      "<span class='meta'>" + esc(p.loc) + " · " + esc(p.storage) + " · " + p.balance + " cases free · " + (p.canSplit ? "can be split" : "whole pallet only") + " · last good day " + esc(p.deadline) + "</span></div>" +
-      "<div class='basis'>Date basis: " + esc(p.basis) + p.flags.map(f => "<br><span class='flag'>" + esc(f) + "</span>").join("") + "</div>" +
-      (p.offers.length ? "<table><tr><th>Partner</th><th class='num'>Offer</th><th>Goes out with</th><th>Distributes</th><th>What they said</th><th>Staff</th><th>Status</th></tr>" + rows + "</table>" : "<p style='padding:10px 12px;margin:0'>No partner fits yet.</p>") +
-      "<div class='foot'>Still to place: <b>" + open + "</b> cases" + (open && backups ? ". Next to call: " + backups : "") + "</div></div>";
+    const free = p.balance - pending - waitingCases - approvedCases;
+    cFree += free; cReserved += pending; cWaiting += waitingCases; cApproved += approvedCases;
+    if (p.unmatched > 0) why.push("no further partner fit in the first round");
+    if (free > 0) homes.push({p, pi, free, pending, waitingCases, approvedCases, why});
+    const alts = p.backups.length ? "<details class='alts' id='alts-" + pi + "'><summary>Other partners to try (" + p.backups.length + "), nothing reserved</summary>" +
+      p.backups.map(b => "<div style='margin-top:8px'><b>" + esc(b.partner) + "</b>" + (b.extra ? "<span class='tag'>Additional trip required</span>" : "") + whyList(b.why) + "</div>").join("") + "</details>"
+      : "<details class='alts' id='alts-" + pi + "'><summary>No other partner on the list</summary><p>Ask Programs about the mobile market, or review surplus options.</p></details>";
+    return "<div class='card' id='p-" + pi + "'><div class='top'><span class='when" + (p.lastIso === DATA.iso ? " today" : "") + "'>Last distribution: " + esc(p.lastDist || "none in time") + "</span>" +
+      "<span class='pid'>" + esc(p.item) + "</span><span>" + esc(p.id) + "</span>" +
+      "<span class='meta'>Rack " + esc(p.loc) + " · " + esc(p.storage) + " · " + (p.canSplit ? "can be split" : "whole pallet only") + "</span></div>" +
+      "<div class='counts'><b>" + p.onHand + "</b> cases on hand · <b>" + p.promised + "</b> promised to orders · <b>" + p.balance + "</b> available</div>" +
+      "<div class='basis'>Last good day <b>" + esc(p.deadline) + "</b> " + badge(p.conf) + " " + how(p.calc) + p.flags.map(f => "<br><span class='flag'>" + esc(f) + "</span>").join("") + "</div>" +
+      (blocks || "<div class='offer'><div>No partner fits yet.</div></div>") + alts +
+      "<div class='foot'>Free for a new offer: <b>" + free + "</b> · reserved in open offers: <b>" + pending + "</b> · accepted, awaiting approval: <b>" + waitingCases + "</b> · approved: <b>" + approvedCases + "</b></div></div>";
   }).join("");
 
-  $("t-pending").textContent = tPending; $("t-accepted").textContent = tAccepted;
-  $("t-approved").textContent = tApproved; $("t-open").textContent = tOpen;
-
-  const zone = loc => { const z = loc.toUpperCase().startsWith("DOCK") ? "DOCK" : loc[0].toUpperCase(); return ({DOCK: 0, C: 1, D: 2, F: 3}[z] ?? 9) + loc; };
-  pulls.sort((a, b) => zone(a.p.loc).localeCompare(zone(b.p.loc)) || a.o.partner.localeCompare(b.o.partner));
-  $("pulls").innerHTML = pulls.length ? table(["Done", "Location", "Pallet", "Item", {t: "Cases", num: 1}, "For partner", "Goes out with"],
-    pulls.map(x => [{html: "<span class='box'></span>"}, x.p.loc, x.p.id, x.p.item, x.n, x.o.partner, x.o.handoff])) : "<p>No approved pulls yet.</p>";
-  $("holds").innerHTML = table(["Checked", "Location", "Pallet", "Item", {t: "Cases on open orders", num: 1}, "Date basis"],
-    DATA.holds.map(h => [{html: "<span class='box'></span>"}, h.loc, h.id, h.item, h.cases, h.basis]));
+  $("n-open").textContent = nOpen; $("n-wait").textContent = nWait; $("n-appr").textContent = cApproved;
+  $("t-open").textContent = nOpen; $("t-appr").textContent = cApproved;
+  $("splitline").innerHTML = [[cFree, "free for a new offer"], [cReserved, "reserved in open offers"], [cWaiting, "accepted, awaiting approval"], [cApproved, "approved to pull"]]
+    .map(x => "<div><b>" + x[0] + "</b>" + x[1] + "</div>").join("");
+  $("homelist").innerHTML = homes.length ? table(["Item", "Pallet", "Rack", {t: "Free", num: 1}, {t: "Reserved", num: 1}, {t: "Awaiting approval", num: 1}, "Why unresolved", "Suggested next step"],
+    homes.map(h => [h.p.item, h.p.id, h.p.loc, h.free, h.pending, h.waitingCases, h.why.join("; ") || "not offered yet",
+      {html: h.p.backups.length ? "<button class='link' onclick=\"go('alts-" + h.pi + "')\">Call " + esc(h.p.backups[0].partner) + "</button>" + (h.p.backups[0].extra ? " (additional trip required)" : "") : "Ask Programs about the mobile market, or review surplus options"}]))
+    : "<p style='padding:10px 12px;margin:0'>Every available case is either in an open offer or accepted.</p>";
+  $("waitlist").innerHTML = waiting.length ? table(["Item", "Pallet", "Rack", "Partner", {t: "Cases accepted", num: 1}, "Goes out with", ""],
+    waiting.map(x => [x.p.item, x.p.id, x.p.loc, x.o.partner, x.n, x.o.handoff, {html: "<button class='primary' onclick=\"setApproved('" + x.o.id + "',true)\">Approve</button>"}]))
+    : "<p style='padding:10px 12px;margin:0'>Nothing is waiting for approval.</p>";
+  pulls.sort((a, b) => zoneOf(a.p.loc) - zoneOf(b.p.loc) || a.p.loc.localeCompare(b.p.loc) || a.o.partner.localeCompare(b.o.partner));
+  $("sheet").innerHTML = sheetHtml(pulls);
 }
 
 function exportCsv() {
@@ -235,27 +320,31 @@ function copyDraft(i, btn) {
 }
 
 function once() {
-  $("day").textContent = DATA.today; $("day2").textContent = DATA.today;
   const s = DATA.summary;
+  $("day").textContent = DATA.todayLong;
+  $("briefing").textContent = DATA.briefing;
+  $("n-check").textContent = s.check_first;
   $("tiles").innerHTML = [
-    [s.to_place, "short-life pallets to place (" + s.to_place_cases + " cases, about " + s.to_place_lbs.toLocaleString() + " lb)"],
-    [s.offers, "offers drafted for " + s.partners_offered + " partners"],
-    [s.check_first, "pallets past the date on record: staff check first"],
-    [s.hold_cases, "cases on open orders to check before loading (" + s.holds + " pallets)"],
-    [s.grace, "pallets past the label date but inside the MCFB grace period"],
-    [s.unmatched_cases, "cases with no partner match yet"],
-  ].map(t => "<div class='tile'><b>" + t[0] + "</b><span>" + esc(t[1]) + "</span></div>").join("");
-  if (s.gap_pallets) $("gap").innerHTML = "<div class='alert'><b>Calendar gap:</b> " + s.gap_pallets + " pallets (" + s.gap_cases + " cases) are good through " + esc(s.gap_day) + ", but no partner distributes that day. Their last real chance is " + esc(s.gap_last) + ".</div>";
-  $("draftlist").innerHTML = DATA.drafts.map((d, i) => "<details><summary>" + esc(d.partner) + " · " + d.items + (d.items === 1 ? " item" : " items") + "</summary><pre>" + esc(d.text) + "</pre><button onclick='copyDraft(" + i + ",this)'>Copy draft</button></details>").join("");
-  $("checkfirst").innerHTML = table(["Location", "Pallet", "Item", {t: "Days past", num: 1}, "Date basis", {t: "Cases free", num: 1}, {t: "On open orders", num: 1}],
-    DATA.checkFirst.map(p => [p.loc, p.id, p.item, p.daysPast, p.basis, p.balance, p.promised || ""]));
-  $("grace").innerHTML = table(["Location", "Pallet", "Item", {t: "Cases", num: 1}, "Good through", "Date basis"],
-    DATA.grace.map(p => [p.loc, p.id, p.item, p.cases, p.deadline, p.basis]));
+    ["#check", "Staff check first", s.check_first + " pallets", s.holds + " already on orders (" + s.hold_cases + " cases)"],
+    ["#offers", "Available to place", s.to_place_cases.toLocaleString() + " cases", "across " + s.to_place + " pallets, about " + s.to_place_lbs.toLocaleString() + " lb"],
+    ["#offers", "Weekend deadline", s.gap_cases + " cases", s.gap_pallets ? "no " + s.gap_day + " distributions; included in the available total" : "no gap in the calendar"],
+    ["#offers", "Offers without a reply", {id: "t-open"}, "of " + s.offers + " suggested for " + s.partners_offered + " partners"],
+    ["#confirm", "Approved to pull", {id: "t-appr", unit: " cases"}, "accepted by a partner and approved by staff"],
+  ].map(t => "<a class='tile' href='" + t[0] + "'><small>" + esc(t[1]) + "</small><b>" + (t[2].id ? "<span id='" + t[2].id + "' style='color:inherit;font-size:inherit'>0</span>" + (t[2].unit || "") : esc(t[2])) + "</b><span>" + esc(t[3]) + "</span></a>").join("");
+  $("assumptions").innerHTML = "<b>Guide-based prototype results.</b> " + s.proposed + " of the pallets on this page get their date from a proposed rule mapping that staff have not confirmed yet, " + s.confirmed + " from a staff-confirmed mapping, and " + s.estimate + " from the estimate on the export. " +
+    (DATA.ask ? "Suggested amounts are sized at " + DATA.ask + " lb per expected household so offers are spread across partners. That is a prototype setting, not food bank policy, and it does not show spare room: change the amount in the draft if you want to offer something different." : "");
+  const pastRow = p => [p.loc, p.id, p.item, p.daysPast, {html: esc(p.basis) + "<br>" + badge(p.conf) + " " + how(p.calc)}, p.balance, p.promised || ""];
+  const pastHead = ["Rack", "Pallet", "Item", {t: "Days past", num: 1}, "Date on record", {t: "Cases free", num: 1}, {t: "On open orders", num: 1}];
+  $("holdlist").innerHTML = table(pastHead, DATA.checkFirst.filter(p => p.promised).map(pastRow));
+  $("pastlist").innerHTML = table(pastHead, DATA.checkFirst.filter(p => !p.promised).map(pastRow));
+  $("grace").innerHTML = table(["Rack", "Pallet", "Item", {t: "Cases", num: 1}, "Mapped guide window ends", "How it was reached"],
+    DATA.grace.map(p => [p.loc, p.id, p.item, p.cases, p.deadline, {html: esc(p.basis) + "<br>" + badge(p.conf) + " " + how(p.calc)}]));
   $("markets").innerHTML = table(["Date", "Host", "Truck drop", "Doors", {t: "Households", num: 1}, {t: "Pallets planned", num: 1}],
     DATA.markets.map(m => [m.date, m.partner, m.drop, m.start, m.households, m.planned]));
   const read = DATA.requests.some(r => r.reading);
   $("requests").innerHTML = table(["Order", "Partner", "For", "Status", "What they wrote"].concat(read ? ["Claude's reading"] : [], ["Same-day flag", "Short-life pallets that fit"]),
     DATA.requests.map(r => [r.order, r.partner, r.when, r.status, r.comment].concat(read ? [r.reading] : [], [r.sameDay, r.pallets])));
+  $("draftlist").innerHTML = DATA.drafts.map((d, i) => "<details class='draft' id='draft-" + esc(d.partner) + "'><summary>" + esc(d.partner) + " · " + d.items + (d.items === 1 ? " item" : " items") + "</summary><pre>" + esc(d.text) + "</pre><button onclick='copyDraft(" + i + ",this)'>Copy draft</button></details>").join("");
   render();
 }
 once();

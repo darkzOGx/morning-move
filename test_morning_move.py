@@ -160,6 +160,86 @@ class ReplyLoop(unittest.TestCase):
         self.assertEqual(errors, [])
 
 
+class Regression(unittest.TestCase):
+    """Guards added with the three-queue page: none of it may change who is offered what."""
+
+    def test_the_same_inputs_always_give_the_same_offers(self):
+        first = [(o["offer_id"], o["cases"]) for _, o in mm.all_offers(fresh_plan()[1])]
+        second = [(o["offer_id"], o["cases"]) for _, o in mm.all_offers(fresh_plan()[1])]
+        self.assertEqual(first, second)
+        self.assertEqual(mm.plan_fingerprint(fresh_plan()[1]), mm.plan_fingerprint(fresh_plan()[1]))
+
+    def test_reserved_cases_are_never_counted_as_free(self):
+        _, plan = fresh_plan()
+        place = [p for p in plan["pallets"] if p["group"] == "to_place"]
+        mm.apply_decisions(plan, [])  # nobody has answered yet
+        for p in place:
+            offered = sum(o["cases"] for o in p["offers"])
+            self.assertEqual(p["pending"], offered, p["pallet_id"])
+            self.assertEqual(p["remaining"], p["unplaced"], p["pallet_id"])
+            self.assertEqual((p["accepted_waiting"], p["approved"]), (0, 0))
+
+    def test_free_reserved_waiting_and_approved_always_add_up(self):
+        _, plan = fresh_plan()
+        place = [p for p in plan["pallets"] if p["group"] == "to_place" and p["can_split"] and len(p["offers"]) >= 2]
+        p = next(x for x in place if x["offers"][0]["cases"] >= 4 and x["offers"][1]["cases"] >= 4)
+        a, b = p["offers"][0], p["offers"][1]
+        rows = [{"offer_id": a["offer_id"], "reply": f"YES {a['cases'] - 2}", "staff_approved": "yes"},
+                {"offer_id": b["offer_id"], "reply": f"YES {b['cases'] - 1}", "staff_approved": ""}]
+        mm.apply_decisions(plan, rows)
+        others = sum(o["cases"] for o in p["offers"][2:])
+        self.assertEqual(p["approved"], a["cases"] - 2)
+        self.assertEqual(p["accepted_waiting"], b["cases"] - 1)
+        self.assertEqual(p["pending"], others)
+        self.assertEqual(p["remaining"], p["unplaced"] + 3)
+        self.assertEqual(p["promised"] + p["pending"] + p["accepted_waiting"] + p["approved"] + p["remaining"],
+                         p["on_hand"])
+
+    def test_a_reply_recorded_against_a_different_plan_is_refused(self):
+        _, plan = fresh_plan()
+        o = mm.all_offers(plan)[0][1]
+        rows = [{"offer_id": o["offer_id"], "cases_offered": str(o["cases"] + 5), "reply": "YES",
+                 "staff_approved": "yes"}]
+        pulls, _, _, errors = mm.apply_decisions(plan, rows)
+        self.assertEqual(pulls, [])
+        self.assertEqual(len(errors), 1)
+
+    def test_every_offer_says_why_and_marks_an_additional_trip(self):
+        _, plan = fresh_plan()
+        for _, o in mm.all_offers(plan):
+            texts = [w["text"] for w in o["why"]]
+            self.assertGreaterEqual(len(texts), 4, o["offer_id"])
+            extra = any(t.startswith("Additional trip required") for t in texts)
+            self.assertEqual(extra, o["handoff"].startswith("Needs"), o["offer_id"])
+            self.assertTrue(o["caution"])
+
+    def test_every_listed_pallet_shows_where_its_date_came_from(self):
+        _, plan = fresh_plan()
+        allowed = {"Staff-confirmed mapping", "Proposed mapping", "Export estimate"}
+        for p in plan["pallets"]:
+            if p["group"] in ("to_place", "check_first"):
+                self.assertIn(p["confidence"], allowed, p["pallet_id"])
+                self.assertTrue(p["calc"]["rule"])
+
+    def test_the_pull_sheet_lists_only_approved_cases_and_the_checks(self):
+        _, plan = fresh_plan()
+        offers = [o for _, o in mm.all_offers(plan)]
+        rows = [{"offer_id": offers[0]["offer_id"], "reply": "YES", "staff_approved": "yes"},
+                {"offer_id": offers[1]["offer_id"], "reply": "YES", "staff_approved": ""}]
+        pulls, _, _, _ = mm.apply_decisions(plan, rows)
+        out = os.path.join(HERE, "outputs_test")
+        os.makedirs(out, exist_ok=True)
+        self.addCleanup(shutil.rmtree, out, True)
+        path = os.path.join(out, "pull_sheet.html")
+        mm.write_pull_sheet(plan, pulls, path)
+        with open(path, encoding="utf-8") as f:
+            page = f.read()
+        self.assertIn("1 approved lines", page)
+        self.assertIn(offers[0]["partner_id"], page)
+        self.assertEqual(page.count("class='loc'"), 1 + len(mm.holds(plan)))
+        self.assertIn("Do not load until checked", page)
+
+
 class ClaudeLayerGuards(unittest.TestCase):
     """The Claude step is tested with a stand-in reply, so no key or network is needed."""
 
