@@ -1,0 +1,31 @@
+{
+  "about": "One set of reply rules for the desk page (state() in desk_template.html) and the planner (judge_reply() in morning_move.py). Both test suites run every row. expect_state is pending, passed, accepted, approved or invalid; expect_n is the cases taken.",
+  "cases": [
+    {"reply": "", "offered": 12, "can_split": true, "approved": false, "expect_state": "pending", "expect_n": 0},
+    {"reply": "   ", "offered": 12, "can_split": true, "approved": true, "expect_state": "pending", "expect_n": 0},
+    {"reply": "PASS", "offered": 12, "can_split": true, "approved": false, "expect_state": "passed", "expect_n": 0},
+    {"reply": "PASS", "offered": 12, "can_split": false, "approved": true, "expect_state": "passed", "expect_n": 0},
+    {"reply": "pass", "offered": 12, "can_split": true, "approved": false, "expect_state": "passed", "expect_n": 0},
+    {"reply": "YES", "offered": 12, "can_split": true, "approved": false, "expect_state": "accepted", "expect_n": 12},
+    {"reply": "YES", "offered": 12, "can_split": false, "approved": true, "expect_state": "approved", "expect_n": 12},
+    {"reply": "yes", "offered": 12, "can_split": true, "approved": true, "expect_state": "approved", "expect_n": 12},
+    {"reply": "  yes  ", "offered": 12, "can_split": true, "approved": false, "expect_state": "accepted", "expect_n": 12},
+    {"reply": "YES 8", "offered": 12, "can_split": true, "approved": false, "expect_state": "accepted", "expect_n": 8},
+    {"reply": "YES 8", "offered": 12, "can_split": true, "approved": true, "expect_state": "approved", "expect_n": 8},
+    {"reply": "yes   8", "offered": 12, "can_split": true, "approved": false, "expect_state": "accepted", "expect_n": 8},
+    {"reply": "YES 08", "offered": 12, "can_split": true, "approved": false, "expect_state": "accepted", "expect_n": 8},
+    {"reply": "YES 12", "offered": 12, "can_split": false, "approved": false, "expect_state": "accepted", "expect_n": 12},
+    {"reply": "YES 0", "offered": 12, "can_split": true, "approved": true, "expect_state": "passed", "expect_n": 0},
+    {"reply": "YES 0", "offered": 12, "can_split": false, "approved": false, "expect_state": "passed", "expect_n": 0},
+    {"reply": "YES 13", "offered": 12, "can_split": true, "approved": true, "expect_state": "invalid", "expect_n": 0},
+    {"reply": "YES 8", "offered": 12, "can_split": false, "approved": true, "expect_state": "invalid", "expect_n": 0},
+    {"reply": "YES8", "offered": 12, "can_split": true, "approved": false, "expect_state": "invalid", "expect_n": 0},
+    {"reply": "YES -1", "offered": 12, "can_split": true, "approved": false, "expect_state": "invalid", "expect_n": 0},
+    {"reply": "YES 8.5", "offered": 12, "can_split": true, "approved": false, "expect_state": "invalid", "expect_n": 0},
+    {"reply": "YES ８", "offered": 12, "can_split": true, "approved": false, "expect_state": "invalid", "expect_n": 0},
+    {"reply": "Y", "offered": 12, "can_split": true, "approved": false, "expect_state": "invalid", "expect_n": 0},
+    {"reply": "NO", "offered": 12, "can_split": true, "approved": false, "expect_state": "invalid", "expect_n": 0},
+    {"reply": "PASS 3", "offered": 12, "can_split": true, "approved": false, "expect_state": "invalid", "expect_n": 0},
+    {"reply": "sure thing", "offered": 12, "can_split": true, "approved": true, "expect_state": "invalid", "expect_n": 0}
+  ]
+}

@@ -154,6 +154,13 @@ button.count:hover {box-shadow:inset 0 0 0 1px currentColor}
 .decision input {border:1px solid #92af9e;border-radius:9px;padding:9px 11px;width:92px;font-size:1rem}
 .decision:focus,.detail:focus {outline:none}
 .error {color:#a3351d;font-size:0.875rem;font-weight:600}
+.saving {color:var(--sub);font-size:0.8125rem;font-weight:600;white-space:nowrap;animation:late 0s .4s both}
+/* A save that comes back quickly never flashes a "Saving…" mark on the offer. The status at the
+   top of the page changes at once, so it never says "Saved" while a change is still on its way. */
+@keyframes late {from {visibility:hidden} to {visibility:visible}}
+#saved a {color:inherit;font-weight:700}
+.field-input {display:block;border:1px solid #92af9e;border-radius:9px;padding:9px 11px;width:100%;max-width:220px;min-height:44px;font-size:1rem;margin:6px 0 16px;text-transform:uppercase}
+.saving-note {margin:0 0 10px;padding:8px 12px;border:2px solid #78420f;border-radius:8px;font-weight:700}
 .detail-foot {border-top:1px solid var(--line);margin:auto -28px 0;padding:15px 28px;gap:8px 16px;flex-wrap:wrap;font-size:0.84375rem}
 .detail-foot .icon {width:17px}
 .detail-foot .link {font-size:0.84375rem}
@@ -943,20 +950,334 @@ function tally() {
   totals.free=homes.reduce((sum,x)=>sum+x.free,0);
   return {groups,totals,pallets,homes};
 }
-function notice(text) {
+function notice(text,ms=3000) {
   clearTimeout(noticeTimer);
   $("toast").textContent=text;
-  noticeTimer=setTimeout(()=>$("toast").textContent="",3000);
+  noticeTimer=setTimeout(()=>$("toast").textContent="",ms);
 }
 function persist() {
+  if(sync) return persistSync();
   try {localStorage.setItem(KEY,JSON.stringify(decisions));storageStatus(true);}
   catch { storageStatus(false); }
 }
+
+// ---------------------------------------------------------------- shared decisions
+// On the hosted desk (and the local helper with a store), every change shows at once and is
+// saved to the server in the background. `confirmed` is what the server last acknowledged;
+// `inflight` and `queued` are unsent changes, at most one of each per offer, sent one at a time
+// per offer so an approve followed by an undo can never land in the wrong order. `decisions`
+// is derived from them, so state(), tally() and every view read it unchanged. A refused save
+// (someone else changed it first, or the reply breaks the rules) is rolled back with a message.
+// Opened from disk, or with no store on the server, the page works exactly as before.
+const PLAN = DATA.iso + "-" + DATA.fingerprint;
+const SYNC_KEY = KEY + "-shared", INITIALS_KEY = "morning-move-initials";
+let sync = false, confirmed = {}, stopped = false, signedOut = false, failing = false;
+let retryTimer, retryDelay = 1000, pendingMigration = null, loadBatch = null;
+let SYNC_TIMEOUT = 10000, pullFails = 0, startDelay = 2000, greeted = false;
+// Every request gives up after SYNC_TIMEOUT, so a hung connection is retried, not waited on forever.
+function timedFetch(url, options={}) {
+  const stop = new AbortController(), timer = setTimeout(()=>stop.abort(), SYNC_TIMEOUT);
+  return fetch(url, {cache:"no-store", ...options, signal:stop.signal}).finally(()=>clearTimeout(timer));
+}
+const inflight = new Map(), queued = new Map();
+const unsent = id => queued.get(id) || inflight.get(id);
+const confirmedOf = id => confirmed[id] || {reply:"",approved:false,rev:0};
+function rebuild() {
+  const out = {};
+  for(const [id,r] of Object.entries(confirmed)) out[id] = {reply:r.reply, approved:r.approved===true};
+  for(const id of new Set([...inflight.keys(),...queued.keys()])){
+    const e = unsent(id), c = confirmedOf(id);
+    // An approval counts only once the server has it; an undo counts at once.
+    const done = e.approved && c.approved===true && c.reply===e.reply;
+    out[id] = {reply:e.reply, approved:done, saving:e.approved && !done};
+  }
+  decisions = out;
+}
+function persistSync() {
+  const outbox = [...new Set([...inflight.keys(),...queued.keys()])].map(id=>({id,...unsent(id)}));
+  try {localStorage.setItem(SYNC_KEY,JSON.stringify({confirmed,outbox}));$("storage-warning").hidden=true;}
+  catch {$("storage-warning").hidden=false;}   // unsent changes would not survive a reload
+}
+function savingApprovals() {
+  return [...new Set([...inflight.keys(),...queued.keys()])]
+    .filter(id=>unsent(id).approved!==(confirmedOf(id).approved===true)).length;
+}
+function syncStatus() {
+  if(!sync) return;
+  const waiting = inflight.size + queued.size, unreachable = failing || pullFails >= 2;
+  const [ok,text,title] = stopped ? [false,"Reload to keep saving","This page is for an older plan. Reload it."]
+    : signedOut ? [false,'<a href="/login" target="_blank" rel="noopener">Sign in again</a> to save',"Your session ended. Changes are kept here until you sign in again."]
+    : unreachable && waiting ? [false,"Not saved yet — retrying","The server did not answer. Changes are kept here and sent again."]
+    : unreachable ? [false,"Can’t reach the shared desk","Showing what was last saved. Other people’s changes will appear when the connection is back."]
+    : waiting ? [true,"Saving…","Sending changes to the shared desk"]
+    : [true,"Saved for everyone","Replies and approvals are shared with everyone using this desk"];
+  $("saved").innerHTML = (ok?icon("tick"):icon("warn")) + text;
+  $("saved").title = title;
+}
+function enqueue(id, reply, approved) {
+  if(!sync) { decisions[id] = {reply,approved}; persist(); return; }
+  queued.set(id, {reply, approved});
+  rebuild(); persist(); syncStatus(); pump();
+}
+function pump() {
+  if(!sync || stopped) return;
+  for(const id of [...queued.keys()]) {
+    if(inflight.has(id)) continue;
+    send(id);
+    if(failing || signedOut) break;   // while the server is not answering, try one change, not all of them
+  }
+}
+function retryLater() {
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(()=>{retryTimer=null;pump();}, retryDelay*(0.75+Math.random()/2));
+  retryDelay = Math.min(retryDelay*2, 30000);
+}
+// Sharing was turned off on the server: carry on in this browser, keeping every change made here.
+function leaveSync() {
+  for(const id of new Set([...inflight.keys(),...queued.keys()])) {
+    const e = unsent(id);
+    confirmed[id] = {reply:e.reply, approved:e.approved};
+  }
+  inflight.clear(); queued.clear(); clearTimeout(retryTimer);
+  sync = false;
+  decisions = {};
+  for(const [id,r] of Object.entries(confirmed)) if(r.reply) decisions[id] = {reply:r.reply, approved:r.approved===true};
+  try {localStorage.removeItem(SYNC_KEY);} catch {}
+  $("saved").title = "Replies and approvals are saved in this browser";
+  persist(); render(true);
+  notice("The shared desk is turned off. Replies and approvals are now saved in this browser only.", 8000);
+}
+function cleanRecord(r) {
+  return r && typeof r==="object" ? {reply:String(r.reply||""), approved:r.approved===true, rev:Number(r.rev)||0,
+    at:String(r.at||""), by:String(r.by||"")} : null;
+}
+async function send(id) {
+  const entry = queued.get(id);
+  queued.delete(id); inflight.set(id, entry);
+  let res, body = {};
+  try {
+    res = await timedFetch("/decisions", {method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({plan:PLAN, offer_id:id, reply:entry.reply, approved:entry.approved,
+        base_rev:confirmedOf(id).rev, by:localStorage.getItem(INITIALS_KEY)||""})});
+    body = await res.json().catch(()=>({}));
+  } catch { res = null; }
+  if(!sync) return;
+  inflight.delete(id);
+  const status = res ? res.status : 0;
+  if(status===404) {queued.set(id, entry); return leaveSync();}
+  if(status===200 || status===409 || status===422) {
+    failing = signedOut = false; retryDelay = 1000; pullFails = 0;
+    const record = cleanRecord(body.record);
+    if(status===200) {
+      if(record) confirmed[id] = record;
+      batchDone(id, true);
+    } else {
+      batchDone(id, false);
+      rollback(id, status===409 ? record : null, status===409 ? conflictText(id, record) : refusedText(id, body.error));
+      return;
+    }
+  } else {
+    if(!queued.has(id)) queued.set(id, entry);   // keep it; a newer change to this offer wins
+    if(status===410) {stopped = true; notice("This page is for an older plan. Reload it to keep saving.");}
+    else if(status===401) {if(!signedOut) notice("Your session ended. Sign in again in another tab; changes are kept here."); signedOut = true; retryLater();}
+    else {failing = true; retryLater();}
+  }
+  rebuild(); persist(); syncStatus(); refresh();
+  if(status===200) pump();
+}
+function offerName(id) { const x = offers[byId.get(id)]; return x ? `${x.o.partner} · ${x.p.item}` : id; }
+function describe(r) { return r && r.reply ? r.reply + (r.approved ? ", approved" : "") : "no reply"; }
+function conflictText(id, r) {
+  return `${offerName(id)}: ${r && r.by ? r.by : "someone else"} changed this first. Now showing ${describe(r)}.`;
+}
+function refusedText(id, reason) { return `${offerName(id)}: not saved. ${reason || "The reply is not valid for this offer."}`; }
+function rollback(id, serverRecord, reason) {
+  queued.delete(id);
+  if(serverRecord) confirmed[id] = serverRecord;
+  rebuild(); persist(); syncStatus(); refresh();
+  notice(reason, 8000);
+}
+function batchDone(id, saved) {
+  if(!loadBatch || !loadBatch.ids.has(id)) return;
+  loadBatch.ids.delete(id);
+  loadBatch[saved?"saved":"refused"]++;
+  if(!loadBatch.ids.size) {
+    const {saved:ok, refused} = loadBatch;
+    loadBatch = null;
+    setTimeout(()=>notice(`Loaded decisions: ${count(ok,"save")} for everyone${refused?`, ${count(refused,"row")} refused because the offer changed first or the reply did not fit`:""}.`, 8000), 0);
+  }
+}
+let refreshQueued = false;
+function refresh() {
+  // Re-render once per burst of server answers, keeping the open offer and keyboard focus.
+  // Never while someone is typing: that would wipe the field. It runs when they leave it.
+  if(refreshQueued) return;
+  refreshQueued = true;
+  queueMicrotask(()=>{
+    refreshQueued = false;
+    const el = document.activeElement;
+    if(el && el.matches("input,textarea,select") && !modal.contains(el)) {
+      el.addEventListener("blur", refresh, {once:true});
+      return;
+    }
+    const d = el?.dataset || {}, keep = el?.id ? "#"+el.id
+      : d.action ? `[data-action="${d.action}"]${d.i!==undefined?`[data-i="${d.i}"]`:""}` : null;
+    render(true);
+    if(keep && !modal.open) document.querySelector(keep)?.focus({preventScroll:true});
+  });
+}
+function beginSync(serverDecisions, stored) {
+  const earlier = stored ? null : migrationFrom(decisions);
+  sync = true;
+  confirmed = {};
+  for(const [id,r] of Object.entries(serverDecisions || stored?.confirmed || {})) if(byId.has(id) && r) confirmed[id] = cleanRecord(r);
+  for(const e of (stored && Array.isArray(stored.outbox) ? stored.outbox : []))
+    if(e && byId.has(e.id)) queued.set(e.id, {reply:String(e.reply||""), approved:e.approved===true});
+  rebuild(); persist(); syncStatus(); render(true); pump();
+  pendingMigration = earlier;
+}
+function greet() {
+  // Asked once the server has answered, so a slow start never puts a dialog in the way.
+  if(greeted) return;
+  greeted = true;
+  if(localStorage.getItem(INITIALS_KEY)===null) askInitials();
+  else offerMigration();
+}
+async function startSync() {
+  // A plan built from uploaded exports lives in this browser only, so the server cannot check
+  // replies against it. Its decisions stay in this browser, as they do when opened from disk.
+  if(!location.protocol.startsWith("http") || uploaded) return;
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); } catch {}
+  if(stored && typeof stored==="object" && stored.confirmed) {
+    // This browser has shared before: show what it last knew at once, then catch up. If the
+    // server is slow or down, the page still works and keeps changes until it answers.
+    beginSync(null, stored);
+    if(await pullShared()) greet();
+    else if(sync && !signedOut && !stopped) {pullFails = 2; syncStatus();}   // say so now, not at the next check
+    return;
+  }
+  let res, body;
+  try {
+    res = await timedFetch("/decisions?plan=" + encodeURIComponent(PLAN));
+    if(res.status===410) return notice("This page is for an older plan. Reload it to see this morning’s plan.");
+    if(res.ok) body = await res.json();
+  } catch { res = null; }
+  if(res && !res.ok && res.status<500 && res.status!==401) return;   // sharing is not set up here
+  if(!body || typeof body.decisions!=="object") {
+    // The server is there but the shared store did not answer. Work in this browser and keep
+    // trying; what is recorded meanwhile is offered for the shared desk once it answers.
+    $("saved").innerHTML = icon("warn")+"Saved in this browser only";
+    $("saved").title = "The shared desk is not answering yet. Still trying.";
+    setTimeout(startSync, startDelay*(0.75+Math.random()/2));
+    startDelay = Math.min(startDelay*2, 30000);
+    return;
+  }
+  beginSync(body.decisions, null);
+  greet();
+}
+// Decisions this browser recorded before sharing was turned on are offered, never uploaded silently.
+function migrationFrom(local) {
+  const found = {};
+  for(const [id,d] of Object.entries(local || {})) {
+    const i = byId.get(id);
+    if(i===undefined || !d || !String(d.reply||"").trim()) continue;
+    const {s} = state(offers[i], d);
+    if(s!=="pending") found[id] = {reply:String(d.reply).trim().toUpperCase(), approved:s==="approved"};
+  }
+  return Object.keys(found).length ? found : null;
+}
+function offerMigration() {
+  if(!pendingMigration) return;
+  const found = pendingMigration;
+  pendingMigration = null;
+  reviewLoad("this browser from before sharing was turned on", {found, skipped:{other:0,changed:0,invalid:0}});
+}
+function askInitials() {
+  openDialog("Your initials",`<p>Replies and approvals are now shared with everyone using this desk. Your initials are saved with each change you make, so others can see who changed what. This is optional.</p>
+    <form id="initials-form"><label for="initials-input">Initials</label>
+    <input id="initials-input" class="field-input" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div class="between">${btn("skip-initials","Skip","","btn",'type="button"')}<button class="btn primary" type="submit">Save</button></div></form>`);
+  $("initials-input").focus();
+}
+function saveInitials(text) {
+  try { localStorage.setItem(INITIALS_KEY, String(text||"").toUpperCase().replace(/[^A-Z]/g,"").slice(0,4)); } catch {}
+  modal.close();
+  offerMigration();
+}
+async function resetShared() {
+  let res, body = {};
+  try {
+    res = await timedFetch("/decisions/reset", {method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({plan:PLAN, by:localStorage.getItem(INITIALS_KEY)||""})});
+    body = await res.json().catch(()=>({}));
+  } catch { res = null; }
+  if(!res || res.status!==200) return notice("Not cleared: " + (body.error || "the server did not answer. Try again."), 8000);
+  queued.clear();
+  confirmed = {};
+  for(const [id,r] of Object.entries(body.decisions || {})) if(byId.has(id)) confirmed[id] = cleanRecord(r);
+  rebuild(); persist(); syncStatus();
+  resetFilters(); current = 0;
+  history.pushState(null,"","#offers"); navigate();
+  notice("Replies and approvals cleared for everyone.");
+}
+window.addEventListener("online", ()=>{ if(sync) {retryDelay = 1000; pump(); pullShared();} });
+
+// Stay current: fetch what others saved on focus, when the tab comes back, and every 15 seconds
+// while it is visible. Offers with a change of our own still unsent are left alone.
+let updatedNote = null;
+let pulling = false;
+async function pullShared() {
+  // Resolves true when the server answered. Only one request at a time.
+  if(!sync || stopped || document.hidden || pulling) return false;
+  pulling = true;
+  let res = null, body;
+  try {
+    res = await timedFetch("/decisions?plan=" + encodeURIComponent(PLAN));
+    if(res.ok) body = await res.json();
+  } catch { res = null; }
+  pulling = false;
+  if(!sync) return false;
+  if(res?.status===404) {leaveSync(); return false;}
+  if(res?.status===410) {stopped = true; syncStatus(); return false;}
+  if(res?.status===401) {signedOut = true; syncStatus(); return false;}
+  if(!body || typeof body.decisions!=="object") {pullFails++; syncStatus(); return false;}
+  const back = signedOut || failing || pullFails;
+  signedOut = false; pullFails = 0;
+  if(back) {failing = false; retryDelay = 1000; syncStatus(); pump(); greet();}
+  const changed = [];
+  for(const [id,r] of Object.entries(body.decisions)) {
+    if(!byId.has(id) || unsent(id)) continue;
+    const rec = cleanRecord(r), old = confirmed[id];
+    if(!rec || (old && rec.rev <= old.rev)) continue;
+    if(!old || old.reply!==rec.reply || old.approved!==rec.approved) changed.push(id);
+    confirmed[id] = rec;
+  }
+  if(!changed.length) return true;
+  rebuild(); persist();
+  const open = offers[current]?.o.id;
+  if(changed.includes(open)) {
+    const r = confirmed[open];
+    updatedNote = {id:open, text:`${r.by || "Someone"} just changed this offer: ${describe(r)}.`};
+  }
+  refresh();
+  return true;
+}
+window.addEventListener("focus", pullShared);
+document.addEventListener("visibilitychange", pullShared);
+setInterval(pullShared, 15000);
+// Opened from disk, two tabs share one set of decisions instead of overwriting each other.
+window.addEventListener("storage", event=>{
+  if(sync || event.key!==KEY) return;
+  try { const saved = JSON.parse(event.newValue || "{}"); decisions = saved && typeof saved==="object" ? saved : {}; }
+  catch { return; }
+  refresh();
+});
 function change(i,reply,approved=false) {
   const {o}=offers[i];
-  decisions[o.id]={reply,approved};
   partial=false;
-  persist();
+  updatedNote=null;
+  enqueue(o.id,reply,approved);
   render(true);
   // A second click must not hit the new approval button or the following row.
   document.querySelectorAll('[data-action="approve"],[data-action="undo"]').forEach(button=>{
@@ -973,7 +1294,7 @@ function approve(i,on) {
   const {s}=state(offers[i]);
   if(!["accepted","approved"].includes(s)) return;
   change(i,decisions[offers[i].o.id].reply,on);
-  notice(on?"Added to the pull sheet.":"Removed from the pull sheet.");
+  notice(on?(sync?"Saving the approval. It goes on the pull sheet once saved.":"Added to the pull sheet."):"Removed from the pull sheet.");
 }
 function parseCsv(text) {
   const rows=[];
@@ -1031,7 +1352,8 @@ function reviewLoad(name,{error,found,skipped}) {
     <div class="between"><span></span>${btn("dismiss","Close")}</div>`);
   incoming=found;
   openDialog("Load saved decisions?",`<p><b>${count(all.length,"decision")}</b> in ${esc(name)}, ${approved} approved for the pull sheet.</p>
-    ${here?`<p class="notes warn">This replaces the ${count(here,"decision")} recorded in this browser.</p>`:""}${notes}
+    ${sync?`<p class="notes warn">Each offer in it replaces what is recorded for that offer on the shared desk, for everyone.</p>`
+      :here?`<p class="notes warn">This replaces the ${count(here,"decision")} recorded in this browser.</p>`:""}${notes}
     <div class="between">${btn("dismiss","Cancel")}${btn("confirm-load",`Load ${count(all.length,"decision")}`,"","btn primary")}</div>`);
 }
 $("load-file").addEventListener("change",async event=>{
@@ -1105,7 +1427,7 @@ function renderList(keepDetail=false) {
       <div><button data-action="pick" data-i="${i}" ${tab} ${i===current?'aria-current="true"':""}
         aria-label="${title(p)} · ${esc(o.partner)} · ${qty} · ${esc(p.loc)} · ${labels[s]}"><strong>${title(p)}</strong></button>
         <small>${esc(o.partner)} &nbsp;·&nbsp; ${offerMetric(i,qty,"metric",tab)} &nbsp;·&nbsp; ${esc(p.loc)}</small></div>
-      <span class="spacer"></span>${s==="pending"?icon("right"):`<span class="tag ${s}">${s==="accepted"?"Review":labels[s]}</span>`}</div>`;
+      <span class="spacer"></span>${unsent(o.id)?'<span class="saving">Saving…</span>':""}${s==="pending"?icon("right"):`<span class="tag ${s}">${s==="accepted"?"Review":labels[s]}</span>`}</div>`;
   }).join("") || empty(offers.length?"No offers match this search or filter.":"No offers in this plan.",offers.length?btn("clear-search","Clear filters"):"");
   list.scrollTop=top;
   $("offers").classList.toggle("reading",reading);
@@ -1168,6 +1490,11 @@ function approvalReminder(p) {
   return esc(note||"Check timing and space before approving.");
 }
 function decision(entry) {
+  const mark=unsent(entry.o.id)?`<p class="saving">Saving…</p>`:"";
+  const note=updatedNote&&updatedNote.id===entry.o.id?`<p class="notes warn">${esc(updatedNote.text)}</p>`:"";
+  return note+mark+decisionBody(entry);
+}
+function decisionBody(entry) {
   const {o,p}=entry, {s,n,invalid}=state(entry);
   const clear=btn("clear-reply","Clear reply","","link");
   const nextLabel=filtered().some(i=>state(offers[i]).s==="pending")?"Next offer":snapshot.groups.pending.length?"All offers":"Pull sheet";
@@ -1191,7 +1518,7 @@ function decision(entry) {
   }
   if(s==="accepted"){
     return `<h3>${esc(o.partner)} accepted ${offerMetric(current,count(n))}</h3><p>${approvalReminder(p)}${freeText}</p>
-      <div class="group">${btn("approve",`Approve ${count(n)} for pull sheet`,"check","btn primary")}${clear}<span class="spacer"></span>${next}</div>`;
+      <div class="group">${decisions[o.id]?.saving?btn("approve","Saving…","","btn primary","disabled"):btn("approve",`Approve ${count(n)} for pull sheet`,"check","btn primary")}${clear}<span class="spacer"></span>${next}</div>`;
   }
   return `<h3>${offerMetric(current,count(n))} approved for ${esc(o.partner)}</h3><p>Added to the warehouse pull sheet.${freeText}</p>
     <div class="group">${btn("next-open",`${nextLabel} ${icon("arrow")}`,"","btn primary")}${nextLabel==="Pull sheet"?"":goTo("confirm","View pull sheet")}<span class="spacer"></span>${btn("undo","Undo approval","","link")}</div>`;
@@ -1256,7 +1583,7 @@ function renderConfirm(){
     return `<div class="line clickable">${lineName(x.p)}
       <div class="explain">${offerMetric(i,`${count(state(x).n)} for ${esc(x.o.partner)}`,"metric card-link")}<small>${time(x.o.handoff)}</small><small>${approvalReminder(x.p)}</small></div>
       ${btn("pick","Review","","link",`data-i="${i}"`)}
-      ${btn("approve","Approve","check","btn primary",`data-i="${i}"`)}</div>`;
+      ${decisions[x.o.id]?.saving?btn("approve","Saving…","","btn primary",`data-i="${i}" disabled`):btn("approve","Approve","check","btn primary",`data-i="${i}"`)}</div>`;
   }).join("");
   const printAction=btn("print","Print pull sheet","print","btn primary");
   return sectionHead("Pull sheet",`${metric("approved",count(totals.approved))} approved. The printed sheet includes checks on open orders.`,
@@ -1277,6 +1604,9 @@ function updateSheet() {
   document.querySelector("#sheet .sub").innerHTML=`<b>${metric("approved",pullTotal)}.</b> Printed ${esc(now)}. Pull only the quantities accepted by partners and approved by staff.`;
   const emptyRow=document.querySelector("#sheet .empty-pulls");
   $("pulls")?.remove();
+  $("saving-note")?.remove();
+  const saving=sync?savingApprovals():0;
+  if(saving) emptyRow.insertAdjacentHTML("beforebegin",`<p id="saving-note" class="saving-note" role="status">${count(saving,"approval change")} still saving. Lines appear here only once saved. Wait before printing.</p>`);
   emptyRow.hidden=pulls.length>0;
   if(!pulls.length) return;
   let zone;
@@ -1812,6 +2142,7 @@ function pick(i) {
   if(!reading) queueY=window.scrollY;
   reading=true;
   partial=false;
+  if(current!==i) updatedNote=null;
   current=i;
   if(!filtered().includes(i)) resetFilters();
   if(page!=="offers") {
@@ -1954,6 +2285,14 @@ document.addEventListener("click",event=>{
     case "confirm-load":{
       if(!incoming) break;
       const loaded=Object.keys(incoming).length;
+      if(sync){
+        const rows=incoming;incoming=null;
+        loadBatch={ids:new Set(Object.keys(rows)),saved:0,refused:0};
+        modal.close();resetFilters();navigate();
+        for(const [id,d] of Object.entries(rows)) enqueue(id,d.reply,d.approved);
+        notice(`Saving ${count(loaded,"decision")}…`);
+        break;
+      }
       decisions=incoming;incoming=null;persist();modal.close();resetFilters();
       navigate();notice(`Loaded ${count(loaded,"decision")}.`);
       break;
@@ -1964,14 +2303,33 @@ document.addEventListener("click",event=>{
       history.replaceState(null,"","#offers");location.reload();break;
     case "ask-example":askSend(askExamples()[i]);break;
     case "ask-clear":chat=[];render();$("ask-input")?.focus();break;
-    case "print":printOut("sheet");break;
+    case "print":
+      if(sync && savingApprovals()) {
+        const down=failing||signedOut||stopped||pullFails>=2;
+        openDialog("Approvals are still saving",`<p>${count(savingApprovals(),"approval change")} ${savingApprovals()===1?"has":"have"} not reached the server yet, so the pull sheet may be missing lines. ${down?"The shared desk is not answering right now. You can print the lines already saved; the sheet will say that some are missing.":"Wait for “Saved for everyone” at the top of the page, then print."}</p>
+          <div class="between">${btn("print-saved","Print saved lines only")}${btn("dismiss",down?"Cancel":"Wait","","btn primary")}</div>`);
+        break;
+      }
+      printOut("sheet");break;
+    case "print-saved":printOut("sheet");break;
+    case "skip-initials":saveInitials("");break;
     case "print-checks":printOut("checks");break;
     case "print-calls":printOut("calls");break;
     case "reset":
+      if(sync){
+        openDialog("Reset this morning for everyone?",`<p>This clears all replies and staff approvals for ${esc(DATA.todayLong)} <b>for everyone using the shared desk</b>, not only this browser. Save a copy first if needed.</p>
+          <label for="reset-word">Type RESET to confirm</label><input id="reset-word" class="field-input" autocomplete="off" spellcheck="false">
+          <div class="between">${btn("dismiss","Cancel")}${btn("confirm-reset","Clear for everyone","","btn danger")}</div>`);
+        break;
+      }
       openDialog("Reset this morning?",`<p>This clears all replies and staff approvals for ${esc(DATA.todayLong)} in this browser. Save a copy first if needed.</p>
         <div class="between">${btn("dismiss","Cancel")}${btn("confirm-reset","Clear replies and approvals","","btn danger")}</div>`);
       break;
     case "confirm-reset":
+      if(sync){
+        if(($("reset-word")?.value||"").trim().toUpperCase()!=="RESET"){$("reset-word")?.focus();notice("Type RESET to clear the shared desk.");break;}
+        modal.close();resetShared();break;
+      }
       decisions={};persist();modal.close();resetFilters();current=0;
       history.pushState(null,"","#offers");navigate();notice("Replies and approvals cleared.");break;
   }
@@ -1981,6 +2339,7 @@ document.addEventListener("change",event=>{
   if(event.target.id==="data-date") dataDate=event.target.value;
 });
 document.addEventListener("submit",event=>{
+  if(event.target.id==="initials-form"){event.preventDefault();saveInitials($("initials-input").value);return;}
   if(event.target.id==="data-form"){event.preventDefault();dataSend();return;}
   if(event.target.id!=="ask-form") return;
   event.preventDefault();
@@ -1996,6 +2355,7 @@ window.addEventListener("hashchange",navigate);
 phone.addEventListener("change",()=>render(true));
 if(uploaded) document.querySelector("footer div").textContent="Uploaded exports · Staff review all offers. Nothing is sent automatically.";
 navigate();
+startSync();
 </script>
 </body>
 </html>

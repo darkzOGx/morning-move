@@ -6,6 +6,8 @@
 __pycache__/
 *.pyc
 outputs_test/
+# Replies and approvals the local helper shares between tabs
+outputs/.shared_decisions.json*
 
 # Vercel project link (local only)
 .vercel

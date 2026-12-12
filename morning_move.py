@@ -474,7 +474,7 @@ def parse_reply(text, offered):
         return "pending", 0
     if t == "PASS":
         return "passed", 0
-    m = re.fullmatch(r"YES(?:\s+(\d+))?", t)
+    m = re.fullmatch(r"YES(?:\s+([0-9]+))?", t)
     if not m:
         raise ValueError(f"reply '{text}' is not YES, YES <cases> or PASS")
     n = int(m.group(1)) if m.group(1) else offered
@@ -483,6 +483,15 @@ def parse_reply(text, offered):
     if n == 0:
         return "passed", 0
     return "accepted", n
+
+
+def judge_reply(text, offered, can_split):
+    """parse_reply() plus the split rule. Same rules as state() in desk_template.html;
+    rules/reply_cases.json holds the cases both must agree on."""
+    state, n = parse_reply(text, offered)
+    if state == "accepted" and n < offered and not can_split:
+        raise ValueError("this pallet cannot be split: reply must be YES for all or PASS")
+    return state, n
 
 
 def apply_decisions(plan, decisions):
@@ -500,9 +509,7 @@ def apply_decisions(plan, decisions):
                 if (d.get("reply") or "").strip() and recorded and int(float(recorded)) != o["cases"]:
                     raise ValueError(f"the plan changed since this reply was recorded "
                                      f"({recorded} cases then, {o['cases']} now): record it again")
-                state, n = parse_reply(d.get("reply", ""), o["cases"])
-                if state == "accepted" and n < o["cases"] and not p["can_split"]:
-                    raise ValueError("this pallet cannot be split: reply must be YES for all or PASS")
+                state, n = judge_reply(d.get("reply", ""), o["cases"], p["can_split"])
             except ValueError as e:
                 errors.append(f"{o['offer_id']}: {e}")
                 state, n = "pending", 0

@@ -23,7 +23,9 @@ import re
 import sys
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
+import decision_store
 import morning_move as mm
 
 MODEL = "claude-opus-5-5"
@@ -141,8 +143,10 @@ def readiness():
     return True, ""
 
 
-def make_handler(desk_html, context):
+def make_handler(desk_html, context, store=None):
+    """store: where shared replies and approvals live (decision_store); None keeps them in each browser."""
     page = desk_html.encode("utf-8")
+    cat = decision_store.catalog(desk_html) if store else None
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):  # keep the terminal quiet
@@ -157,7 +161,14 @@ def make_handler(desk_html, context):
             self.end_headers()
             self.wfile.write(body)
 
+        def send_json(self, code, payload):
+            self.send_text(code, json.dumps(payload, ensure_ascii=False), "application/json")
+
         def do_GET(self):
+            url = urlsplit(self.path)
+            if url.path == "/decisions":
+                plan = (parse_qs(url.query).get("plan") or [""])[0]
+                return self.send_json(*decision_store.handle_get(store, cat, plan))
             if self.path in ("/", "/index.html"):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -181,13 +192,18 @@ def make_handler(desk_html, context):
                     return self.send_text(413, "Those files are too large to upload together.")
                 code, kind, text = plan_upload.handle_upload(self.rfile.read(size))
                 return self.send_text(code, text, kind)
-            if self.path != "/ask":
+            if self.path not in ("/ask", "/decisions", "/decisions/reset"):
                 return self.send_text(404, "Not found")
             # Only this page may ask: a JSON body from another site would need a preflight,
             # which this helper never answers.
             if "application/json" not in self.headers.get("Content-Type", ""):
                 return self.send_text(415, "Send JSON")
             length = int(self.headers.get("Content-Length") or 0)
+            if self.path != "/ask":
+                if not 0 < length <= decision_store.MAX_BODY:
+                    return self.send_json(413, {"error": "That request is too large."})
+                handle = decision_store.handle_post if self.path == "/decisions" else decision_store.handle_reset
+                return self.send_json(*handle(store, cat, self.rfile.read(length)))
             if not 0 < length <= MAX_BODY:
                 return self.send_text(413, "That request is too large.")
             try:
@@ -247,7 +263,9 @@ def main(argv=None):
     if not today:
         sys.exit("--today must look like 2026-12-11")
     desk = build_page(today, args.data, args.rules, args.out)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(desk, plan_context(desk)))
+    # Kept beside the page and out of git, so restarting the helper loses no replies.
+    shared = decision_store.FileStore(os.path.join(args.out, ".shared_decisions.json"))
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(desk, plan_context(desk), shared))
     url = f"http://127.0.0.1:{args.port}/#ask"
     ready, reason = readiness()
     print(f"Morning Move with Ask Claude: {url}")

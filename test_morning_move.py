@@ -3,6 +3,7 @@
 They run against the sample exports in data/ for Friday, December 11, 2026.
 """
 import datetime as dt
+import json
 import os
 import shutil
 import unittest
@@ -12,6 +13,22 @@ import morning_move as mm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TODAY = dt.date(2026, 12, 11)
+
+
+def reply_cases():
+    with open(os.path.join(HERE, "rules", "reply_cases.json"), encoding="utf-8") as f:
+        return json.load(f)["cases"]
+
+
+def judged(case):
+    """What judge_reply() makes of one row of rules/reply_cases.json, in the page's terms."""
+    try:
+        state, n = mm.judge_reply(case["reply"], case["offered"], case["can_split"])
+    except ValueError:
+        return "invalid", 0
+    if state == "accepted" and case["approved"]:
+        state = "approved"
+    return state, n
 
 
 def fresh_plan():
@@ -159,6 +176,15 @@ class ReplyLoop(unittest.TestCase):
         pulls, _, _, errors = self.decide("YES", "yes")
         self.assertEqual(len(pulls), 1)
         self.assertEqual(errors, [])
+
+
+class SharedReplyRules(unittest.TestCase):
+    """check_desk.py runs the same rows through the page's state(), so the two cannot drift."""
+
+    def test_every_shared_reply_case(self):
+        for case in reply_cases():
+            with self.subTest(reply=case["reply"], can_split=case["can_split"]):
+                self.assertEqual(judged(case), (case["expect_state"], case["expect_n"]))
 
 
 class Regression(unittest.TestCase):

@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import os
 import shutil
+import tempfile
 import threading
 import unittest
 import urllib.error
@@ -14,6 +15,7 @@ from http.server import ThreadingHTTPServer
 from unittest import mock
 
 import ask_claude
+import decision_store
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TODAY = dt.date(2026, 12, 11)
@@ -120,6 +122,34 @@ class AskClaudeHelper(unittest.TestCase):
         for phrase in ("Never say that food is safe or unsafe", "cannot send messages",
                        "Partners appear only as IDs", "Never invent"):
             self.assertIn(phrase, text)
+
+    def test_without_a_store_shared_decisions_are_off(self):
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(self.url + "/decisions?plan=x", timeout=10)
+        self.assertEqual(caught.exception.code, 404)
+        caught.exception.close()
+
+    def test_shared_decisions_survive_a_restart_of_the_helper(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = os.path.join(folder.name, ".shared_decisions.json")
+        cat = decision_store.catalog(self.desk)
+        offer = next(iter(cat["offers"]))
+
+        def serve():
+            server = ThreadingHTTPServer(("127.0.0.1", 0), ask_claude.make_handler(
+                self.desk, self.context, decision_store.FileStore(path)))
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.server_close)
+            self.addCleanup(server.shutdown)
+            return f"http://127.0.0.1:{server.server_address[1]}"
+
+        body = json.dumps({"plan": cat["plan"], "offer_id": offer, "reply": "PASS", "base_rev": 0}).encode()
+        req = urllib.request.Request(serve() + "/decisions", data=body, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            self.assertEqual(json.loads(r.read())["record"]["rev"], 1)
+        with urllib.request.urlopen(serve() + "/decisions?plan=" + cat["plan"], timeout=10) as r:
+            self.assertEqual(json.loads(r.read())["decisions"][offer]["reply"], "PASS")
 
 
 if __name__ == "__main__":

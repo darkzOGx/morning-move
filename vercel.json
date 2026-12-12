@@ -15,7 +15,9 @@
     { "source": "/logout", "destination": "/api/app?route=logout" },
     { "source": "/plan", "destination": "/api/app?route=plan" },
     { "source": "/ask", "destination": "/api/app?route=ask" },
-    { "source": "/ask/status", "destination": "/api/app?route=status" }
+    { "source": "/ask/status", "destination": "/api/app?route=status" },
+    { "source": "/decisions", "destination": "/api/app?route=decisions" },
+    { "source": "/decisions/reset", "destination": "/api/app?route=decisions_reset" }
   ],
   "headers": [
     { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
